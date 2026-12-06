@@ -13,7 +13,7 @@ status: Executing
 
 ## Summary
 
-Implements the reviewed Lesson/Occurrence system without losing existing flat Lessons: directory-form parsing and generic registry support; normalized occurrence capture/query and `recur` compatibility; lossless legacy import; human-confirmed relations; tracking/evidence lint; a nonzero recurrence gate; coordination links delegated to Synchestra; and automatic events backed by a durable per-subscriber replay outbox. The upstream SpecScore meta-format gate is accepted; the remaining block is the native Synchestra adapter and its dependent whole-journey proof.
+Implements the reviewed Lesson/Occurrence system without losing existing flat Lessons: directory-form parsing and generic registry support; normalized occurrence capture/query and `recur` compatibility; lossless legacy import; human-confirmed relations; tracking/evidence lint; a nonzero recurrence gate; coordination links delegated to Synchestra; and automatic events backed by a durable per-subscriber replay outbox. The upstream SpecsCore meta-format gate is accepted; the remaining block is the native Synchestra adapter and its dependent whole-journey proof.
 
 Tasks 1–9 are implemented in this candidate and remain validated, not merged.
 The generic projection and external-hook boundary required by Task 10 is also
@@ -140,17 +140,17 @@ Extend the existing event subsystem with immutable ledger, independent durable-s
 **Depends-On:** 9
 **Status:** blocked
 
-Implement local projection rendering plus explicit `--refresh|--open|--message|--resume` adapter calls. SpecScore resolves the selected Lesson and sends the configured adapter only project context plus a canonical project-relative external-resource reference and revision digest. The adapter maps that opaque reference to generic Synchestra effort/run/session associations; Synchestra stores, compares, and returns the reference unchanged and does not parse or resolve Lesson slugs, statuses, occurrences, relations, or any other SpecScore Doc-Kind semantics.
+Implement local projection rendering plus explicit `--refresh|--open|--message|--resume` adapter calls. SpecsCore resolves the selected Lesson and sends the configured adapter only project context plus a canonical project-relative external-resource reference and revision digest. The adapter maps that opaque reference to generic Synchestra effort/run/session associations; Synchestra stores, compares, and returns the reference unchanged and does not parse or resolve Lesson slugs, statuses, occurrences, relations, or any other SpecsCore Doc-Kind semantics.
 
 The candidate implements the vendor-neutral core: it reads the adapter-owned
 `agents.json` projection without network access and delegates live actions to
-an explicitly configured external hook using the SpecScore lesson-agents
+an explicitly configured external hook using the SpecsCore lesson-agents
 request schema version 2, whose `project` context and `external_resource` value
 replace the former structured `lesson` object. The native adapter must use only
 Synchestra's configured authoritative public interface and generic
 external-resource associations; it must not require a Lesson-specific endpoint.
 Contract tests must prove no direct mirror, Git, SQLite, DALgo, or inGitDB
-access, no SpecScore-side message persistence/outbox, and graceful visible
+access, no SpecsCore-side message persistence/outbox, and graceful visible
 mirror-lag rendering.
 
 The task remains Blocked on implementation, not a product decision: Synchestra
@@ -159,7 +159,7 @@ and the native integration does not yet prove Synchestra authorization, stable
 idempotent message IDs, durable receipts/retry, auditable resume, plus the
 adapter's atomic `agents.json` refresh end to end. Synchestra owns those
 coordination guarantees; the adapter owns the mapping and projection
-render/write, while SpecScore retains all Lesson semantics.
+render/write, while SpecsCore retains all Lesson semantics.
 
 ### Task 11: Whole journey and downstream migration verification
 

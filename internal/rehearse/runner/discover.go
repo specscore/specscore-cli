@@ -16,7 +16,7 @@ import (
 // Discover resolves the run's scenario files (REQ: scenario-discovery).
 // Each path may be a file, a directory (scanned recursively for *.md,
 // excluding README.md), or a glob. With no paths, it defaults to every
-// scenario under spec/features/**/_tests/ of the SpecScore repo enclosing
+// scenario under spec/features/**/_tests/ of the SpecsCore repo enclosing
 // cwd. Explicit paths need no specscore.yaml (standalone mode). Zero
 // discovered scenarios is a config error (exit 2), not an empty pass.
 func Discover(paths []string, cwd string) ([]string, error) {
@@ -44,12 +44,12 @@ func Discover(paths []string, cwd string) ([]string, error) {
 }
 
 // discoverDefault resolves the no-argument default: all scenario files
-// under spec/features/**/_tests/ of the enclosing SpecScore repo.
+// under spec/features/**/_tests/ of the enclosing SpecsCore repo.
 func discoverDefault(cwd string) ([]string, error) {
 	root, err := feature.FindSpecRepoRoot(cwd)
 	if err != nil {
 		return nil, exitcode.InvalidArgsErrorf(
-			"no paths given and no SpecScore repo found from %s — pass scenario files explicitly (standalone mode) or run inside a repo with specscore.yaml", cwd)
+			"no paths given and no SpecsCore repo found from %s — pass scenario files explicitly (standalone mode) or run inside a repo with specscore.yaml", cwd)
 	}
 	featuresDir := filepath.Join(root, feature.DefaultSpecDir, feature.FeaturesSubDir)
 	if _, err := osStatFn(featuresDir); err != nil {

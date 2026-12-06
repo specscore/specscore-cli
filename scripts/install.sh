@@ -1,5 +1,5 @@
 #!/bin/sh
-# SpecScore CLI installer
+# SpecsCore CLI installer
 #
 # Usage:
 #   curl -fsSL https://specscore.md/install/get-cli | sh

@@ -1,4 +1,4 @@
-// Package fact defines the SpecScore Studio fact model — the single record
+// Package fact defines the SpecsCore Studio fact model — the single record
 // shape every ingestion adapter emits and the fact store persists — plus the
 // stable-ID helpers used to mint entity references.
 //

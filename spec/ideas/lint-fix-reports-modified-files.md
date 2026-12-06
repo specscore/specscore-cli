@@ -67,7 +67,7 @@ Done when an agent or script can read the exact set of files `--fix` changed fro
 | Might-be-true | A terse `--format paths` (one path per line on stdout) will be wanted for shell pipelines | Defer; revisit only if a real `lint --fix | git add` pipeline use case surfaces |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** "lint --fix reports modified files" (CLI `pkg/lint` + `spec lint` command).
 - **Existing Features affected:** the `spec lint` command and its `--format json|yaml` output contract (additive `fixed` field; tracked under the docs-track-interface-changes policy).

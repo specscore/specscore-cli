@@ -32,7 +32,7 @@ func TestLessonImportLegacy_ConfigurationAndMappingPreflightBeforePreparedEvent(
 			requireCLISuccess(t, os.MkdirAll(lessonsDir, 0o755))
 			source := filepath.Join(root, "LESSONS-LEARNED.md")
 			requireCLISuccess(t, os.WriteFile(source, []byte("## L1 — use a reviewed rule\n\n**Status:** Enforced\n\nHistorical detail.\n"), 0o644))
-			for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecScore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
+			for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecsCore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
 				runGitForFlatMigration(t, root, args...)
 			}
 			inventory, err := lesson.InventoryLegacy(source)
@@ -77,7 +77,7 @@ func TestLessonImportLegacy_UncertainRollbackRetainsPreparedEvent(t *testing.T) 
 	}
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
-		{"config", "user.name", "SpecScore Test"},
+		{"config", "user.name", "SpecsCore Test"},
 		{"config", "user.email", "test@example.invalid"},
 		{"remote", "add", "origin", "https://github.com/example/spec.git"},
 		{"add", "."},
@@ -143,7 +143,7 @@ func TestLessonImportLegacy_ApplyReconcilesIndexAndRetriesCleanly(t *testing.T) 
 	configureNoopLessonEvents(t, root)
 	source := filepath.Join(root, "LESSONS-LEARNED.md")
 	requireCLISuccess(t, os.WriteFile(source, []byte("## L1 — use a reviewed rule\n\n**Status:** Recorded\n\nHistorical detail.\n"), 0o644))
-	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecScore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecsCore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
 		runGitForFlatMigration(t, root, args...)
 	}
 	inv, err := lesson.InventoryLegacy(source)
@@ -231,7 +231,7 @@ func TestLessonImportLegacy_UncertainCompletedArtifactsReusePreparedEventOnRetry
 	configureNoopLessonEvents(t, root)
 	source := filepath.Join(root, "LESSONS-LEARNED.md")
 	requireCLISuccess(t, os.WriteFile(source, []byte("## L1 — recover one reviewed import\n\n**Status:** Recorded\n\nHistorical detail.\n"), 0o644))
-	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecScore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecsCore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
 		runGitForFlatMigration(t, root, args...)
 	}
 	inv, err := lesson.InventoryLegacy(source)
@@ -312,7 +312,7 @@ func TestLessonImportLegacy_SerializesPublishedLessonThroughReconciliation(t *te
 	configureNoopLessonEvents(t, root)
 	source := filepath.Join(root, "LESSONS-LEARNED.md")
 	requireCLISuccess(t, os.WriteFile(source, []byte("## L1 — serialize import\n\n**Status:** Recorded\n\nHistorical detail.\n"), 0o644))
-	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecScore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecsCore Test"}, {"config", "user.email", "test@example.invalid"}, {"remote", "add", "origin", "https://github.com/example/spec.git"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
 		runGitForFlatMigration(t, root, args...)
 	}
 	inv, err := lesson.InventoryLegacy(source)

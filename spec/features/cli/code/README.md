@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: Code
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/code?op=request-change) |
 >
 > **AI skill:** [GitHub](https://github.com/specscore/ai-plugin-specscore/blob/main/skills/code/SKILL.md) · [local](../../../../../ai-plugin-specscore/skills/code/SKILL.md) — if this command's CLI signature or behavior changes, update the linked skill to keep agents in sync.
 
@@ -14,7 +14,7 @@ status: Stable
 
 ## Summary
 
-`specscore code` commands query the relationship between source code and the SpecScore resources that govern it. They read `specscore:` annotations and bare `https://specscore.md/...` URLs from source-file comments and report the features, plans, or docs those files depend on.
+`specscore code` commands query the relationship between source code and the SpecsCore resources that govern it. They read `specscore:` annotations and bare `https://specscore.md/...` URLs from source-file comments and report the features, plans, or docs those files depend on.
 
 ## Problem
 
@@ -24,7 +24,7 @@ Code-to-spec traceability is only useful if it is easy to query. Authors want to
 
 | Directory | Description |
 |---|---|
-| [deps/](deps/README.md) | Show SpecScore resources that given source files depend on |
+| [deps/](deps/README.md) | Show SpecsCore resources that given source files depend on |
 
 ### deps
 

@@ -16,7 +16,7 @@ are *unexpected* (treated as a crash by telemetry — see
 | `3` | `NotFound` | Requested resource does not exist. |
 | `4` | `InvalidState` | State transition is not allowed. |
 | `5` | `AmbiguousSlug` | Slug auto-resolution found multiple candidates. |
-| `6` | `TargetNotSpecScore` | Target directory is not a SpecScore-managed repo. |
+| `6` | `TargetNotSpecsCore` | Target directory is not a SpecsCore-managed repo. |
 | `7` | `DirtyTree` | Working tree has uncommitted changes in paths to be modified. |
 | `8` | `UnsupportedCommand` | Subcommand not recognized — typically an outdated `specscore` that predates a required subcommand. |
 | `10` | `Unexpected` | Catch-all for unexpected runtime errors. |

@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: Migrate
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/migrate?op=request-change) |
 
 **Status:** Draft
 **Source Ideas:** —
@@ -110,7 +110,7 @@ Once the target repo is migrated, the graced frontmatter rules (`format-field`, 
 
 **Requirements:** cli/spec/migrate#req:command-shape
 
-**Given** a SpecScore CLI binary
+**Given** a SpecsCore CLI binary
 **When** `specscore --help` runs
 **Then** the command list includes `migrate`; and invoking `specscore migrate --project <root>` performs the same migration as `specscore spec migrate --project <root>`.
 

@@ -52,7 +52,7 @@ x
 |---|---|---|
 | Must-be-true | placeholder | placeholder |
 
-## SpecScore Integration
+## SpecsCore Integration
 - placeholder
 
 ## Open Questions
@@ -109,7 +109,7 @@ x
 |---|---|---|
 | Must-be-true | placeholder | placeholder |
 
-## SpecScore Integration
+## SpecsCore Integration
 - placeholder
 
 ## Open Questions
@@ -800,7 +800,7 @@ func TestChangeStatus_RewriteError(t *testing.T) {
 	}
 	// Write an idea with a Status line. Make the DIRECTORY read-only so
 	// the atomic-write pattern (create temp file + rename) in lifecycle.Rewrite fails.
-	content := "# Idea: Rewrite Error\n\n**Status:** Draft\n**Date:** 2026-01-01\n**Owner:** tester\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We test.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone at this time.\n"
+	content := "# Idea: Rewrite Error\n\n**Status:** Draft\n**Date:** 2026-01-01\n**Owner:** tester\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We test.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone at this time.\n"
 	ideaPath := filepath.Join(ideasDir, "rewrite-err.md")
 	if err := os.WriteFile(ideaPath, []byte(content), 0o644); err != nil {
 		t.Fatal(err)

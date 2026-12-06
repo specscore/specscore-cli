@@ -11,7 +11,7 @@ import (
 // <dir>/specscore.yaml, mirroring the helper used by the events config tests.
 func writeGateYAML(t *testing.T, dir, body string) {
 	t.Helper()
-	header := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\n"
+	header := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\n"
 	path := filepath.Join(dir, "specscore.yaml")
 	if err := os.WriteFile(path, []byte(header+body), 0o644); err != nil {
 		t.Fatalf("write specscore.yaml: %v", err)

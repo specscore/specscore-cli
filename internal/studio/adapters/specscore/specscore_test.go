@@ -25,7 +25,7 @@ func TestAdapter_Identity(t *testing.T) {
 	}
 }
 
-func TestIngest_NonSpecScoreRepoYieldsNothing(t *testing.T) {
+func TestIngest_NonSpecsCoreRepoYieldsNothing(t *testing.T) {
 	dir := t.TempDir() // no specscore.yaml
 	facts, warnings := New().Ingest(dir)
 	if len(facts) != 0 || len(warnings) != 0 {
@@ -33,7 +33,7 @@ func TestIngest_NonSpecScoreRepoYieldsNothing(t *testing.T) {
 	}
 }
 
-func TestIngest_SpecScoreRepoWithoutSpecTree(t *testing.T) {
+func TestIngest_SpecsCoreRepoWithoutSpecTree(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte("project:\n  title: Bare\n"), 0o644); err != nil {
 		t.Fatal(err)

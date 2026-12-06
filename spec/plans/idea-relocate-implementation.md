@@ -31,7 +31,7 @@ Register the `relocate` subcommand under `specscore idea` in `internal/cli/idea.
 
 **Verifies:** cli/idea/relocate#ac:preflight-source-dirty, cli/idea/relocate#ac:preflight-sibling-with-references-dirty
 
-Before any mutation, verify clean git working trees in source (the artifact path), target (the destination path), and every sibling SpecScore repo whose `spec/**/*.md` contains references to the relocated slug. Implement the sibling-reference scan: search for bold-prefixed metadata (`**Source Ideas:**`, `**Related Ideas:**`, `**Supersedes:**`, `**Promotes To:**`) whose value contains the slug, and markdown links ending in `<slug>.md`. Any dirty path in any affected repo → exit 7 with a stderr message naming each repo + path. No mutations on failure.
+Before any mutation, verify clean git working trees in source (the artifact path), target (the destination path), and every sibling SpecsCore repo whose `spec/**/*.md` contains references to the relocated slug. Implement the sibling-reference scan: search for bold-prefixed metadata (`**Source Ideas:**`, `**Related Ideas:**`, `**Supersedes:**`, `**Promotes To:**`) whose value contains the slug, and markdown links ending in `<slug>.md`. Any dirty path in any affected repo → exit 7 with a stderr message naming each repo + path. No mutations on failure.
 
 ### Task 3: File copy + in-file rewrite + destination-collision check
 
@@ -43,7 +43,7 @@ If the destination path in the target repo already has a file at the same relati
 
 **Verifies:** cli/idea/relocate#ac:cross-repo-link-cleanup-markdown-link, cli/idea/relocate#ac:cross-repo-link-cleanup-preserves-slug-metadata
 
-After the file is in its new home, scan the source repo, target repo, and every sibling SpecScore-managed repo for markdown links whose target ends in `<slug>.md` and rewrite each to point at the new location — relative path when the referencing file is in the same repo as the new artifact, full GitHub URL form (`https://github.com/<target-org>/<target-repo>/blob/main/spec/ideas/<slug>.md` or `…/seeds/<slug>.md`) when crossing repos. Bold-prefixed slug-only metadata references (`**Source Ideas:** <slug>`) are NOT modified — slugs are durable identifiers.
+After the file is in its new home, scan the source repo, target repo, and every sibling SpecsCore-managed repo for markdown links whose target ends in `<slug>.md` and rewrite each to point at the new location — relative path when the referencing file is in the same repo as the new artifact, full GitHub URL form (`https://github.com/<target-org>/<target-repo>/blob/main/spec/ideas/<slug>.md` or `…/seeds/<slug>.md`) when crossing repos. Bold-prefixed slug-only metadata references (`**Source Ideas:** <slug>`) are NOT modified — slugs are durable identifiers.
 
 ### Task 5: Commit semantics — auto-commit, `--no-commit`, stop-on-first-failure
 

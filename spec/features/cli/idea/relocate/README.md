@@ -5,7 +5,7 @@ status: Implementing
 
 # Feature: Idea Relocate
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/relocate?op=request-change) |
 >
 > **AI skill:** _planned_ — `specstudio:relocate-idea` (sibling Feature in [`specscore/specstudio-skills`](https://github.com/specscore/specstudio-skills)) will wrap this verb as a thin shell and surface it as `/relocate-idea` for slash-trigger discoverability.
 
@@ -21,7 +21,7 @@ status: Implementing
 
 ## Summary
 
-`specscore idea relocate <slug> --to-repo=<target>` relocates an Idea or sidekick-seed artifact from the current project to a different SpecScore-managed repo. Automates the full manual ritual: pre-flight clean-tree check, file copy with cross-repo reference rewrite, cross-repo link cleanup in every sibling SpecScore repo whose docs reference the artifact, and auto-commit per affected repo with cross-linking commit messages.
+`specscore idea relocate <slug> --to-repo=<target>` relocates an Idea or sidekick-seed artifact from the current project to a different SpecsCore-managed repo. Automates the full manual ritual: pre-flight clean-tree check, file copy with cross-repo reference rewrite, cross-repo link cleanup in every sibling SpecsCore repo whose docs reference the artifact, and auto-commit per affected repo with cross-linking commit messages.
 
 ## Synopsis
 
@@ -31,7 +31,7 @@ specscore idea relocate <slug> --to-repo=<target> [--no-commit] [--project <path
 
 ## Problem
 
-When an Idea-creation surface (most commonly `specstudio:sidekick`, occasionally `specstudio:ideate` user-error) writes an artifact into the wrong repo in a multi-repo SpecScore workspace, the manual relocation ritual is ~30 minutes of careful, error-prone work. The 2026-05-20 relocate of `artifact-frontmatter-convention` from `specstudio-skills` to `specscore/specscore` (commits [`7e32851`](https://github.com/specscore/specscore/commit/7e32851), [`160ae03`](https://github.com/specscore/specstudio-skills/commit/160ae03)) is the worked reference: copy the file, rewrite stale `specscore/*` org references to `specscore/*`, disambiguate "this repo" wording, then commit on both sides with cross-linking messages. In a workspace where other repos reference the artifact via `**Source Ideas:**`, `**Related Ideas:**`, `**Supersedes:**`, or back-link sections, the user would also need to update those references across every sibling repo and commit each. This verb collapses all of that into one command.
+When an Idea-creation surface (most commonly `specstudio:sidekick`, occasionally `specstudio:ideate` user-error) writes an artifact into the wrong repo in a multi-repo SpecsCore workspace, the manual relocation ritual is ~30 minutes of careful, error-prone work. The 2026-05-20 relocate of `artifact-frontmatter-convention` from `specstudio-skills` to `specscore/specscore` (commits [`7e32851`](https://github.com/specscore/specscore/commit/7e32851), [`160ae03`](https://github.com/specscore/specstudio-skills/commit/160ae03)) is the worked reference: copy the file, rewrite stale `specscore/*` org references to `specscore/*`, disambiguate "this repo" wording, then commit on both sides with cross-linking messages. In a workspace where other repos reference the artifact via `**Source Ideas:**`, `**Related Ideas:**`, `**Supersedes:**`, or back-link sections, the user would also need to update those references across every sibling repo and commit each. This verb collapses all of that into one command.
 
 ## Behavior
 
@@ -55,7 +55,7 @@ The `--to-repo=<target>` flag MUST accept either a **repo slug** or a **path**, 
 - Value containing no `/` is a repo slug. Resolution: scan sibling directories of the source project's parent (`find ../ -maxdepth 2 -name specscore.yaml` semantics) and match against each candidate's `project.repo` field in `specscore.yaml`. Unique match wins. Zero matches exits `3` (NotFound). Multiple matches exits `2` (InvalidArgs) with a stderr message naming each match.
 - Value containing `/` is a path. Resolution: treat as relative to the source project root (or absolute if starting with `/`). The path MUST be a directory.
 
-In either case, the resolved target directory MUST contain a `specscore.yaml`. A target directory without `specscore.yaml` MUST exit `6` (TargetNotSpecScore) with a stderr message naming the path.
+In either case, the resolved target directory MUST contain a `specscore.yaml`. A target directory without `specscore.yaml` MUST exit `6` (TargetNotSpecsCore) with a stderr message naming the path.
 
 ### Pre-flight clean-tree checks
 
@@ -70,7 +70,7 @@ If either repo has uncommitted changes in those paths, the verb MUST exit `7` (D
 
 #### REQ: preflight-clean-tree-siblings-with-references
 
-Before any mutation, the verb MUST discover all sibling SpecScore-managed repos (siblings of the source project's parent containing `specscore.yaml`), scan each for references to the relocated artifact, and verify that any sibling with discovered references has a clean working tree in the files that would be modified. References to search in each markdown file under `spec/**/*.md` of each sibling:
+Before any mutation, the verb MUST discover all sibling SpecsCore-managed repos (siblings of the source project's parent containing `specscore.yaml`), scan each for references to the relocated artifact, and verify that any sibling with discovered references has a clean working tree in the files that would be modified. References to search in each markdown file under `spec/**/*.md` of each sibling:
 
 - Bold-prefixed metadata lines whose value contains the slug: `**Source Ideas:** <slug>`, `**Related Ideas:** <slug>`, `**Supersedes:** <slug>`, `**Promotes To:** <slug>`.
 - Markdown links of the form `[...](<path-ending-in>/<slug>.md)`.
@@ -183,7 +183,7 @@ Where `<N>` is the count of affected repos.
 
 | Flag | Required | Description |
 |---|---|---|
-| `--to-repo` | Yes | Target SpecScore repo. Slug form (no `/`) resolves via sibling-dir scan against each candidate's `specscore.yaml` `project.repo`. Path form (contains `/`) resolves as relative to project root, or absolute. |
+| `--to-repo` | Yes | Target SpecsCore repo. Slug form (no `/`) resolves via sibling-dir scan against each candidate's `specscore.yaml` `project.repo`. Path form (contains `/`) resolves as relative to project root, or absolute. |
 | `--no-commit` | No | Stage all mutations across affected repos without committing. User commits manually per repo. |
 | `--project` | No | Source project root. Autodetected per [CLI#req:project-autodetect](../../README.md#req-project-autodetect). |
 
@@ -196,7 +196,7 @@ Where `<N>` is the count of affected repos.
 | `2` | InvalidArgs: missing `<slug>`, missing `--to-repo`, unrecognized flag, or `--to-repo` slug-form matches multiple sibling repos. |
 | `3` | NotFound: source artifact path doesn't exist (neither Idea nor seed location), or `--to-repo` slug-form matches no sibling. |
 | `5` | AmbiguousSlug: slug exists at both `spec/ideas/<slug>.md` and `spec/ideas/seeds/<slug>.md` in the source project. |
-| `6` | TargetNotSpecScore: target directory exists but contains no `specscore.yaml`. |
+| `6` | TargetNotSpecsCore: target directory exists but contains no `specscore.yaml`. |
 | `7` | DirtyTree: source, target, or some sibling repo with discovered references has uncommitted changes in the paths to be modified. |
 | `10` | I/O failure (rollback applied) or commit failure (stop-on-first-failure; partial commits remain). |
 
@@ -245,12 +245,12 @@ Running `specscore idea relocate foo --to-repo=../specscore` from `specstudio-sk
 ### AC: to-repo-without-specscore-yaml-rejected
 **Requirements:** [#req:target-repo-resolution](#req-target-repo-resolution)
 
-Running `specscore idea relocate foo --to-repo=/tmp/empty-dir` where `/tmp/empty-dir` exists as a directory but contains no `specscore.yaml` exits `6` (TargetNotSpecScore) with a stderr message naming the path.
+Running `specscore idea relocate foo --to-repo=/tmp/empty-dir` where `/tmp/empty-dir` exists as a directory but contains no `specscore.yaml` exits `6` (TargetNotSpecsCore) with a stderr message naming the path.
 
 ### AC: to-repo-slug-multiple-matches-rejected
 **Requirements:** [#req:target-repo-resolution](#req-target-repo-resolution)
 
-Given a misconfigured workspace where two sibling directories each have `specscore.yaml` declaring `project.repo: specscore` (a collision that violates SpecScore conventions), running `specscore idea relocate foo --to-repo=specscore` exits `2` (InvalidArgs) with a stderr message naming each matching repo and instructing the user to either fix the collision or use path-form `--to-repo=<path>`.
+Given a misconfigured workspace where two sibling directories each have `specscore.yaml` declaring `project.repo: specscore` (a collision that violates SpecsCore conventions), running `specscore idea relocate foo --to-repo=specscore` exits `2` (InvalidArgs) with a stderr message naming each matching repo and instructing the user to either fix the collision or use path-form `--to-repo=<path>`.
 
 ### AC: preflight-source-dirty
 **Requirements:** [#req:preflight-clean-tree-source-and-target](#req-preflight-clean-tree-source-and-target)

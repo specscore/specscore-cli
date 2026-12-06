@@ -1,10 +1,10 @@
 # specscore-cli — Maintainer Notes
 
-Internal notes for anyone (human or AI agent) working on the CLI itself. User-facing docs live in [`README.md`](README.md). The companion spec repo is [`specscore`](https://github.com/specscore/specscore) — its `AGENTS.md` covers the SpecScore **format**; this file covers the **tool**.
+Internal notes for anyone (human or AI agent) working on the CLI itself. User-facing docs live in [`README.md`](README.md). The companion spec repo is [`specscore`](https://github.com/specscore/specscore) — its `AGENTS.md` covers the SpecsCore **format**; this file covers the **tool**.
 
 ## Repository scope
 
-Go CLI that implements `specscore` — lint, query, scaffold, and lifecycle-transition commands over SpecScore-formatted specifications. Spec for each subcommand lives in `spec/features/cli/<verb>/`; implementation in `cmd/`, `internal/cli/`, `pkg/`.
+Go CLI that implements `specscore` — lint, query, scaffold, and lifecycle-transition commands over SpecsCore-formatted specifications. Spec for each subcommand lives in `spec/features/cli/<verb>/`; implementation in `cmd/`, `internal/cli/`, `pkg/`.
 
 ## Build, test, lint
 

@@ -50,7 +50,7 @@ func writeResolverConfig(t *testing.T, dir, host, org, repo string, projects ...
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nproject:\n  host: " + host + "\n  org: " + org + "\n  repo: " + repo + "\n"
+	body := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nproject:\n  host: " + host + "\n  org: " + org + "\n  repo: " + repo + "\n"
 	if len(projects) > 0 {
 		body += "projects:\n"
 		for _, p := range projects {

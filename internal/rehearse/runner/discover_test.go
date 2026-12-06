@@ -166,7 +166,7 @@ func TestDiscover_DefaultOutsideRepoExits2(t *testing.T) {
 	if code := exitCodeOf(t, err); code != 2 {
 		t.Errorf("exit code = %d, want 2", code)
 	}
-	if !strings.Contains(err.Error(), "no SpecScore repo found") {
+	if !strings.Contains(err.Error(), "no SpecsCore repo found") {
 		t.Errorf("error = %v", err)
 	}
 }

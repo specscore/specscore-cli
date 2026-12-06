@@ -220,6 +220,19 @@ func (c *studioToolbarChecker) check(specRoot string) ([]Violation, error) {
 		if actual == expectedLine {
 			return
 		}
+		// BR1 dual-accept grace period: when studio is defaulted to
+		// SpecsCore.Studio, also accept legacy SpecScore.Studio toolbars
+		// during fleet migration. `specscore spec lint --fix` still emits
+		// canonical SpecsCore.Studio.
+		if cfg.Studio == nil && name == projectdef.DefaultStudioName {
+			legacyExpected := strings.TrimRight(
+				RenderStudioToolbar(projectdef.LegacyDefaultStudioName, urlStr, host, org, repo, artifactPath),
+				"\n",
+			)
+			if actual == legacyExpected {
+				return
+			}
+		}
 		violations = append(violations, Violation{
 			File:     relFromSpec,
 			Line:     tbIdx + 1,

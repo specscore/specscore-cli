@@ -60,7 +60,7 @@ The four tasks already captured: (1) `pkg/config` parsing + validation of `path_
 | Might-be-true | Other artifact kinds will want the same override later. | Defer; only `ideas_path` now. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** none in this repo (implements the product-repo `configurable-ideas-path` Feature)
 - **Existing Features affected:** the `cli` Feature (idea commands, lint location checks, config parsing)

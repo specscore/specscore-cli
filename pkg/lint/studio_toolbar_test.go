@@ -22,14 +22,14 @@ const (
 // spec/features/repo-config under specscore/specscore with defaults,
 // per AC: toolbar-rendered-with-defaults. Used as the byte-equality target
 // for several AC tests.
-const acDefaultExpectedLine = "> [SpecScore.**Studio**](https://specscore.studio): | " +
+const acDefaultExpectedLine = "> [SpecsCore.**Studio**](https://specscore.studio): | " +
 	"[Explore](https://specscore.studio/app/github.com/specscore/specscore/spec/features/repo-config?op=explore) | " +
 	"[Edit](https://specscore.studio/app/github.com/specscore/specscore/spec/features/repo-config?op=edit) | " +
 	"[Ask question](https://specscore.studio/app/github.com/specscore/specscore/spec/features/repo-config?op=ask) | " +
 	"[Request change](https://specscore.studio/app/github.com/specscore/specscore/spec/features/repo-config?op=request-change) |"
 
 // setupDefaultStudioProject writes a header-only specscore.yaml so the
-// studio defaults apply (name=SpecScore.Studio, url=https://specscore.studio/),
+// studio defaults apply (name=SpecsCore.Studio, url=https://specscore.studio/),
 // with explicit project host/org/repo so URL composition doesn't depend
 // on git remote discovery.
 func setupDefaultStudioProject(t *testing.T) string {
@@ -125,14 +125,14 @@ func findStudioToolbarViolations(vs []Violation) []Violation {
 // the studio-toolbar Feature's AC: toolbar-rendered-with-defaults.
 func TestRenderStudioToolbar_DefaultsMatchAC(t *testing.T) {
 	got := RenderStudioToolbar(
-		"SpecScore.Studio",
+		"SpecsCore.Studio",
 		"https://specscore.studio/",
 		"github.com",
 		"specscore",
 		"specscore",
 		"spec/features/repo-config",
 	)
-	want := "> [SpecScore.**Studio**](https://specscore.studio): | " +
+	want := "> [SpecsCore.**Studio**](https://specscore.studio): | " +
 		"[Explore](https://specscore.studio/app/github.com/specscore/specscore/spec/features/repo-config?op=explore) | " +
 		"[Edit](https://specscore.studio/app/github.com/specscore/specscore/spec/features/repo-config?op=edit) | " +
 		"[Ask question](https://specscore.studio/app/github.com/specscore/specscore/spec/features/repo-config?op=ask) | " +
@@ -261,7 +261,7 @@ func TestStudioToolbarFix_RewritesLegacyLine(t *testing.T) {
 		t.Fatalf("expected >= 3 lines after fix; got %q", data)
 	}
 	wantLine := strings.TrimRight(RenderStudioToolbar(
-		"SpecScore.Studio", "https://specscore.studio/",
+		"SpecsCore.Studio", "https://specscore.studio/",
 		"github.com", "specscore", "specscore",
 		"spec/features/studio-toolbar"), "\n")
 	if lines[2] != wantLine {
@@ -316,7 +316,7 @@ func TestStudioToolbarFix_InsertsWhenMissing(t *testing.T) {
 		t.Errorf("title line mutated: %q", lines[0])
 	}
 	wantLine := strings.TrimRight(RenderStudioToolbar(
-		"SpecScore.Studio", "https://specscore.studio/",
+		"SpecsCore.Studio", "https://specscore.studio/",
 		"github.com", "specscore", "specscore",
 		"spec/features/foo"), "\n")
 	if lines[2] != wantLine {
@@ -356,7 +356,7 @@ func TestStudioToolbarFix_OptOutRemovesToolbar(t *testing.T) {
 		t.Errorf("title line mutated: %q", lines[0])
 	}
 	for _, l := range lines {
-		if strings.HasPrefix(l, "> [SpecScore.") {
+		if strings.HasPrefix(l, "> [SpecsCore.") {
 			t.Errorf("toolbar should have been stripped; still present: %q", got)
 		}
 	}
@@ -681,7 +681,7 @@ func TestAC_AutofixRewritesLegacyLine(t *testing.T) {
 	lines := strings.Split(string(data), "\n")
 
 	wantLine := strings.TrimRight(RenderStudioToolbar(
-		"SpecScore.Studio", "https://specscore.studio/",
+		"SpecsCore.Studio", "https://specscore.studio/",
 		acHost, acOwner, acRepo, "spec/features/studio-toolbar"), "\n")
 	if lines[2] != wantLine {
 		t.Errorf("line 3 not canonical.\n got: %q\nwant: %q", lines[2], wantLine)
@@ -766,7 +766,7 @@ func TestAC_ViewLinkRuleRemoved(t *testing.T) {
 func TestAC_OptOutStripsExistingToolbar(t *testing.T) {
 	root := setupOptOutProject(t)
 	toolbar := strings.TrimRight(RenderStudioToolbar(
-		"SpecScore.Studio", "https://specscore.studio/",
+		"SpecsCore.Studio", "https://specscore.studio/",
 		acHost, acOwner, acRepo, "spec/features/foo"), "\n")
 	content := "# Feature: Foo\n\n" + toolbar + "\n\n**Status:** Stable\n## Summary\nbody\n"
 	readme := writeStudioFeatureReadme(t, root, "foo", content)
@@ -794,7 +794,7 @@ func TestAC_OptOutStripsExistingToolbar(t *testing.T) {
 	}
 	// No toolbar line anywhere in the file.
 	for _, l := range lines {
-		if strings.HasPrefix(l, "> [SpecScore.") {
+		if strings.HasPrefix(l, "> [SpecsCore.") {
 			t.Errorf("toolbar should be stripped; still present: %q", data)
 		}
 	}

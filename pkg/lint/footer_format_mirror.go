@@ -60,7 +60,7 @@ func (c *footerFormatMirrorChecker) routeErrorChecker() checker {
 	return newFooterFormatMirrorCheckerSkipPlans(c.projectRoot)
 }
 
-// specURLRe matches a canonical SpecScore spec URL (without a trailing slash).
+// specURLRe matches a canonical SpecsCore spec URL (without a trailing slash).
 var specURLRe = regexp.MustCompile(`https://specscore\.md/[a-z0-9-]+-specification`)
 
 func (c *footerFormatMirrorChecker) check(specRoot string) ([]Violation, error) {

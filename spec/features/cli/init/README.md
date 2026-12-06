@@ -5,14 +5,14 @@ status: Approved
 
 # Feature: Init (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/init?op=request-change) |
 
 **Status:** Approved
 **Source Ideas:** —
 
 ## Summary
 
-`specscore init` scaffolds a SpecScore-managed project root: writes `specscore.yaml` with the mandatory schema-pointer comment on line 1, creates the `spec/` tree with lint-clean Ideas and Features indexes, and optionally creates `spec/research/` and `spec/decisions/` trees behind opt-in flags. Refuses to clobber an existing `specscore.yaml` unless `--force`. Idempotent on partial state — completes missing pieces without erroring on what's already there.
+`specscore init` scaffolds a SpecsCore-managed project root: writes `specscore.yaml` with the mandatory schema-pointer comment on line 1, creates the `spec/` tree with lint-clean Ideas and Features indexes, and optionally creates `spec/research/` and `spec/decisions/` trees behind opt-in flags. Refuses to clobber an existing `specscore.yaml` unless `--force`. Idempotent on partial state — completes missing pieces without erroring on what's already there.
 
 ## Synopsis
 
@@ -22,7 +22,7 @@ specscore init [--title <text>] [--host <h>] [--org <o>] [--repo <r>] [-i|--inte
 
 ## Problem
 
-A new SpecScore project today is bootstrapped by hand: the author writes `specscore.yaml` with the right schema-pointer comment, creates `spec/ideas/` and `spec/features/` directories, and authors lint-clean index READMEs for each — all to satisfy the canonical [Repo Config](../../repo-config/README.md), [Ideas Index](../../ideas-index/README.md), and [Features Index](../../features-index/README.md) Features. Get any one of those wrong and `specscore spec lint` fails on first run, before any actual specs exist.
+A new SpecsCore project today is bootstrapped by hand: the author writes `specscore.yaml` with the right schema-pointer comment, creates `spec/ideas/` and `spec/features/` directories, and authors lint-clean index READMEs for each — all to satisfy the canonical [Repo Config](../../repo-config/README.md), [Ideas Index](../../ideas-index/README.md), and [Features Index](../../features-index/README.md) Features. Get any one of those wrong and `specscore spec lint` fails on first run, before any actual specs exist.
 
 `init` removes that friction. It produces a lint-clean root by construction, so authors edit content rather than fight structure. It mirrors the same pattern as [`idea new`](../idea/new/README.md): scaffolders that hide the schema, refuse to clobber, exit cleanly with documented codes.
 
@@ -42,7 +42,7 @@ The resolved project root MUST be an existing directory. If the path does not ex
 
 ### Conflict detection
 
-`specscore.yaml` is the marker file for a SpecScore-managed project. Its presence indicates "already initialized" and triggers the conflict-vs-force decision.
+`specscore.yaml` is the marker file for a SpecsCore-managed project. Its presence indicates "already initialized" and triggers the conflict-vs-force decision.
 
 #### REQ: conflict-detection
 
@@ -69,7 +69,7 @@ The generated config MUST conform to the canonical [Repo Config](../../repo-conf
 Line 1 of the generated `specscore.yaml` MUST be exactly:
 
 ```yaml
-# SpecScore Repo Config Schema: https://specscore.md/repo-config
+# SpecsCore Repo Config Schema: https://specscore.md/repo-config
 ```
 
 This satisfies [`repo-config#req:schema-header-comment`](../../repo-config/README.md). Any deviation — whitespace, additional content, missing comment — is a contract violation.
@@ -167,7 +167,7 @@ This command takes no positional arguments. All inputs are flag-driven.
 
 **Given** an empty directory at `/tmp/test-greenfield-no-remote` with `git init` run but NO git remote configured
 **When** `cd /tmp/test-greenfield-no-remote && specscore init` runs with no flags
-**Then** `specscore.yaml` exists at the project root with line 1 exactly equal to `# SpecScore Repo Config Schema: https://specscore.md/repo-config`; the `project:` block is either absent or contains only `title:` derived from the directory basename (`host:`, `org:`, `repo:` are omitted because no remote is configured and no flags supplied); `spec/ideas/README.md` and `spec/features/README.md` exist as lint-clean indexes (titles `# Ideas` and `# Features`, `## Index` sections with empty header-only tables, `## Open Questions` containing `None at this time.`, and the adherence footers); `spec/research/` and `spec/decisions/` directories are NOT created (out of MVP scope); `specscore spec lint` immediately afterwards exits `0`; the command exits `0`.
+**Then** `specscore.yaml` exists at the project root with line 1 exactly equal to `# SpecsCore Repo Config Schema: https://specscore.md/repo-config`; the `project:` block is either absent or contains only `title:` derived from the directory basename (`host:`, `org:`, `repo:` are omitted because no remote is configured and no flags supplied); `spec/ideas/README.md` and `spec/features/README.md` exist as lint-clean indexes (titles `# Ideas` and `# Features`, `## Index` sections with empty header-only tables, `## Open Questions` containing `None at this time.`, and the adherence footers); `spec/research/` and `spec/decisions/` directories are NOT created (out of MVP scope); `specscore spec lint` immediately afterwards exits `0`; the command exits `0`.
 
 ### AC: greenfield-with-remote-inference
 
@@ -248,7 +248,7 @@ This command takes no positional arguments. All inputs are flag-driven.
 
 ## Open Questions
 
-- Should `init` accept a `--from <repo-url>` flag to inherit `project:` block fields from a remote repository's `specscore.yaml` (i.e., bootstrap as a sibling of an existing SpecScore project)? Useful for monorepo-style multi-project setups; not in MVP.
+- Should `init` accept a `--from <repo-url>` flag to inherit `project:` block fields from a remote repository's `specscore.yaml` (i.e., bootstrap as a sibling of an existing SpecsCore project)? Useful for monorepo-style multi-project setups; not in MVP.
 - Should the `viewer:` block be settable via flag (`--viewer-name`, `--viewer-url`) for projects that publish to a non-SpecStudio viewer? Today the canonical default applies; flag would be additive when needed.
 - Should `--owner` be added back as a flag once Repo Config grows a `project.owner` field? When that lands upstream, this Feature revises additively to wire the flag.
 

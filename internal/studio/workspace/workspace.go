@@ -1,4 +1,4 @@
-// Package workspace loads and resolves SpecScore Studio workspace files
+// Package workspace loads and resolves SpecsCore Studio workspace files
 // (studio.yaml): an ecosystem name plus a list of repo entries — directory
 // paths or glob patterns, absolute or workspace-relative, each optionally
 // carrying a per-repo `registries:` file list for the registries adapter.

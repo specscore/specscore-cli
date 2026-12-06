@@ -213,7 +213,7 @@ func TestLessonRules_CanonicalLessonChecksConfiguredControlAndOccurrenceSchema(t
 	if err := os.MkdirAll(lessonsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	config := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications:\n    - process\n"
+	config := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications:\n    - process\n"
 	if err := os.WriteFile(filepath.Join(projectRoot, "specscore.yaml"), []byte(config), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -527,10 +527,10 @@ func TestLessonClassifications_RejectsAbsentEmptyInvalidAndDuplicateVocabulary(t
 		name string
 		body string
 	}{
-		{"absent", "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n"},
-		{"empty", "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications: []\n"},
-		{"invalid", "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications: [Not Safe]\n"},
-		{"duplicate", "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications: [process, process]\n"},
+		{"absent", "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n"},
+		{"empty", "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications: []\n"},
+		{"invalid", "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications: [Not Safe]\n"},
+		{"duplicate", "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications: [process, process]\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			project := t.TempDir()
@@ -894,7 +894,7 @@ func TestLessonRules_RepositoriesFieldRoundTripsWithoutBreakingIndexOrLint(t *te
 	if err := os.MkdirAll(lessonsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	config := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications:\n    - process\n"
+	config := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nlessons:\n  classifications:\n    - process\n"
 	if err := os.WriteFile(filepath.Join(projectRoot, "specscore.yaml"), []byte(config), 0o644); err != nil {
 		t.Fatal(err)
 	}

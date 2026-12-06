@@ -51,7 +51,7 @@ The `var`-stub pattern proved sufficient to reach 98.0% without interface extrac
 | Should-be-true | The `pkg/idearelocate` git-rollback fixture is reliable across CI environments (macOS + Linux) | The test uses `git init` + `chmod` in temp dirs; verify on both platforms |
 | Might-be-true | The remaining ~20 genuinely unreachable statements can be marked with `//coverage:ignore` in a future Go release | Track golang/go#51430 for coverage exclusion directive support |
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** none (this is a quality/infrastructure improvement)
 - **Existing Features affected:** none

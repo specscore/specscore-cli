@@ -58,7 +58,7 @@ Small.
 |------|------------|-----------------|
 | Must-be-true | Users want this | Survey |
 
-## SpecScore Integration
+## SpecsCore Integration
 - **New Features this would create:** TBD
 
 ## Open Questions
@@ -123,7 +123,7 @@ Small.
 |------|------------|-----------------|
 | Must-be-true | Users want this | Survey |
 
-## SpecScore Integration
+## SpecsCore Integration
 - **New Features this would create:** TBD
 
 ## Open Questions
@@ -159,7 +159,7 @@ func hasRule(vs []Violation, rule string) bool {
 	return false
 }
 
-const activeIndex = `# SpecScore Ideas
+const activeIndex = `# SpecsCore Ideas
 
 ## Index
 
@@ -195,7 +195,7 @@ func TestCheckIdeas_CleanIdea(t *testing.T) {
 
 func activeIndexWith(slugs ...string) string {
 	var b strings.Builder
-	b.WriteString("# SpecScore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n")
+	b.WriteString("# SpecsCore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n")
 	for _, s := range slugs {
 		b.WriteString("| [" + s + "](" + s + ".md) | Approved | 2026-04-10 | alice | — |\n")
 	}
@@ -635,7 +635,7 @@ func TestCheckIdeas_CrossRepoPromotesToNotDrift(t *testing.T) {
 		"Promotes To": "[Sourcer features](" + crossRepoURL + ")",
 	})
 	// Index row mirrors the idea so idea-index-row-sync is not the thing firing.
-	index := "# SpecScore Ideas\n\n## Index\n\n" +
+	index := "# SpecsCore Ideas\n\n## Index\n\n" +
 		"| Idea | Status | Date | Owner | Promotes To |\n" +
 		"|------|--------|------|-------|-------------|\n" +
 		"| [sourcer](sourcer.md) | Specifying | 2026-04-10 | alice | [Sourcer features](" + crossRepoURL + ") |\n" +
@@ -719,7 +719,7 @@ func TestCheckIdeas_UnlistedIdeaInIndex(t *testing.T) {
 // reports drift; with --fix, the row is rewritten from the parsed Idea
 // and the violation clears.
 func TestCheckIdeas_IndexRowDriftDetectedAndFixed(t *testing.T) {
-	staleIndex := `# SpecScore Ideas
+	staleIndex := `# SpecsCore Ideas
 
 ## Index
 
@@ -1623,7 +1623,7 @@ Small.
 |------|------------|-----------------|
 | Must-be-true | Users want this | Survey |
 
-## SpecScore Integration
+## SpecsCore Integration
 - **New Features this would create:** TBD
 
 ## Open Questions
@@ -1654,7 +1654,7 @@ func TestCheckIdeas_TargetsOnFeatureRequestProhibited(t *testing.T) {
 // parsed by readIndexRows and drift is detected + fixed.
 func TestCheckIdeas_ProposalIndexRowSync(t *testing.T) {
 	// Index with a proposal link whose status is stale.
-	staleIndex := `# SpecScore Ideas
+	staleIndex := `# SpecsCore Ideas
 
 ## Index
 
@@ -1737,5 +1737,30 @@ func TestCheckIdeas_BothTypesPassFullValidation(t *testing.T) {
 		if v.Severity == "error" {
 			t.Errorf("unexpected error: %+v", v)
 		}
+	}
+}
+
+// TestCheckIdeas_LegacySpecScoreIntegrationSectionAccepted verifies that Ideas
+// authored before BR1 with "## SpecScore Integration" remain lint-clean during
+// the Wave 0/1/2 migration alongside canonical "## SpecsCore Integration".
+func TestCheckIdeas_LegacySpecScoreIntegrationSectionAccepted(t *testing.T) {
+	legacyBody := strings.Replace(
+		validIdeaBody("Legacy Section", "Draft", nil),
+		"## SpecsCore Integration",
+		"## SpecScore Integration",
+		1,
+	)
+	specRoot := writeSpec(t, map[string]string{
+		"ideas/README.md":          activeIndexWith("legacy-section"),
+		"ideas/archived/README.md": archivedIndex,
+		"ideas/legacy-section.md":  legacyBody,
+		"features/auth/README.md":  featureBody("Auth", "Approved", ""),
+	})
+	vs, err := CheckIdeas(specRoot, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hasRule(vs, "idea-required-sections") {
+		t.Errorf("expected legacy '## SpecScore Integration' section to satisfy idea-required-sections, got: %+v", vs)
 	}
 }

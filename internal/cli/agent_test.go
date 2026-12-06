@@ -23,7 +23,7 @@ func runAgentCmd(t *testing.T, args ...string) (string, string, error) {
 	return out.String(), errOut.String(), err
 }
 
-func setupSpecScoreProject(t *testing.T, title string) string {
+func setupSpecsCoreProject(t *testing.T, title string) string {
 	t.Helper()
 	root := t.TempDir()
 	cfg := projectdef.SpecConfig{}
@@ -37,7 +37,7 @@ func setupSpecScoreProject(t *testing.T, title string) string {
 }
 
 func TestAgentSetup_CommaSeparatedAgents(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	// "claude,cursor" (with stray spaces and a trailing comma) must be
 	// equivalent to passing the agents as separate positional args.
 	out, _, err := runAgentCmd(t, "setup", " claude , cursor ,", "--project", root)
@@ -82,7 +82,7 @@ func TestAgentSkillsDirRegistry(t *testing.T) {
 }
 
 func TestAgentSetup_NonSkillsDirAgentInstructionOnly(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "spec/SKILL.md", content: []byte("spec skill")})
 	if _, _, err := runAgentCmd(t, "setup", "pi.dev", "--project", root); err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -100,7 +100,7 @@ func TestAgentSetup_NonSkillsDirAgentInstructionOnly(t *testing.T) {
 }
 
 func TestAgentSetup_SharedSkillsDirectoryCopiedOnce(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "ideate/SKILL.md", content: []byte("ideate skill")})
 	// codex and antigravity.google both resolve to .agents/skills.
 	out, _, err := runAgentCmd(t, "setup", "codex", "antigravity.google", "--project", root)
@@ -135,7 +135,7 @@ func stubSkillBundle(t *testing.T, files ...skillFile) {
 }
 
 func TestAgentSetup_RefFlagThreaded(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	var gotRef string
 	old := fetchSkillBundleFn
 	fetchSkillBundleFn = func(ref string) ([]skillFile, error) {
@@ -153,7 +153,7 @@ func TestAgentSetup_RefFlagThreaded(t *testing.T) {
 }
 
 func TestAgentSetup_SkillCopyCursorDefault(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t,
 		skillFile{relPath: "ideate/SKILL.md", content: []byte("ideate skill")},
 		skillFile{relPath: "ideate/references/x.md", content: []byte("ref")},
@@ -178,7 +178,7 @@ func TestAgentSetup_SkillCopyCursorDefault(t *testing.T) {
 }
 
 func TestAgentSetup_SkillCopyClaudeAlways(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "spec/SKILL.md", content: []byte("spec skill")})
 	if _, _, err := runAgentCmd(t, "setup", "claude", "--project", root); err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -189,7 +189,7 @@ func TestAgentSetup_SkillCopyClaudeAlways(t *testing.T) {
 }
 
 func TestAgentSetup_SkillCopyDeepSeekDefault(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "ideate/SKILL.md", content: []byte("ideate skill")})
 	out, _, err := runAgentCmd(t, "setup", "deepseek", "--project", root)
 	if err != nil {
@@ -219,7 +219,7 @@ func TestAgentSetup_SkillCopyDeepSeekDefault(t *testing.T) {
 }
 
 func TestAgentSetup_AllSharesAgentsMDButStillCopiesDeepSeekSkills(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "ideate/SKILL.md", content: []byte("ideate skill")})
 	out, _, err := runAgentCmd(t, "setup", "--all", "--project", root)
 	if err != nil {
@@ -239,7 +239,7 @@ func TestAgentSetup_AllSharesAgentsMDButStillCopiesDeepSeekSkills(t *testing.T) 
 }
 
 func TestAgentSetup_NoSkillsSuppressesCopy(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "x/SKILL.md", content: []byte("x")})
 	if _, _, err := runAgentCmd(t, "setup", "cursor", "--no-skills", "--project", root); err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -253,7 +253,7 @@ func TestAgentSetup_NoSkillsSuppressesCopy(t *testing.T) {
 }
 
 func TestAgentSetup_SkillCopySkipsExisting(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "ideate/SKILL.md", content: []byte("fresh")})
 	existing := filepath.Join(root, ".cursor", "skills", "ideate", "SKILL.md")
 	if err := os.MkdirAll(filepath.Dir(existing), 0o755); err != nil {
@@ -275,7 +275,7 @@ func TestAgentSetup_SkillCopySkipsExisting(t *testing.T) {
 }
 
 func TestAgentSetup_ChangeReportOutput(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "ideate/SKILL.md", content: []byte("x")})
 	out, _, err := runAgentCmd(t, "setup", "cursor", "--project", root)
 	if err != nil {
@@ -289,7 +289,7 @@ func TestAgentSetup_ChangeReportOutput(t *testing.T) {
 }
 
 func TestAgentSetup_SkillSourceOfflineFails(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	old := fetchSkillBundleFn
 	fetchSkillBundleFn = func(string) ([]skillFile, error) {
 		return nil, errors.New("github unreachable: codeload.github.com")
@@ -309,7 +309,7 @@ func TestAgentSetup_SkillSourceOfflineFails(t *testing.T) {
 }
 
 func TestAgentSetup_SkillWriteError(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	stubSkillBundle(t, skillFile{relPath: "ideate/SKILL.md", content: []byte("x")})
 	old := osWriteFileFn
 	osWriteFileFn = func(name string, data []byte, perm os.FileMode) error {
@@ -327,7 +327,7 @@ func TestAgentSetup_SkillWriteError(t *testing.T) {
 }
 
 func TestAgentSetup_SingleAgent(t *testing.T) {
-	root := setupSpecScoreProject(t, "My Project")
+	root := setupSpecsCoreProject(t, "My Project")
 	out, _, err := runAgentCmd(t, "setup", "claude", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -345,7 +345,7 @@ func TestAgentSetup_SingleAgent(t *testing.T) {
 }
 
 func TestAgentSetup_MultipleAgents(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	out, _, err := runAgentCmd(t, "setup", "claude", "copilot", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -365,7 +365,7 @@ func TestAgentSetup_MultipleAgents(t *testing.T) {
 }
 
 func TestAgentSetup_AllFlag(t *testing.T) {
-	root := setupSpecScoreProject(t, "All Agents")
+	root := setupSpecsCoreProject(t, "All Agents")
 	out, _, err := runAgentCmd(t, "setup", "--all", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -394,7 +394,7 @@ func TestAgentSetup_AllFlag(t *testing.T) {
 }
 
 func TestAgentSetup_UnknownAgent(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	_, _, err := runAgentCmd(t, "setup", "notreal", "--project", root)
 	if got := exitCodeOf(err); got != exitcode.InvalidArgs {
 		t.Errorf("exit code: got %d want %d", got, exitcode.InvalidArgs)
@@ -405,7 +405,7 @@ func TestAgentSetup_UnknownAgent(t *testing.T) {
 }
 
 func TestAgentSetup_NoArgsNoAll(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	_, _, err := runAgentCmd(t, "setup", "--project", root)
 	if got := exitCodeOf(err); got != exitcode.InvalidArgs {
 		t.Errorf("exit code: got %d want %d", got, exitcode.InvalidArgs)
@@ -416,7 +416,7 @@ func TestAgentSetup_NoArgsNoAll(t *testing.T) {
 }
 
 func TestAgentSetup_AllAndPositionalConflict(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	_, _, err := runAgentCmd(t, "setup", "--all", "claude", "--project", root)
 	if got := exitCodeOf(err); got != exitcode.InvalidArgs {
 		t.Errorf("exit code: got %d want %d", got, exitcode.InvalidArgs)
@@ -427,7 +427,7 @@ func TestAgentSetup_AllAndPositionalConflict(t *testing.T) {
 }
 
 func TestAgentSetup_SkipsExisting(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	existing := filepath.Join(root, "CLAUDE.md")
 	if err := os.WriteFile(existing, []byte("existing content"), 0o644); err != nil {
 		t.Fatal(err)
@@ -446,7 +446,7 @@ func TestAgentSetup_SkipsExisting(t *testing.T) {
 }
 
 func TestAgentSetup_ForceOverwrites(t *testing.T) {
-	root := setupSpecScoreProject(t, "Forced")
+	root := setupSpecsCoreProject(t, "Forced")
 	existing := filepath.Join(root, "CLAUDE.md")
 	if err := os.WriteFile(existing, []byte("old"), 0o644); err != nil {
 		t.Fatal(err)
@@ -467,7 +467,7 @@ func TestAgentSetup_ForceOverwrites(t *testing.T) {
 	}
 }
 
-func TestAgentSetup_NotSpecScoreRepo(t *testing.T) {
+func TestAgentSetup_NotSpecsCoreRepo(t *testing.T) {
 	root := t.TempDir() // no specscore.yaml, no spec/features/
 	_, _, err := runAgentCmd(t, "setup", "claude", "--project", root)
 	if err == nil {
@@ -487,13 +487,13 @@ func TestAgentSetup_SpecFeaturesButNoYaml(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, _, err := runAgentCmd(t, "setup", "claude", "--project", root)
-	if got := exitCodeOf(err); got != exitcode.TargetNotSpecScore {
-		t.Errorf("exit code: got %d want %d (TargetNotSpecScore)", got, exitcode.TargetNotSpecScore)
+	if got := exitCodeOf(err); got != exitcode.TargetNotSpecsCore {
+		t.Errorf("exit code: got %d want %d (TargetNotSpecsCore)", got, exitcode.TargetNotSpecsCore)
 	}
 }
 
 func TestAgentSetup_CreatesParentDirs(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	_, _, err := runAgentCmd(t, "setup", "copilot", "cursor", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -522,7 +522,7 @@ func TestAgentSetup_ContentCallerFlag(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.agent, func(t *testing.T) {
-			root := setupSpecScoreProject(t, "TestProj")
+			root := setupSpecsCoreProject(t, "TestProj")
 			_, _, err := runAgentCmd(t, "setup", tc.agent, "--project", root)
 			if err != nil {
 				t.Fatalf("setup %s: %v", tc.agent, err)
@@ -542,7 +542,7 @@ func TestAgentSetup_ContentCallerFlag(t *testing.T) {
 }
 
 func TestAgentSetup_PiDevContent(t *testing.T) {
-	root := setupSpecScoreProject(t, "Pi Test")
+	root := setupSpecsCoreProject(t, "Pi Test")
 	_, _, err := runAgentCmd(t, "setup", "pi.dev", "--project", root)
 	if err != nil {
 		t.Fatalf("setup pi.dev: %v", err)
@@ -557,7 +557,7 @@ func TestAgentSetup_PiDevContent(t *testing.T) {
 }
 
 func TestAgentSetup_CursorMDCFormat(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	_, _, err := runAgentCmd(t, "setup", "cursor", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -576,7 +576,7 @@ func TestAgentSetup_CursorMDCFormat(t *testing.T) {
 }
 
 func TestAgentSetup_ClaudePluginPointer(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	_, _, err := runAgentCmd(t, "setup", "claude", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -588,7 +588,7 @@ func TestAgentSetup_ClaudePluginPointer(t *testing.T) {
 }
 
 func TestAgentSetup_DuplicateRelPath(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	out, _, err := runAgentCmd(t, "setup", "pi.dev", "opencode", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -603,7 +603,7 @@ func TestAgentSetup_DuplicateRelPath(t *testing.T) {
 }
 
 func TestAgentSetup_MkdirAllError(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	old := osMkdirAllFn
 	osMkdirAllFn = func(_ string, _ os.FileMode) error {
 		return errors.New("mock mkdir error")
@@ -617,7 +617,7 @@ func TestAgentSetup_MkdirAllError(t *testing.T) {
 }
 
 func TestAgentSetup_WriteFileError(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	old := osWriteFileFn
 	osWriteFileFn = func(_ string, _ []byte, _ os.FileMode) error {
 		return errors.New("mock write error")
@@ -631,7 +631,7 @@ func TestAgentSetup_WriteFileError(t *testing.T) {
 }
 
 func TestAgentSetup_ReadSpecConfigTitle(t *testing.T) {
-	root := setupSpecScoreProject(t, "Custom Title")
+	root := setupSpecsCoreProject(t, "Custom Title")
 	_, _, err := runAgentCmd(t, "setup", "claude", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
@@ -662,7 +662,7 @@ func TestAgentSetup_FallbackTitleOnBadConfig(t *testing.T) {
 }
 
 func TestAgentSetup_ResolvesProjectViaCwd(t *testing.T) {
-	root := setupSpecScoreProject(t, "CWD Test")
+	root := setupSpecsCoreProject(t, "CWD Test")
 	withCwd(t, root)
 	out, _, err := runAgentCmd(t, "setup", "claude")
 	if err != nil {
@@ -700,7 +700,7 @@ func TestAgentSetup_FilepathAbsError(t *testing.T) {
 }
 
 func TestAgentSetup_ForceCreatesNew(t *testing.T) {
-	root := setupSpecScoreProject(t, "")
+	root := setupSpecsCoreProject(t, "")
 	out, _, err := runAgentCmd(t, "setup", "claude", "--force", "--project", root)
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)

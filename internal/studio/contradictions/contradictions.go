@@ -1,4 +1,4 @@
-// Package contradictions computes SpecScore Studio's contradiction detectors as
+// Package contradictions computes SpecsCore Studio's contradiction detectors as
 // pure functions over the facts a `studio index`/`studio probe` run wrote into
 // the fact store. It reads no store and touches no network: every detector is a
 // deterministic query over a `[]fact.Fact` slice, so the engine is entirely

@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Skill-bundle download — `agent setup` copies SpecScore skills into each
+// Skill-bundle download — `agent setup` copies SpecsCore skills into each
 // agent's skills directory. Skills live in the GitHub plugin repos listed by
 // the marketplace manifest (specscore/ai-marketplace). The CLI downloads the
 // marketplace manifest, then each plugin repo's codeload tarball, and extracts

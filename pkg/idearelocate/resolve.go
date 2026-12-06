@@ -77,7 +77,7 @@ type TargetRepo struct {
 //     (NotFound). Multiple matches → exit 2 (InvalidArgs).
 //   - Value containing "/" is a path: relative to specRoot, or absolute
 //     if starting with "/". The path MUST be a directory containing a
-//     specscore.yaml; missing yaml → exit 6 (TargetNotSpecScore);
+//     specscore.yaml; missing yaml → exit 6 (TargetNotSpecsCore);
 //     missing directory → exit 3 (NotFound).
 func ResolveTargetRepo(specRoot, toRepo string) (TargetRepo, error) {
 	if toRepo == "" {
@@ -114,8 +114,8 @@ func resolveTargetByPath(specRoot, toRepo string) (TargetRepo, error) {
 
 	yamlPath := filepath.Join(abs, "specscore.yaml")
 	if !fileExists(yamlPath) {
-		return TargetRepo{}, exitcode.Newf(exitcode.TargetNotSpecScore,
-			"target directory %s contains no specscore.yaml; not a SpecScore-managed repo", abs)
+		return TargetRepo{}, exitcode.Newf(exitcode.TargetNotSpecsCore,
+			"target directory %s contains no specscore.yaml; not a SpecsCore-managed repo", abs)
 	}
 
 	cfg, err := projectdef.ReadSpecConfig(abs)
@@ -144,7 +144,7 @@ func resolveTargetBySlug(specRoot, slug string) (TargetRepo, error) {
 	switch len(matches) {
 	case 0:
 		return TargetRepo{}, exitcode.NotFoundErrorf(
-			"no sibling SpecScore repo found with project.repo=%q", slug)
+			"no sibling SpecsCore repo found with project.repo=%q", slug)
 	case 1:
 		return matches[0], nil
 	default:
@@ -153,12 +153,12 @@ func resolveTargetBySlug(specRoot, slug string) (TargetRepo, error) {
 			paths[i] = m.Path
 		}
 		return TargetRepo{}, exitcode.InvalidArgsErrorf(
-			"multiple sibling SpecScore repos declare project.repo=%q (%s); use --to-repo with an explicit path to disambiguate",
+			"multiple sibling SpecsCore repos declare project.repo=%q (%s); use --to-repo with an explicit path to disambiguate",
 			slug, strings.Join(paths, ", "))
 	}
 }
 
-// discoverSiblings returns every SpecScore-managed repo discoverable
+// discoverSiblings returns every SpecsCore-managed repo discoverable
 // from specRoot's parent directory: each immediate child dir whose
 // `specscore.yaml` parses, plus specRoot itself. Hidden dirs (name
 // starts with ".") and symlinks-out-of-parent are skipped.

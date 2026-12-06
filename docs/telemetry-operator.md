@@ -1,6 +1,6 @@
-# SpecScore CLI Telemetry — Operator Runbook
+# SpecsCore CLI Telemetry — Operator Runbook
 
-> Intended audience: SpecScore maintainers provisioning + verifying telemetry
+> Intended audience: SpecsCore maintainers provisioning + verifying telemetry
 > infrastructure. End users should read [`docs/telemetry.md`](telemetry.md).
 
 This document tracks the operational steps that satisfy the

@@ -8,9 +8,9 @@ GitHub issue: https://github.com/specscore/specscore-cli/issues/71
 
 Reproduced while running the specstudio flow in a repo whose pre-commit hook runs 'prettier --write' on markdown.
 
-'specscore feature new' generates the Feature README with the metadata block immediately under the SpecScore.Studio blockquote, with NO blank line between them:
+'specscore feature new' generates the Feature README with the metadata block immediately under the SpecsCore.Studio blockquote, with NO blank line between them:
 
-    > [SpecScore.Studio](...): | [Explore](...) | ... |
+    > [SpecsCore.Studio](...): | [Explore](...) | ... |
     **Status:** Approved
     **Source Ideas:** <slug>
 

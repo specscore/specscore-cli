@@ -1,4 +1,4 @@
-// Package idea parses and represents SpecScore Idea artifacts.
+// Package idea parses and represents SpecsCore Idea artifacts.
 //
 // An Idea is a single markdown file under `spec/ideas/` (or
 // `spec/ideas/archived/`) that captures a pre-spec, lintable one-pager:

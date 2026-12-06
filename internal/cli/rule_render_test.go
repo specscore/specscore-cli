@@ -207,7 +207,7 @@ func TestRuleRenderRejectsUnknownScope(t *testing.T) {
 func TestRuleRenderPropagatesProjectResolutionFailure(t *testing.T) {
 	_, _, err := runRule(t, t.TempDir(), "render")
 	if err == nil {
-		t.Fatal("render outside any SpecScore project must fail")
+		t.Fatal("render outside any SpecsCore project must fail")
 	}
 }
 

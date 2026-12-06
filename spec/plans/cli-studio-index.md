@@ -36,7 +36,7 @@ Foundations before consumers: workspace loading and the command skeleton first, 
 
 `internal/studio/fact` (Fact/Evidence types, stable-ID helpers), `internal/studio/store` (schema, atomic temp-file-swap rebuild, filter queries), and the `facts` verb with table/JSON/`--count` output plus the exit-2 missing-store path. The initial basename-with-`-N` repository scheme was subsequently replaced by Task 9; no `--repo` sugar ships in v1.
 
-### Task 3: SpecScore adapter
+### Task 3: SpecsCore adapter
 
 **Verifies:** cli/studio/index#ac:spec-status-fact
 **Depends-On:** 2

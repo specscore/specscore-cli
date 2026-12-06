@@ -197,7 +197,7 @@ func TestGraphRootDirs_NoConfig(t *testing.T) {
 func TestGraphRootDirs_DedupesRootModule(t *testing.T) {
 	// Implicit root module (path ".") yields spec/graph — same as repo-level.
 	root := repoWith(t, map[string]string{
-		"specscore.yaml":   "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nmodules:\n  - name: root\n",
+		"specscore.yaml":   "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nmodules:\n  - name: root\n",
 		"spec/graph/.keep": "",
 	})
 	roots := GraphRootDirs(root, "")

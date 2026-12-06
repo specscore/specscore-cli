@@ -5,7 +5,7 @@ status: Implementing
 
 # Feature: Plan Change-Status
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/plan/change-status?op=request-change) |
 **Status:** Implementing
 **Date:** 2026-06-17
 **Owner:** alexander.trakhimenok
@@ -26,7 +26,7 @@ specscore plan change-status <slug> --to=<status> [--note <markdown>] [--success
 
 ## Problem
 
-Plans move through a document lifecycle, but historically there was **no CLI verb** for transitioning a Plan's status: `specscore plan` exposed only `info`/`list`/`new`. So the `specstudio:plan` and `specstudio:implement` skills transitioned plan status by **hand-editing** the body `**Status:**` line — the exact anti-pattern that `idea`/`feature change-status` eliminate. Hand-edits skip the legal-transition matrix (a hand-edit can jump `Draft → Implemented` silently), forget the index sync, lose the reason, and violate the SpecScore tenet that every human status transition goes through a CLI verb. This verb closes the gap for the human-authored arcs of the Plan kind, while deliberately leaving the execution band to `lint --fix`.
+Plans move through a document lifecycle, but historically there was **no CLI verb** for transitioning a Plan's status: `specscore plan` exposed only `info`/`list`/`new`. So the `specstudio:plan` and `specstudio:implement` skills transitioned plan status by **hand-editing** the body `**Status:**` line — the exact anti-pattern that `idea`/`feature change-status` eliminate. Hand-edits skip the legal-transition matrix (a hand-edit can jump `Draft → Implemented` silently), forget the index sync, lose the reason, and violate the SpecsCore tenet that every human status transition goes through a CLI verb. This verb closes the gap for the human-authored arcs of the Plan kind, while deliberately leaving the execution band to `lint --fix`.
 
 ## Behavior
 

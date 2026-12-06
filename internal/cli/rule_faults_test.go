@@ -311,7 +311,7 @@ func TestRuleSkillsPathReadsTheOverride(t *testing.T) {
 	if got := ruleSkillsPath(root); got != "" {
 		t.Fatalf("no config should yield the default, got %q", got)
 	}
-	base := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\n"
+	base := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\n"
 	if err := os.WriteFile(filepath.Join(root, "specscore.yaml"), []byte(base), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -1,9 +1,9 @@
 ---
 name: specscore-lessons
-description: Create, migrate, query, relate, and enforce canonical SpecScore Lessons and safe append-only occurrences; use when an agent records a process gap, deduplicates a legacy lessons log, migrates flat Lessons, fixes Open Questions headings, or recovers durable SpecScore event delivery.
+description: Create, migrate, query, relate, and enforce canonical SpecsCore Lessons and safe append-only occurrences; use when an agent records a process gap, deduplicates a legacy lessons log, migrates flat Lessons, fixes Open Questions headings, or recovers durable SpecsCore event delivery.
 ---
 
-# SpecScore Lessons
+# SpecsCore Lessons
 
 Keep the current rule compact at `spec/lessons/<slug>/README.md`. Keep each manifestation in a new `occurrences/<uuid-v4>.json`. Never commit original/user/agent prompts, raw logs or diffs, credentials, personal contact data, or private/absolute paths.
 
@@ -35,7 +35,7 @@ specscore lesson check --not-enforced --min-recurred 1 --format json
 
 <!-- capability: specscore.lesson.agents -->
 
-Read agent context offline from an adapter-produced `agents.json` beside a canonical Lesson. SpecScore never creates or rewrites that projection: the repository's native orchestration plugin decides whether it is versioned or local. Live actions are opt-in and use only the neutral executable named by `SPECSCORE_LESSON_AGENTS_HOOK`. The SpecScore lesson-agents request schema version 2 contains selected-project context plus one canonical project-relative `external_resource` reference and revision; it contains no structured Lesson slug, status, occurrence, or relation fields. Synchestra must compare, store, and return that reference as an opaque generic association—never parse it or expose a Lesson-specific endpoint. Synchestra owns authorization, live messaging, stable idempotent IDs, receipts/retry, and resume audit; the adapter owns only project/reference mapping, authoritative public-interface invocation, and atomic projection refresh.
+Read agent context offline from an adapter-produced `agents.json` beside a canonical Lesson. SpecsCore never creates or rewrites that projection: the repository's native orchestration plugin decides whether it is versioned or local. Live actions are opt-in and use only the neutral executable named by `SPECSCORE_LESSON_AGENTS_HOOK`. The SpecsCore lesson-agents request schema version 2 contains selected-project context plus one canonical project-relative `external_resource` reference and revision; it contains no structured Lesson slug, status, occurrence, or relation fields. Synchestra must compare, store, and return that reference as an opaque generic association—never parse it or expose a Lesson-specific endpoint. Synchestra owns authorization, live messaging, stable idempotent IDs, receipts/retry, and resume audit; the adapter owns only project/reference mapping, authoritative public-interface invocation, and atomic projection refresh.
 
 ```sh
 specscore lesson agents verify-before-merge --format json

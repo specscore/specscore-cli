@@ -69,7 +69,7 @@ func TestResolver_AmbiguousAcrossProjects(t *testing.T) {
 	mk("p2")
 	consumer := filepath.Join(base, "consumer")
 	writeFile(t, filepath.Join(consumer, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - ../p1\n  - ../p2\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - ../p1\n  - ../p2\n")
 	writeFile(t, filepath.Join(consumer, "spec/graph/modules/c/README.md"), fmModule("c", "[shared]"))
 	writeFile(t, filepath.Join(consumer, "spec/graph/modules/c/entities/e.md"),
 		fmArt("entity", "e", "model: modelspec:///shared.Thing"))
@@ -92,7 +92,7 @@ func TestResolver_AmbiguousAcrossProjects(t *testing.T) {
 func TestResolver_SkipsBadProjectEntries(t *testing.T) {
 	consumer := t.TempDir()
 	writeFile(t, filepath.Join(consumer, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - https://example.com/not-local\n  - ../missing\n  - ./notaproject\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - https://example.com/not-local\n  - ../missing\n  - ./notaproject\n")
 	// notaproject exists but has no specscore.yaml -> Load ok=false or no config; either way skipped.
 	writeFile(t, filepath.Join(consumer, "notaproject", ".keep"), "")
 	writeFile(t, filepath.Join(consumer, "spec/graph/modules/m/README.md"), fmModule("m", "[]"))
@@ -128,7 +128,7 @@ func TestResolver_AbsoluteProjectPath(t *testing.T) {
 
 	consumer := filepath.Join(base, "consumer")
 	writeFile(t, filepath.Join(consumer, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - "+prov+"\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - "+prov+"\n")
 	writeFile(t, filepath.Join(consumer, "spec/graph/modules/m/README.md"), fmModule("m", "[shared]"))
 	g, _, err := Load(consumer, "")
 	if err != nil {
@@ -148,21 +148,21 @@ func TestProjectIdentity(t *testing.T) {
 	// Config without project block.
 	d1 := t.TempDir()
 	writeFile(t, filepath.Join(d1, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nspecs_dir_name: spec\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nspecs_dir_name: spec\n")
 	if projectIdentity(d1) != "" {
 		t.Fatal("no project block should yield empty identity")
 	}
 	// Incomplete identity.
 	d2 := t.TempDir()
 	writeFile(t, filepath.Join(d2, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  host: h\n  org: o\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  host: h\n  org: o\n")
 	if projectIdentity(d2) != "" {
 		t.Fatal("incomplete identity should be empty")
 	}
 	// Full identity.
 	d3 := t.TempDir()
 	writeFile(t, filepath.Join(d3, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  host: h\n  org: o\n  repo: r\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  host: h\n  org: o\n  repo: r\n")
 	if projectIdentity(d3) != "h/o/r" {
 		t.Fatalf("identity: %q", projectIdentity(d3))
 	}

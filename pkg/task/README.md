@@ -1,6 +1,6 @@
 # task
 
-Canonical task types, status enum, and format parsing/rendering for the SpecScore task model.
+Canonical task types, status enum, and format parsing/rendering for the SpecsCore task model.
 
 ## Contents
 

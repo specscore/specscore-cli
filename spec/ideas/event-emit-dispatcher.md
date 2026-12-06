@@ -14,7 +14,7 @@ status: Implemented
 
 ## Problem Statement
 
-How might we let SpecScore skills emit events through a single `specscore event emit` command that fans out to 0, 1, or many subscribers — so skills stay transport-agnostic and operators can swap in arbitrary consumers (file sink, workflow orchestrator, NoOp, anything else) without touching skill code?
+How might we let SpecsCore skills emit events through a single `specscore event emit` command that fans out to 0, 1, or many subscribers — so skills stay transport-agnostic and operators can swap in arbitrary consumers (file sink, workflow orchestrator, NoOp, anything else) without touching skill code?
 
 ## Context
 
@@ -59,7 +59,7 @@ Ship in the next `specscore` minor release: `specscore event emit` verb, `pkg/ev
 | Might-be-true | The `events:` block belongs in `specscore.yaml` and not in a separate `.specscore/events.yaml`. | Defer until the `events:` schema grows past ~20 lines; if it does, revisit. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** A parent `cli/event` Feature for the verb surface and shared envelope-validation logic, with one child Feature per first-class subscriber the MVP ships (`cli/event/jsonl-writer`, `cli/event/noop`, `cli/event/exec`). A separate `cli/event/dispatcher` Feature covers the registry, fan-out semantics, and the `specscore.yaml` `events:` block loader. Final hierarchy to be confirmed at `/specstudio:specify` time.
 - **Existing Features affected:** None in `specscore-cli` itself — this is additive. In `specstudio-skills`, the shared cross-repo event contract document and the bash blocks of all six event-emitting skills (`ideate`, `specify`, `sidekick`, `consilium`, `verify`, `recap`) are downstream consumers; only the `verify` skill is updated as part of this MVP, the rest are tracked as follow-up work in `specstudio-skills`.

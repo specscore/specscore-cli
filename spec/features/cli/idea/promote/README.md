@@ -5,7 +5,7 @@ status: Approved
 
 # Feature: Idea Promote
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea/promote?op=request-change) |
 
 **Status:** Approved
 **Source Ideas:** —
@@ -50,7 +50,7 @@ Before any mutation, the verb MUST verify the source project's working tree is c
 
 #### REQ: backlink-discovery-and-classification
 
-The verb MUST discover the `## Sidekick Seeds Generated` back-link entries that reference the seed — both in the source repo and in sibling SpecScore repos (the same discovery `idea relocate` performs) — and classify each entry as **same-repo** (a bare relative-path target) or **cross-repo** (a `<repo-slug>:` repo-qualified target, per the `sidekick-capture` back-link format). The presence of any cross-repo reference selects the cross-repo path; otherwise the same-repo path applies.
+The verb MUST discover the `## Sidekick Seeds Generated` back-link entries that reference the seed — both in the source repo and in sibling SpecsCore repos (the same discovery `idea relocate` performs) — and classify each entry as **same-repo** (a bare relative-path target) or **cross-repo** (a `<repo-slug>:` repo-qualified target, per the `sidekick-capture` back-link format). The presence of any cross-repo reference selects the cross-repo path; otherwise the same-repo path applies.
 
 ### Same-repo promotion
 

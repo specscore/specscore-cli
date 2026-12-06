@@ -5,7 +5,7 @@ status: Amending
 
 # Feature: Lesson (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lesson?op=request-change) |
 **Status:** Amending
 **Source Ideas:** —
 
@@ -34,7 +34,7 @@ Record and query process-gap lessons — what we learned but not yet enforced
 
 `chatwright/backstage/LESSONS-LEARNED.md` is a hand-maintained, append-only markdown log where AI agents record process gaps they hit and how they should be prevented. Its own thesis is that a lesson written as prose decays; only a machine-checked rule holds — yet the document's single mechanism for tracking which lessons still need to graduate is a hand-maintained "Open: lessons that need to graduate" list at the bottom, which rots exactly the way the document warns against. Its `L1`, `L2`, … numbering collides when multiple agents append in parallel. And nothing stops an agent recording an entry with no proposed enforcement path — the exact shape of a useless entry.
 
-`specscore lesson` makes the lesson a first-class SpecScore artifact — slugged (not numbered, so parallel agents never collide), lint-checked for structure (never content), and queryable by lifecycle status — so "what have we learned but not yet enforced?" is `specscore lesson list --not-enforced`, not a grep of hand-maintained prose. "Not yet enforced" means Recorded **or** Stated — the log's own thesis is that only Tier 2 (Enforced) binds, so a filter that only matched `Recorded` would miss every advisory-but-unenforced lesson sitting at `Stated`.
+`specscore lesson` makes the lesson a first-class SpecsCore artifact — slugged (not numbered, so parallel agents never collide), lint-checked for structure (never content), and queryable by lifecycle status — so "what have we learned but not yet enforced?" is `specscore lesson list --not-enforced`, not a grep of hand-maintained prose. "Not yet enforced" means Recorded **or** Stated — the log's own thesis is that only Tier 2 (Enforced) binds, so a filter that only matched `Recorded` would miss every advisory-but-unenforced lesson sitting at `Stated`.
 
 This amendment makes a Lesson a durable process-improvement record. New Lessons use a directory (`spec/lessons/<slug>/README.md`) so independent occurrences do not rewrite the lesson; existing `spec/lessons/<slug>.md` files remain readable, linted, and addressable until explicit migration. The child Features own occurrence, import, evidence, policy, coordination, and reliable-delivery behavior.
 
@@ -78,14 +78,14 @@ A Lesson body MAY declare a comma-separated `**Repositories:** owner/repo[, owne
 
 ### Durable facts versus live coordination
 
-SpecScore owns durable, reviewable artifact facts: lifecycle/occurrence history,
-evidence/tracking links, and links to agent work. A SpecScore command resolves
+SpecsCore owns durable, reviewable artifact facts: lifecycle/occurrence history,
+evidence/tracking links, and links to agent work. A SpecsCore command resolves
 the Lesson locally, then may render adapter-produced links or deliberately pass
 project context plus a canonical opaque external-resource reference to its
 configured adapter. Synchestra owns generic effort/run/session association,
 mutable agent presence, authorization, live message delivery, replay, and
 resumption; it MUST NOT parse or resolve Lesson slugs, statuses, occurrences,
-relations, or expose a Lesson-specific API. SpecScore MUST NOT persist live
+relations, or expose a Lesson-specific API. SpecsCore MUST NOT persist live
 message bodies, create a message outbox, or read Synchestra Git/SQLite storage.
 
 ### Shared flags
@@ -187,7 +187,7 @@ Every command in this group accepts the shared flags defined in the [CLI parent]
 
 **Given** durable Synchestra links for generic efforts associated through the configured adapter with a Lesson's canonical external-resource reference
 **When** a user lists them offline, then explicitly requests open/message/resume
-**Then** local facts render without network access and only the configured authoritative Synchestra public interface handles the live action; SpecScore stores no message or backend-specific state, and Synchestra receives no structured Lesson semantics.
+**Then** local facts render without network access and only the configured authoritative Synchestra public interface handles the live action; SpecsCore stores no message or backend-specific state, and Synchestra receives no structured Lesson semantics.
 
 ## Open Questions
 

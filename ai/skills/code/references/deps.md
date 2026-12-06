@@ -1,6 +1,6 @@
 # specscore code deps
 
-Scan source files for `specscore:` annotations and bare `https://specscore.md/...` URLs in comments, then list the SpecScore resources (features, plans, docs) those files depend on.
+Scan source files for `specscore:` annotations and bare `https://specscore.md/...` URLs in comments, then list the SpecsCore resources (features, plans, docs) those files depend on.
 
 **CLI reference:** [`cli/code/deps`](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/code/deps/README.md)
 

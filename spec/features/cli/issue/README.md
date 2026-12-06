@@ -5,14 +5,14 @@ status: Implementing
 
 # Feature: Issue (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/issue?op=request-change) |
 
 **Status:** Implementing
 **Source Ideas:** —
 
 ## Summary
 
-`specscore issue` commands manage SpecScore Issue artifacts — reported observations of broken behavior stored at `spec/issues/<slug>.md` (root) or `spec/features/<feature-slug>/issues/<slug>.md` (Feature-scoped). The group covers scaffolding (`issue new`), lifecycle transitions (`issue change-status`), and discovery (`issue list`), each producing or maintaining lint-clean output.
+`specscore issue` commands manage SpecsCore Issue artifacts — reported observations of broken behavior stored at `spec/issues/<slug>.md` (root) or `spec/features/<feature-slug>/issues/<slug>.md` (Feature-scoped). The group covers scaffolding (`issue new`), lifecycle transitions (`issue change-status`), and discovery (`issue list`), each producing or maintaining lint-clean output.
 
 ## Problem
 

@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: Telemetry (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry?op=request-change) |
 **Status:** Stable
 **Date:** 2026-05-21
 **Owner:** alexandertrakhimenok
@@ -114,7 +114,7 @@ Adding a new channel is intentionally a two-place edit: amending this REQ's enum
 `~/.specscore/telemetry.yaml` MUST conform to this shape. Writes that would produce a non-conforming file (e.g. a future `--option` flag we don't yet support) MUST fail at write-time with a stderr message naming the file. Reads of a non-conforming file (e.g. a hand-edited file with unknown keys) MUST NOT abort the user's command; instead, the CLI MUST emit a one-line stderr warning naming the file and the offending key, disable telemetry for the invocation, and proceed. The shape:
 
 ```yaml
-# SpecScore Telemetry Preferences: https://specscore.md/telemetry-preferences
+# SpecsCore Telemetry Preferences: https://specscore.md/telemetry-preferences
 enabled: true | false              # global; affects all channels
 usage-stats: true | false          # optional per-channel override; absent ⇒ inherit `enabled`
 crash-reports: true | false        # optional per-channel override; absent ⇒ inherit `enabled`
@@ -134,7 +134,7 @@ When the `install_id` file does not exist at the start of an invocation AND none
 
 The notice MUST contain these three blocks, in this order:
 
-1. **Intro line:** a single sentence stating that **SpecScore** (proper-noun capitalization) collects two anonymous telemetry streams and naming the data residency (EU-hosted).
+1. **Intro line:** a single sentence stating that **SpecsCore** (proper-noun capitalization) collects two anonymous telemetry streams and naming the data residency (EU-hosted).
 2. **Channel list:** a bullet list with exactly two items, in this order:
    - the `usage-stats` channel with a brief parenthetical naming the vendor/role (e.g. "PostHog product analytics")
    - the `crash-reports` channel with a brief parenthetical naming the vendor (e.g. "Sentry")
@@ -142,7 +142,7 @@ The notice MUST contain these three blocks, in this order:
 
 The exact wording MAY be tuned at implementation time, but the following are normative:
 - The intro line, the channel list, and the disable line in that order.
-- The proper-noun "SpecScore" capitalization.
+- The proper-noun "SpecsCore" capitalization.
 - The two channel names `usage-stats` and `crash-reports` appear by their exact identifiers.
 - The literal string `specscore telemetry disable [channel-id]` appears.
 - The literal string `all` appears as the explicit "all channels" sentinel.
@@ -336,7 +336,7 @@ Per-AC Rehearse stubs MAY be scaffolded for the testable ACs (file-presence, exi
 
 **Given** a clean home directory with no `~/.specscore/install_id`, no auto-disable env vars, and stderr captured
 **When** `specscore --version` runs once, then runs a second time
-**Then** the first invocation's stderr MUST contain the first-run notice per REQ:first-run-notice-content, specifically: the literal proper noun `SpecScore` appears; the literal channel identifiers `usage-stats` and `crash-reports` both appear; the literal string `specscore telemetry disable [channel-id]` appears; the literal `all` appears as the all-channels sentinel. The second invocation's stderr MUST NOT contain any of those literal strings (the install_id now exists; notice is suppressed).
+**Then** the first invocation's stderr MUST contain the first-run notice per REQ:first-run-notice-content, specifically: the literal proper noun `SpecsCore` appears; the literal channel identifiers `usage-stats` and `crash-reports` both appear; the literal string `specscore telemetry disable [channel-id]` appears; the literal `all` appears as the all-channels sentinel. The second invocation's stderr MUST NOT contain any of those literal strings (the install_id now exists; notice is suppressed).
 
 ### AC: first-run-notice-suppressed-in-ci
 
@@ -364,7 +364,7 @@ Per-AC Rehearse stubs MAY be scaffolded for the testable ACs (file-presence, exi
 
 ## Open Questions
 
-- **Exact first-run-notice prose.** REQ:first-run-notice-content fixes the three-line shape, the proper-noun "SpecScore" capitalization, the two channel names (`usage-stats`, `crash-reports`), and the literal command/env-var strings that MUST appear. The prose connective tissue gets a copy-review at Plan time before v0.2.0 ships.
+- **Exact first-run-notice prose.** REQ:first-run-notice-content fixes the three-line shape, the proper-noun "SpecsCore" capitalization, the two channel names (`usage-stats`, `crash-reports`), and the literal command/env-var strings that MUST appear. The prose connective tissue gets a copy-review at Plan time before v0.2.0 ships.
 
 > **Resolved during user review (2026-05-21):**
 > - Boundary-check implementation → `internal/telemetry/boundary_test.go` (Go test, walks AST, fails build). REQ:vendor-sdk-import-confinement still permits the other two forms; the Plan locks `_test.go`.

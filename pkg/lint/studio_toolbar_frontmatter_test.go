@@ -13,8 +13,34 @@ import (
 // the default studio config + AC project identity.
 func expectedFooToolbar() string {
 	return strings.TrimRight(RenderStudioToolbar(
-		"SpecScore.Studio", "https://specscore.studio/",
+		"SpecsCore.Studio", "https://specscore.studio/",
 		acHost, acOwner, acRepo, "spec/features/foo"), "\n")
+}
+
+// BR1 dual-accept test: legacy SpecScore.Studio toolbars remain lint-clean in
+// check() during Wave 0/1/2 migration, while fix() upgrades them to SpecsCore.Studio.
+func TestStudioToolbar_DualAcceptLegacySpecScore(t *testing.T) {
+	root := setupStudioProject(t, nil)
+	legacyLine := strings.TrimRight(RenderStudioToolbar(
+		projectdef.LegacyDefaultStudioName, projectdef.DefaultStudioURL,
+		acHost, acOwner, acRepo, "spec/features/foo"), "\n")
+	p := writeFooFeature(t, root, fooFM+"# Feature: Foo\n\n"+legacyLine+"\n\n**Status:** Draft\n")
+
+	c := newStudioToolbarChecker()
+	v, err := c.check(filepath.Join(root, "spec"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v) != 0 {
+		t.Fatalf("expected legacy SpecScore.Studio toolbar to pass during BR1 dual-accept, got: %+v", v)
+	}
+	if err := c.(fixer).fix(filepath.Join(root, "spec")); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(p)
+	if !strings.Contains(string(got), expectedFooToolbar()) {
+		t.Fatalf("expected fix() to upgrade legacy toolbar to SpecsCore.Studio, got:\n%s", got)
+	}
 }
 
 func writeFooFeature(t *testing.T, root, content string) string {
@@ -120,7 +146,7 @@ func TestStudioToolbarFix_FrontmatterOptOutRemoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(p)
-	if strings.Contains(string(got), "> [SpecScore.") {
+	if strings.Contains(string(got), "> [SpecsCore.") {
 		t.Errorf("toolbar below frontmatter should have been stripped:\n%s", got)
 	}
 	if !strings.HasPrefix(string(got), "---\nformat:") {

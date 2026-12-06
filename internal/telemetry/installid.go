@@ -24,12 +24,12 @@ var (
 )
 
 // installIDFilename is the name of the install-ID file inside the
-// SpecScore-per-user directory. Per cli/telemetry#req:install-id-file-path
+// SpecsCore-per-user directory. Per cli/telemetry#req:install-id-file-path
 // the file lives at ~/.specscore/install_id on Unix and the platform-
 // appropriate user-state directory equivalent on Windows.
 const installIDFilename = "install_id"
 
-// installIDDirName is the per-user SpecScore directory under the user's home.
+// installIDDirName is the per-user SpecsCore directory under the user's home.
 const installIDDirName = ".specscore"
 
 // installIDDirMode and installIDFileMode are the mandated mode bits per

@@ -4,7 +4,7 @@ status: Draft
 ---
 # Feature: calendarius
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/answers/benchmark/testdata/fixture/backstage/spec/features/calendarius?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 

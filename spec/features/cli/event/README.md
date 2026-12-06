@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: Events (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event?op=request-change) |
 **Status:** Stable
 **Date:** 2026-05-22
 **Owner:** alexandertrakhimenok
@@ -316,7 +316,7 @@ Per-AC Rehearse stubs are scaffolded for the testable ACs (envelope validation, 
 - **The `specscore event emit` verb itself.** Owned by the child Feature `cli/event/emit`.
 - **HTTP webhook subscribers.** Deferred per the source Idea's Not Doing list. Exec subscribers fronting `curl` cover the case at one-tenth the v1 design cost.
 - **Go plugin / wasm subscribers.** Deferred per the source Idea.
-- **Background daemon dispatch.** Replay is command-driven; no resident SpecScore delivery daemon is introduced.
+- **Background daemon dispatch.** Replay is command-driven; no resident SpecsCore delivery daemon is introduced.
 - **Per-subscriber event filtering / topic routing.** Every subscriber receives every event in v1. Subscribers filter in-process if they care.
 - **Automated timed backoff.** Failed subscriber delivery remains pending for explicit replay; no scheduler is introduced.
 - **Per-event payload schema validation.** Envelope-only validation in v1. Per-event schemas couple CLI releases to skill releases; tracked as an Open Question for a future additive Feature.

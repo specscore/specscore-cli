@@ -37,7 +37,7 @@ func localIsTracked(repoRoot string) bool {
 	return runGitFn(repoRoot, "ls-files", "--error-unmatch", LocalFile) == nil
 }
 
-// EnsureLocalGitignored makes sure SpecScore's user-local configuration and
+// EnsureLocalGitignored makes sure SpecsCore's user-local configuration and
 // persistent lifecycle lock identities are git-ignored in repoRoot, appending
 // missing entries to .gitignore. It returns whether any entry was added and a
 // non-empty warning when specscore.local.yaml is already git-tracked (which

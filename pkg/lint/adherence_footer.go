@@ -158,7 +158,7 @@ var docTypeTargets = []docTypeTarget{
 	},
 }
 
-// adherenceFooterChecker verifies that every SpecScore document of a
+// adherenceFooterChecker verifies that every SpecsCore document of a
 // Document or Index Kind carries the adherence footer URL corresponding
 // to its document type, as required by the Adherence Footer feature.
 type adherenceFooterChecker struct {

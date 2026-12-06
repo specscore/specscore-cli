@@ -1,4 +1,4 @@
-// Package ingr writes SpecScore Studio facts as INGR recordsets — the same
+// Package ingr writes SpecsCore Studio facts as INGR recordsets — the same
 // fixed-header/one-JSON-value-per-line encoding the CodeGrapher snapshots
 // committed under codegraph/ use (and the codegraph adapter parses).
 //

@@ -1446,10 +1446,10 @@ func TestSuppressFirstRunNotice_CIDetected(t *testing.T) {
 	}
 }
 
-func TestSuppressFirstRunNotice_SpecScoreTelemetryZero(t *testing.T) {
-	sigs := telemetry.OptOutSignals{SpecScoreTelemetryZero: true}
+func TestSuppressFirstRunNotice_SpecsCoreTelemetryZero(t *testing.T) {
+	sigs := telemetry.OptOutSignals{SpecsCoreTelemetryZero: true}
 	if !suppressFirstRunNotice(sigs) {
-		t.Error("expected true when SpecScoreTelemetryZero is set")
+		t.Error("expected true when SpecsCoreTelemetryZero is set")
 	}
 }
 

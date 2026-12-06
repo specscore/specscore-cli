@@ -5,7 +5,7 @@ status: Approved
 
 # Feature: Spec Lint
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint?op=request-change) |
 >
 > **AI skill:** [GitHub](https://github.com/specscore/ai-plugin-specscore/blob/main/skills/spec/references/lint.md) · [local](../../../../../../ai-plugin-specscore/skills/spec/references/lint.md) — if this command's CLI signature or behavior changes, update the linked skill to keep agents in sync.
 
@@ -38,7 +38,7 @@ specscore spec lint [--fix[=<targets>]] [--severity <error|warning|info>] [--rul
 
 ## Problem
 
-SpecScore's structural rules are useless if they are not enforced. Humans miss adherence footers, ship OQ sections that say nothing, mis-nest headings, or let indexes drift from reality. A deterministic linter catches every violation mechanically so review effort goes to content, not conventions.
+SpecsCore's structural rules are useless if they are not enforced. Humans miss adherence footers, ship OQ sections that say nothing, mis-nest headings, or let indexes drift from reality. A deterministic linter catches every violation mechanically so review effort goes to content, not conventions.
 
 ## Behavior
 
@@ -93,7 +93,7 @@ When two branches edit the same generated index (for example `spec/lessons/READM
 
 #### REQ: merge-conflict-markers-detected
 
-The error-severity `merge-conflict-markers` rule (family `core`) MUST scan every regular text file SpecScore manages — every artifact and every generated index under the spec tree, an externally routed Plans directory, the project-root `tasks/` board, `specscore.yaml`, and, when the project has a Rules tree, each paired `<rules.skills_path>/<name>/SKILL.md` — exactly the files `spec lint` itself reads, honouring Plan routing the same way the Plan-owned rules do — and report one violation, with file and 1-based line, for each git conflict-marker line: a line beginning with seven `<` characters and a space, seven `|` characters and a space (the diff3/zdiff3 base marker), or seven `>` characters and a space, and a line that is exactly seven `=` characters only while inside at least one block opened by a `<<<<<<<` line. Nesting is tracked with a depth counter, so an inner block's closing marker does not hide the outer separator. A bare seven-`=` line outside every block is a Markdown setext heading underline and MUST NOT be reported. CRLF line endings are tolerated. A marker counts only at column 0, and Markdown code fences are NOT special: a marker inside a fenced code block, or a conflict straddling a fence boundary, MUST be reported like any other, because a real conflict inside a Synopsis or an example is just as unresolved and fence tracking can itself be fooled by a conflict that adds or drops a fence line. A document that needs to quote a marker MUST indent it (for example as an indented code block), so it no longer starts at column 0. A file lint reads outside the walked roots is scanned once, even when it also lies inside one. A scan root that is a symbolic link is resolved before the walk; findings keep their logical spec-root-relative path. Binary files (containing a NUL byte), symbolic links below a root, nested `.git` directories, `benchmark/` fixture subtrees, and a local `spec/plans` mirror that Plan routing routes away from are not scanned; the tree-walking fixers skip exactly the same paths, so `--fix` never rewrites a file the gate did not read.
+The error-severity `merge-conflict-markers` rule (family `core`) MUST scan every regular text file SpecsCore manages — every artifact and every generated index under the spec tree, an externally routed Plans directory, the project-root `tasks/` board, `specscore.yaml`, and, when the project has a Rules tree, each paired `<rules.skills_path>/<name>/SKILL.md` — exactly the files `spec lint` itself reads, honouring Plan routing the same way the Plan-owned rules do — and report one violation, with file and 1-based line, for each git conflict-marker line: a line beginning with seven `<` characters and a space, seven `|` characters and a space (the diff3/zdiff3 base marker), or seven `>` characters and a space, and a line that is exactly seven `=` characters only while inside at least one block opened by a `<<<<<<<` line. Nesting is tracked with a depth counter, so an inner block's closing marker does not hide the outer separator. A bare seven-`=` line outside every block is a Markdown setext heading underline and MUST NOT be reported. CRLF line endings are tolerated. A marker counts only at column 0, and Markdown code fences are NOT special: a marker inside a fenced code block, or a conflict straddling a fence boundary, MUST be reported like any other, because a real conflict inside a Synopsis or an example is just as unresolved and fence tracking can itself be fooled by a conflict that adds or drops a fence line. A document that needs to quote a marker MUST indent it (for example as an indented code block), so it no longer starts at column 0. A file lint reads outside the walked roots is scanned once, even when it also lies inside one. A scan root that is a symbolic link is resolved before the walk; findings keep their logical spec-root-relative path. Binary files (containing a NUL byte), symbolic links below a root, nested `.git` directories, `benchmark/` fixture subtrees, and a local `spec/plans` mirror that Plan routing routes away from are not scanned; the tree-walking fixers skip exactly the same paths, so `--fix` never rewrites a file the gate did not read.
 
 #### REQ: merge-conflict-markers-gate-precedes-rules
 
@@ -323,7 +323,7 @@ Default output is text. `--format json` and `--format yaml` produce structured o
 
 ### Repo-config gate
 
-`spec lint` operates on a SpecScore-managed project, which is anchored by a [`specscore.yaml`](../../../repo-config/README.md) file at the project root. Unlike `feature` / `idea` / `task` commands, lint does NOT fall back to a bare `spec/features/` directory — a config file is the single source of truth for project identity, viewer settings, and module layout, all of which the linter relies on.
+`spec lint` operates on a SpecsCore-managed project, which is anchored by a [`specscore.yaml`](../../../repo-config/README.md) file at the project root. Unlike `feature` / `idea` / `task` commands, lint does NOT fall back to a bare `spec/features/` directory — a config file is the single source of truth for project identity, viewer settings, and module layout, all of which the linter relies on.
 
 #### REQ: specscore-yaml-required
 
@@ -331,7 +331,7 @@ Default output is text. `--format json` and `--format yaml` produce structured o
 
 ### Doc-Kind rule families
 
-The lint package is the canonical registry for every rule that validates a SpecScore Doc-Kind instance. Each Doc-Kind owns a family of rules whose names share a kind-specific prefix (e.g., `idea-*`, `entity-*`, `property-*`). Authoritative contracts for each family live in the corresponding Doc-Kind's CLI Feature; the `spec lint` Feature carries the registration and discovery rules that every family must satisfy.
+The lint package is the canonical registry for every rule that validates a SpecsCore Doc-Kind instance. Each Doc-Kind owns a family of rules whose names share a kind-specific prefix (e.g., `idea-*`, `entity-*`, `property-*`). Authoritative contracts for each family live in the corresponding Doc-Kind's CLI Feature; the `spec lint` Feature carries the registration and discovery rules that every family must satisfy.
 
 #### REQ: entity-and-property-rules-registered
 
@@ -363,7 +363,7 @@ GraphSpec validation is specified first under [`specscore graph lint`](../../gra
 
 #### REQ: graph-rules-not-default-until-gated
 
-`specscore spec lint` MUST NOT enable GraphSpec-specific `graph-*` rules by default until GraphSpec declares a stable enough validation contract or repo configuration opts in. Experimental `spec/graph/` trees should be valid SpecScore repository content before GraphSpec validation is globally enforced.
+`specscore spec lint` MUST NOT enable GraphSpec-specific `graph-*` rules by default until GraphSpec declares a stable enough validation contract or repo configuration opts in. Experimental `spec/graph/` trees should be valid SpecsCore repository content before GraphSpec validation is globally enforced.
 
 #### REQ: graph-rule-registry-compatibility
 
@@ -373,7 +373,7 @@ When GraphSpec rules are registered in `pkg/lint`, they MUST use the same rule-s
 
 ModelSpec is an independent specification language for application data models. The
 CLI may validate ModelSpec documents, but ModelSpec semantics remain owned by the
-ModelSpec specification, not the CLI, SpecScore, or GraphSpec.
+ModelSpec specification, not the CLI, SpecsCore, or GraphSpec.
 
 #### REQ: modelspec-rules-not-graphspec
 

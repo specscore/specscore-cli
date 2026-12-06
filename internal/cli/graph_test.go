@@ -40,7 +40,7 @@ func graphExit(t *testing.T, err error) int {
 func newGraphRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	if err := os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestGraphNew_CommandWithSubjectAndBareModule(t *testing.T) {
 
 func TestGraphLint_NoGraphRootNotice(t *testing.T) {
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	if err := os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +331,7 @@ func TestGraphLint_FlagValidation(t *testing.T) {
 
 func TestGraphLint_LoadError(t *testing.T) {
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	_ = os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644)
 	_ = os.MkdirAll(filepath.Join(dir, "spec/graph"), 0o755)
 	// modules as a file breaks discovery.
@@ -395,7 +395,7 @@ func TestGraphList_Validation(t *testing.T) {
 
 func TestGraphList_NoGraphRoot(t *testing.T) {
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	_ = os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644)
 	out, _, err := runGraphCmd(t, "list", "--project", dir)
 	if err != nil || strings.TrimSpace(out) != "" {
@@ -410,7 +410,7 @@ func TestGraphList_NoGraphRoot(t *testing.T) {
 
 func TestGraphList_LoadError(t *testing.T) {
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	_ = os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644)
 	_ = os.MkdirAll(filepath.Join(dir, "spec/graph"), 0o755)
 	_ = os.WriteFile(filepath.Join(dir, "spec/graph/modules"), []byte("x"), 0o644)
@@ -504,7 +504,7 @@ func TestGraphRefs_Ambiguous(t *testing.T) {
 
 func TestGraphRefs_NoGraphRoot(t *testing.T) {
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	_ = os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644)
 	_, _, err := runGraphCmd(t, "refs", "x", "--project", dir)
 	if code := graphExit(t, err); code != 3 {
@@ -514,7 +514,7 @@ func TestGraphRefs_NoGraphRoot(t *testing.T) {
 
 func TestGraphRefs_LoadError(t *testing.T) {
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	_ = os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644)
 	_ = os.MkdirAll(filepath.Join(dir, "spec/graph"), 0o755)
 	_ = os.WriteFile(filepath.Join(dir, "spec/graph/modules"), []byte("x"), 0o644)
@@ -548,7 +548,7 @@ func TestResolveGraphRepoRoot_Errors(t *testing.T) {
 func TestResolveGraphRepoRoot_CwdSuccess(t *testing.T) {
 	// Empty --project resolves the repo root from the working directory.
 	dir := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	if err := os.WriteFile(filepath.Join(dir, "specscore.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -571,7 +571,7 @@ func TestGraphLint_OutputEncoderErrors(t *testing.T) {
 
 	// No-root structured path (graph.go outputLintViolations error branch).
 	noRoot := t.TempDir()
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 	_ = os.WriteFile(filepath.Join(noRoot, "specscore.yaml"), []byte(cfg), 0o644)
 	_, _, err := runGraphCmd(t, "lint", "--project", noRoot, "--format", "json")
 	if code := graphExit(t, err); code != 10 {

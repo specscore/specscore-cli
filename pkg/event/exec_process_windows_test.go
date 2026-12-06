@@ -392,7 +392,7 @@ func TestExecCancellationTerminatesHungProcessTreeHelper(t *testing.T) {
 // TestExecSuccessfulCommandLeavesBackgroundProcessRunning proves that closing
 // the private Job Object after a successful command does not turn success into
 // timeout-style cleanup. The child remains in the job but must stay alive once
-// SpecScore releases its final job handle.
+// SpecsCore releases its final job handle.
 func TestExecSuccessfulCommandLeavesBackgroundProcessRunning(t *testing.T) {
 	childPIDFile := filepath.Join(t.TempDir(), "child.pid")
 	sub := NewExec(

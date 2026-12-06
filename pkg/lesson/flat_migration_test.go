@@ -112,7 +112,7 @@ func writeFlatFixture(t *testing.T, lessonsDir, slug, body string) string {
 	}
 	root := filepath.Dir(filepath.Dir(lessonsDir))
 	if _, err := os.Stat(filepath.Join(root, ".git")); os.IsNotExist(err) {
-		for _, args := range [][]string{{"init"}, {"config", "user.email", "test@example.invalid"}, {"config", "user.name", "SpecScore test"}, {"remote", "add", "origin", "https://github.com/example/process.git"}} {
+		for _, args := range [][]string{{"init"}, {"config", "user.email", "test@example.invalid"}, {"config", "user.name", "SpecsCore test"}, {"remote", "add", "origin", "https://github.com/example/process.git"}} {
 			if output, commandErr := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); commandErr != nil {
 				t.Fatalf("git %v: %v: %s", args, commandErr, output)
 			}

@@ -432,7 +432,7 @@ func TestIdeaIndexRules_ActiveFixFailedWithDrift(t *testing.T) {
 		t.Skip("running as root, chmod tests skipped")
 	}
 	// Index has "Draft" for drifted-idea but the actual file says "Approved".
-	idxContent := "# SpecScore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [drifted-idea](drifted-idea.md) | Draft | 2026-04-10 | alice | — |\n\n## Open Questions\n\nNone at this time.\n"
+	idxContent := "# SpecsCore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [drifted-idea](drifted-idea.md) | Draft | 2026-04-10 | alice | — |\n\n## Open Questions\n\nNone at this time.\n"
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":          idxContent,
 		"ideas/archived/README.md": archivedIndex,

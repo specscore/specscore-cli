@@ -3,14 +3,14 @@
 [![CI](https://github.com/specscore/specscore-cli/actions/workflows/go-ci.yml/badge.svg)](https://github.com/specscore/specscore-cli/actions/workflows/go-ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/specscore/specscore-cli/actions/workflows/go-ci.yml)
 
-CLI for [SpecScore](https://specscore.md) — lint, query, and scaffold SpecScore specifications.
+CLI for [SpecsCore](https://specscore.md) — lint, query, and scaffold SpecsCore specifications.
 
 <!-- dev-approach:v1 -->
 ## Our approach to development
 
 We build with our own tooling:
 
-- **[SpecScore](https://specscore.md)** — specify requirements as `SpecScore.md` artifacts
+- **[SpecsCore](https://specscore.md)** — specify requirements as `SpecsCore.md` artifacts
 - **[SpecStudio](https://specscore.studio)** — author & manage specs across their lifecycle
 - **[inGitDB](https://ingitdb.com)** — store structured data in Git where applicable
 - **[DALgo](https://dalgo.io)** — data access layer for Go
@@ -20,7 +20,7 @@ We build with our own tooling:
 
 ## Used in DataTug development
 
-[DataTug](https://datatug.app) uses SpecScore contracts to shape product requirements, acceptance criteria, and plans; this CLI provides the linting and inspection tools for that specification workflow. [See the tools behind DataTug](https://datatug.app/en/under-the-hood/tools-we-built/#specify).
+[DataTug](https://datatug.app) uses SpecsCore contracts to shape product requirements, acceptance criteria, and plans; this CLI provides the linting and inspection tools for that specification workflow. [See the tools behind DataTug](https://datatug.app/en/under-the-hood/tools-we-built/#specify).
 
 ## Install
 
@@ -125,7 +125,7 @@ The `R-001`..`R-011` rules run inside `specscore spec lint` as well; `--fix` rep
 
 > Note the singular: `specscore rule` is this artifact kind. `specscore rules` (plural) is the unrelated read-only catalog of *lint* rules.
 
-### SpecScore Studio — multi-repo fact indexing
+### SpecsCore Studio — multi-repo fact indexing
 
 `specscore studio` federates per-repo artifacts (spec trees, CodeGrapher `codegraph/` snapshots, `go.mod`/`package.json` manifests, ops registries) across a whole ecosystem into one queryable fact store. Describe the ecosystem in a `studio.yaml` workspace file:
 
@@ -157,7 +157,7 @@ Every run also exports the facts as [INGR](https://ingitdb.com) recordsets — t
 `specscore rehearse run <paths...>` executes markdown acceptance scenarios — files carrying `**Verifies:**` AC identity in body metadata plus fenced executable step blocks — and reports per-scenario, per-AC pass/fail:
 
 ```bash
-specscore rehearse run                                # inside a SpecScore repo: all spec/features/**/_tests/
+specscore rehearse run                                # inside a SpecsCore repo: all spec/features/**/_tests/
 specscore rehearse run spec/features/cli/studio/index/_tests   # a directory (recursive *.md, excluding README.md)
 specscore rehearse run scenario.md --format json      # a single file, machine-readable report
 ```
@@ -259,7 +259,7 @@ specscore upgrade --all --check  # report upgrade availability only; changes not
 
 ## Configure your AI agents
 
-Teach the AI coding agents working in this repo about its SpecScore conventions in one command. `specscore agent setup` writes each agent's instruction file (and, where the agent supports a skills directory, copies the SpecScore skill bundles into it).
+Teach the AI coding agents working in this repo about its SpecsCore conventions in one command. `specscore agent setup` writes each agent's instruction file (and, where the agent supports a skills directory, copies the SpecsCore skill bundles into it).
 
 Pass agents as a comma-separated list (space-separated and `--all` also work):
 
@@ -282,7 +282,7 @@ Then bootstrap the CLI itself with `/specscore:install`, or install manually wit
 
 ## Code exploration & spec ↔ code linkage
 
-We use [Codegrapher](https://codegrapher.dev/) for efficient code exploration and bidirectional linkage between specifications and source code. You can [browse this repository's code graph online](https://codegrapher.dev/github.com/specscore/specscore-cli) — the directory tree and quick file search are served from the committed snapshot in [`codegrapher/`](codegrapher/). Codegrapher indexes the codebase into a queryable knowledge graph of symbols and their relationships, letting AI agents navigate and trace code quickly instead of grepping — and connect SpecScore specs to the code that implements them, and back.
+We use [Codegrapher](https://codegrapher.dev/) for efficient code exploration and bidirectional linkage between specifications and source code. You can [browse this repository's code graph online](https://codegrapher.dev/github.com/specscore/specscore-cli) — the directory tree and quick file search are served from the committed snapshot in [`codegrapher/`](codegrapher/). Codegrapher indexes the codebase into a queryable knowledge graph of symbols and their relationships, letting AI agents navigate and trace code quickly instead of grepping — and connect SpecsCore specs to the code that implements them, and back.
 
 ## Test coverage
 
@@ -326,5 +326,5 @@ Apache License 2.0 — see [LICENSE](LICENSE).
 
 ## Related
 
-- [specscore/specscore](https://github.com/specscore/specscore) — the SpecScore format and documentation
+- [specscore/specscore](https://github.com/specscore/specscore) — the SpecsCore format and documentation
 - [specscore/ai-plugin-specscore](https://github.com/specscore/ai-plugin-specscore) — agent skills that wrap this CLI

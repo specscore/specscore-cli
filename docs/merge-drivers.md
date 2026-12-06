@@ -1,6 +1,6 @@
 # Git merge drivers
 
-Some SpecScore-managed files are safe to text-merge with git's default
+Some SpecsCore-managed files are safe to text-merge with git's default
 algorithm; two others are not, for opposite reasons:
 
 - **The JSONL event ledger** (`.specscore/events.jsonl` by default, or
@@ -28,7 +28,7 @@ drivers](https://git-scm.com/docs/gitattributes#_defining_a_custom_merge_driver)
 that replace line-based merging with a resolution matching each file's
 actual structure.
 
-> **Note on the default convention.** SpecScore's own default is that
+> **Note on the default convention.** SpecsCore's own default is that
 > `.specscore/events.jsonl` is git-ignored — a local audit log, not a
 > checked-in artifact (see [events.md](events.md#default-behavior)). The
 > events merge driver only matters for a project that has deliberately
@@ -114,7 +114,7 @@ The eight paths `merge-driver install` attributes to this driver:
 
 **Conflicted sibling files fail closed.** Regeneration reads sibling artifact
 files as they exist on disk at the moment git invokes the driver. If any
-SpecScore-managed file is *itself* still conflict-marked from the same merge
+SpecsCore-managed file is *itself* still conflict-marked from the same merge
 (git resolves conflicted files one at a time, in no particular order),
 `spec lint --fix` refuses to run (the `merge-conflict-markers` rule — see
 [lint-rules.md](lint-rules.md)), so the driver fails closed: it leaves

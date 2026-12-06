@@ -173,7 +173,7 @@ func TestLint_HCLQualifiedAmbiguousModule(t *testing.T) {
 	}
 	consumer := filepath.Join(base, "c")
 	writeFile(t, filepath.Join(consumer, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - ../p1\n  - ../p2\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - ../p1\n  - ../p2\n")
 	writeFile(t, filepath.Join(consumer, "spec/graph/modules/m/README.md"), fmModule("m", "[shared]"))
 	writeFile(t, filepath.Join(consumer, "spec/graph/modules/m/models/m.hcl"),
 		"entity \"A\" {\n  property \"p\" {\n    entity = \"shared.Thing\"\n  }\n}\n")
@@ -247,7 +247,7 @@ func TestResolver_ProjectModuleWithoutModels(t *testing.T) {
 
 	consumer := filepath.Join(base, "c")
 	writeFile(t, filepath.Join(consumer, "specscore.yaml"),
-		"# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - ../prov\n")
+		"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nprojects:\n  - ../prov\n")
 	writeFile(t, filepath.Join(consumer, "spec/graph/modules/m/README.md"), fmModule("m", "[withmodels]"))
 	g, _, err := Load(consumer, "")
 	if err != nil {

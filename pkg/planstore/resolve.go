@@ -1,5 +1,5 @@
 // Package planstore resolves the one authoritative Plan namespace for a
-// SpecScore project. Routing is portable repository identity; local checkout
+// SpecsCore project. Routing is portable repository identity; local checkout
 // paths are a separate, machine-owned concern.
 package planstore
 

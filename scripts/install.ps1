@@ -1,4 +1,4 @@
-# SpecScore CLI installer (Windows / PowerShell)
+# SpecsCore CLI installer (Windows / PowerShell)
 #
 # Usage:
 #   powershell -c "irm https://specscore.md/install/get-cli.ps1 | iex"

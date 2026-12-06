@@ -14,11 +14,11 @@ status: Implemented
 
 ## Problem Statement
 
-How might we make it trivial for developers to configure their AI coding agents (Claude Code, Codex, GitHub Copilot, Cursor, Gemini/Antigravity, Pi, OpenCode) to understand SpecScore conventions and invoke the CLI correctly, so that agents produce spec-aligned output and pass the correct `--caller` telemetry flag?
+How might we make it trivial for developers to configure their AI coding agents (Claude Code, Codex, GitHub Copilot, Cursor, Gemini/Antigravity, Pi, OpenCode) to understand SpecsCore conventions and invoke the CLI correctly, so that agents produce spec-aligned output and pass the correct `--caller` telemetry flag?
 
 ## Context
 
-SpecScore-managed projects benefit greatly from AI coding agents that understand the spec tree, lifecycle conventions, and CLI commands. Today, teaching an agent about SpecScore requires one of two manual steps:
+SpecsCore-managed projects benefit greatly from AI coding agents that understand the spec tree, lifecycle conventions, and CLI commands. Today, teaching an agent about SpecsCore requires one of two manual steps:
 
 1. **Hand-authoring an instruction file** — each agent has its own config format (CLAUDE.md, `.github/copilot-instructions.md`, `.cursor/rules/*.mdc`, `codex.md`, `GEMINI.md`, `AGENTS.md`). The author must know the correct file path, format, and content for each agent they use.
 
@@ -29,18 +29,18 @@ Most users skip both steps. The consequences:
 - CLI invocations lack `--caller`, making telemetry segmentation impossible (the [`cli-telemetry`](cli-telemetry.md) Idea explicitly depends on agents setting `SPECSCORE_CALLER` or `--caller`)
 - Each new project requires re-authoring the same boilerplate instruction content
 
-The `specscore init` command already scaffolds SpecScore project structure. An analogous `specscore agent setup` command would close the agent-configuration gap with a single line: `specscore agent setup claude copilot cursor`.
+The `specscore init` command already scaffolds SpecsCore project structure. An analogous `specscore agent setup` command would close the agent-configuration gap with a single line: `specscore agent setup claude copilot cursor`.
 
 ## Recommended Direction
 
-Add a `specscore agent setup` subcommand that generates agent-specific instruction/rules files for the current SpecScore project. The command:
+Add a `specscore agent setup` subcommand that generates agent-specific instruction/rules files for the current SpecsCore project. The command:
 
 1. **Resolves the project root** via the shared `resolveSpecRoot` heuristic (requires `specscore.yaml`)
 2. **Reads the project title** from `specscore.yaml` for personalized content
 3. **Writes one config file per agent** at the agent's canonical path, with content teaching the agent about:
-   - SpecScore spec tree structure (`spec/features/`, `spec/ideas/`, etc.)
+   - SpecsCore spec tree structure (`spec/features/`, `spec/ideas/`, etc.)
    - Key CLI commands with `--caller <agent>` baked in
-   - SpecScore conventions (spec-first workflow, lifecycle)
+   - SpecsCore conventions (spec-first workflow, lifecycle)
    - Agent-specific extras (Claude gets the `ai-plugin-specscore` plugin pointer; Cursor gets MDC frontmatter)
 
 **Agent selection** is via positional arguments (`specscore agent setup claude copilot`) or `--all`. The command follows the `init` pattern: idempotent (skip existing files unless `--force`), documented exit codes, `--project` flag for non-cwd roots.
@@ -94,11 +94,11 @@ Single deliverable: `specscore agent setup` with the 7-agent matrix above. Imple
 | Tier | Assumption | How to validate |
 |------|------------|-----------------|
 | Must-be-true | Developers who use `specscore agent setup` will have agents that pass `--caller` on CLI invocations, improving telemetry segmentation. | Post-launch: compare the share of `caller=other` events for projects with vs without agent config files. |
-| Should-be-true | The seven-agent MVP covers the majority of SpecScore users' agent usage. | Monitor the `caller` telemetry enum distribution; a high share of `caller=other` signals missing agents. |
+| Should-be-true | The seven-agent MVP covers the majority of SpecsCore users' agent usage. | Monitor the `caller` telemetry enum distribution; a high share of `caller=other` signals missing agents. |
 | Should-be-true | Embedding templates as Go constants is maintainable at 7 agents. | If agent count grows past ~12, evaluate a template directory or code generation approach. |
 | Might-be-true | Users will run `specscore agent setup` as part of their project bootstrap alongside `specscore init`. | Track the `agent.setup` command frequency relative to `init` in telemetry. If <10% of init users also run agent setup, consider prompting or integrating. |
 
-## SpecScore Integration
+## SpecsCore Integration
 
 This Idea promotes into a **two-feature structure** under a shared parent:
 

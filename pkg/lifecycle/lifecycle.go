@@ -1,4 +1,4 @@
-// Package lifecycle hosts a kind-parameterized state machine for SpecScore
+// Package lifecycle hosts a kind-parameterized state machine for SpecsCore
 // artifact Status transitions. It is the shared implementation layer that
 // the per-kind `change-status` CLI verbs consume.
 //

@@ -1320,7 +1320,7 @@ func TestRuleReadVerbsDoNotMutate(t *testing.T) {
 }
 
 // Every verb resolves its project the same way, so a directory outside a
-// SpecScore project fails identically everywhere.
+// SpecsCore project fails identically everywhere.
 func TestRuleVerbsRejectAnUnresolvableProject(t *testing.T) {
 	outside := t.TempDir()
 	for _, args := range [][]string{
@@ -1329,7 +1329,7 @@ func TestRuleVerbsRejectAnUnresolvableProject(t *testing.T) {
 		{"promote", "--from-lesson", "l", "x"}, {"lint"},
 	} {
 		if _, _, err := runRule(t, outside, args...); err == nil {
-			t.Errorf("%v should fail outside a SpecScore project", args)
+			t.Errorf("%v should fail outside a SpecsCore project", args)
 		}
 	}
 }
@@ -1344,7 +1344,7 @@ func TestResolveRulesDirUsesProjectFlag(t *testing.T) {
 		t.Fatalf("resolveRulesDir = %q, want %q", got, rule.RulesDir(root))
 	}
 	if _, err := resolveRulesDir(t.TempDir()); err == nil {
-		t.Fatal("resolveRulesDir should reject a directory outside any SpecScore project")
+		t.Fatal("resolveRulesDir should reject a directory outside any SpecsCore project")
 	}
 }
 

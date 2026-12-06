@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Split the SpecScore reference CLI out of `specscore/specscore` into a new public Apache-2.0 repo `specscore/specscore-cli`, leaving `specscore/specscore` as a CC-BY-4.0 documentation/format repo with dogfood CI that lints itself using the released CLI binary.
+**Goal:** Split the SpecsCore reference CLI out of `specscore/specscore` into a new public Apache-2.0 repo `specscore/specscore-cli`, leaving `specscore/specscore` as a CC-BY-4.0 documentation/format repo with dogfood CI that lints itself using the released CLI binary.
 
 **Architecture:** Five-phase migration with verification gates between phases. Phase 1 uses `git filter-repo` to clone the CLI's history into a new repo with the module path rewritten. Phase 2 cuts the first `specscore-cli` release. Phase 3 turns on dogfood CI in `specscore` *before* deleting the source. Phase 4 deletes the CLI from `specscore`, relicenses, rewrites docs, and switches the installer to fetch-at-build. Phase 5 cleans up old tags.
 
@@ -136,7 +136,7 @@ Run:
 ```bash
 gh repo create specscore/specscore-cli \
   --public \
-  --description "Reference CLI for SpecScore — lint, query, and scaffold SpecScore specifications." \
+  --description "Reference CLI for SpecsCore — lint, query, and scaffold SpecsCore specifications." \
   --homepage "https://specscore.md"
 ```
 
@@ -378,7 +378,7 @@ Create `/tmp/specscore-cli-migration/README.md` with:
 ````markdown
 # specscore-cli
 
-Reference CLI for [SpecScore](https://specscore.md) — lint, query, and scaffold SpecScore specifications.
+Reference CLI for [SpecsCore](https://specscore.md) — lint, query, and scaffold SpecsCore specifications.
 
 ## Install
 
@@ -407,7 +407,7 @@ Apache License 2.0 — see [LICENSE](LICENSE).
 
 ## Related
 
-- [specscore/specscore](https://github.com/specscore/specscore) — the SpecScore format and documentation
+- [specscore/specscore](https://github.com/specscore/specscore) — the SpecsCore format and documentation
 ````
 
 - [ ] **Step 2: Verify**
@@ -1015,32 +1015,32 @@ cat README.md | head -100
 - [ ] **Step 2: Rewrite to format-focused content**
 
 Replace the entire `README.md` content. The new file should:
-- Lead with what SpecScore *is* (the format)
+- Lead with what SpecsCore *is* (the format)
 - Have a prominent **Reference implementation** section linking to `specscore/specscore-cli` with the install one-liner
 - Link to `https://specscore.md` for full docs
 - Update the license badge to CC-BY-4.0
 - Remove any Go install / `go install` / `cmd/specscore` references
-- Preserve high-level "what is SpecScore" framing from the existing README
+- Preserve high-level "what is SpecsCore" framing from the existing README
 
 A representative skeleton (the implementer should expand this against the existing README's tone and structure):
 
 ````markdown
-# SpecScore
+# SpecsCore
 
 > A specification format for software products — features, requirements, scenarios, plans, tasks, decisions, and the source-code links that bind them together.
 
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 [![Site](https://img.shields.io/badge/site-specscore.md-blue)](https://specscore.md)
 
-## What is SpecScore?
+## What is SpecsCore?
 
-SpecScore is a markdown-first format for writing software specifications that humans, AI agents, and tooling can all read. It defines a small set of artifact types (Feature, Requirement, Scenario, Plan, Task, Decision, Idea) with conventions for layout, cross-referencing, and source-code linkage.
+SpecsCore is a markdown-first format for writing software specifications that humans, AI agents, and tooling can all read. It defines a small set of artifact types (Feature, Requirement, Scenario, Plan, Task, Decision, Idea) with conventions for layout, cross-referencing, and source-code linkage.
 
 [Read the full documentation →](https://specscore.md)
 
 ## Reference implementation
 
-The reference CLI for working with SpecScore repositories is [`specscore-cli`](https://github.com/specscore/specscore-cli):
+The reference CLI for working with SpecsCore repositories is [`specscore-cli`](https://github.com/specscore/specscore-cli):
 
 ```bash
 curl -fsSL https://specscore.md/get-cli | sh
@@ -1050,7 +1050,7 @@ It validates spec trees, queries features, manages task boards, and scaffolds ne
 
 ## Repository contents
 
-- [`spec/`](spec/) — the SpecScore format itself, written as a SpecScore spec
+- [`spec/`](spec/) — the SpecsCore format itself, written as a SpecsCore spec
 - [`docs/`](docs/) — narrative documentation
 - [`blog/`](blog/) — articles
 - [`examples/`](examples/) — example consumer projects (e.g. [`todo-app`](examples/todo-app/))
@@ -1211,7 +1211,7 @@ ls -la ../../public/get-cli
 head -5 ../../public/get-cli
 ```
 
-Expected: `public/get-cli` exists and starts with `#!/bin/sh\n# SpecScore CLI installer`.
+Expected: `public/get-cli` exists and starts with `#!/bin/sh\n# SpecsCore CLI installer`.
 
 - [ ] **Step 5: Stage**
 
@@ -1337,7 +1337,7 @@ feat!: extract CLI to specscore/specscore-cli
 
 BREAKING CHANGE: The specscore CLI source code has been moved to
 https://github.com/specscore/specscore-cli. This repository now
-contains only the SpecScore format specification, documentation,
+contains only the SpecsCore format specification, documentation,
 website, and example consumer projects.
 
 - Delete cmd/, internal/, pkg/, go.mod, go.sum, .goreleaser.yml
@@ -1372,7 +1372,7 @@ gh pr create --title "feat!: extract CLI to specscore/specscore-cli" --body "$(c
 - Removes all CLI Go code and build infrastructure (now lives in [specscore/specscore-cli](https://github.com/specscore/specscore-cli))
 - Removes spec/features/cli/ (moved with full history to specscore-cli)
 - Relicenses from Apache-2.0 to CC-BY-4.0 (this repo is now pure documentation)
-- Rewrites README.md to focus on the SpecScore format with prominent links to the reference CLI
+- Rewrites README.md to focus on the SpecsCore format with prominent links to the reference CLI
 - Switches site build to fetch the install script from specscore-cli at build time
 
 This is Phase 4 of the CLI decoupling per `docs/superpowers/specs/2026-04-22-specscore-cli-decoupling-design.md`. Phases 1-3 already complete (specscore-cli repo created, first release cut, dogfood CI live).

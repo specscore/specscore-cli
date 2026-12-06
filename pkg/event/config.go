@@ -10,7 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// configFileName is the per-project SpecScore config filename. It is mirrored
+// configFileName is the per-project SpecsCore config filename. It is mirrored
 // verbatim from pkg/projectdef so that error messages here use the literal
 // "specscore.yaml" string asserted by AC:events-config-unknown-type-rejected
 // without taking a package dependency in either direction.

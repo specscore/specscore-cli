@@ -34,7 +34,7 @@ specscore feature list \
 |---|---|---|
 | `0` | Success | Parse the output — one feature ID per line (text), or a YAML/JSON list. |
 | `2` | Invalid arguments | Check `--fields` names and `--format` value. |
-| `3` | No project found | Verify you're inside a SpecScore project, or pass `--project`. |
+| `3` | No project found | Verify you're inside a SpecsCore project, or pass `--project`. |
 | `10+` | Unexpected error | Log and escalate. |
 
 ## Examples

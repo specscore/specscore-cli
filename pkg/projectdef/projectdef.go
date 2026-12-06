@@ -1,5 +1,5 @@
 // Package projectdef provides the specscore.yaml schema and read/write
-// operations defined by the SpecScore Repo Config feature
+// operations defined by the SpecsCore Repo Config feature
 // (https://specscore.md/repo-config).
 package projectdef
 
@@ -23,17 +23,23 @@ var yamlMarshal = yaml.Marshal
 // per the repo-config feature.
 const SpecConfigFile = "specscore.yaml"
 
-// SchemaHeader is the exact comment that MUST appear on line 1 of every
+// SchemaHeader is the canonical comment that appears on line 1 of every
 // specscore.yaml file. See repo-config#req:schema-header-comment.
-const SchemaHeader = "# SpecScore Repo Config Schema: https://specscore.md/repo-config"
+const SchemaHeader = "# SpecsCore Repo Config Schema: https://specscore.md/repo-config"
+
+// LegacySchemaHeader is accepted alongside SchemaHeader during the BR1
+// SpecScore -> SpecsCore migration wave so existing consumer repositories
+// remain lint-clean before updating their specscore.yaml header.
+const LegacySchemaHeader = "# SpecScore Repo Config Schema: https://specscore.md/repo-config"
 
 // Default values supplied when fields are omitted.
 const (
-	DefaultSpecsDirName = "specs"
-	DefaultDocsDirName  = "docs"
-	DefaultStudioName   = "SpecScore.Studio"
-	DefaultStudioURL    = "https://specscore.studio/"
-	DefaultModuleName   = "default"
+	DefaultSpecsDirName     = "specs"
+	DefaultDocsDirName      = "docs"
+	DefaultStudioName       = "SpecsCore.Studio"
+	LegacyDefaultStudioName = "SpecScore.Studio"
+	DefaultStudioURL        = "https://specscore.studio/"
+	DefaultModuleName       = "default"
 	// DefaultIdeasPath is the module-relative ideas directory used when a
 	// module declares no path_overrides.ideas_path
 	// (configurable-ideas-path#req:ideas-path-default).
@@ -142,7 +148,7 @@ func (r *RepositoryConfig) UnmarshalYAML(node *yaml.Node) error {
 	return nil
 }
 
-// StudioConfig names the upstream studio that renders SpecScore
+// StudioConfig names the upstream studio that renders SpecsCore
 // artifacts. Both fields are required when the block is present.
 // Replaces the pre-2026-05-19 `viewer:` block (repo-config#req:studio-explicit-values).
 type StudioConfig struct {
@@ -480,7 +486,7 @@ func (c SpecConfig) EffectiveDocsDirName() string {
 // EffectiveStudio reports the studio to use for artifact links.
 // suppressed is true when `studio: null` was set explicitly — callers
 // MUST omit any toolbar in that case (repo-config#req:studio-null-opts-out).
-// When the block is omitted entirely, name and url default to SpecScore.Studio
+// When the block is omitted entirely, name and url default to SpecsCore.Studio
 // (repo-config#req:studio-default-when-omitted).
 func (c SpecConfig) EffectiveStudio() (name, url string, suppressed bool) {
 	if c.studioExplicitNull {
@@ -588,7 +594,7 @@ func ValidateSchemaHeader(data []byte) error {
 		line = data[:idx]
 	}
 	line = bytes.TrimRight(line, "\r")
-	if string(line) != SchemaHeader {
+	if string(line) != SchemaHeader && string(line) != LegacySchemaHeader {
 		return fmt.Errorf("schema header missing or malformed on line 1; expected %q (repo-config#req:schema-header-comment)", SchemaHeader)
 	}
 	return nil

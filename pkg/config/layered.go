@@ -1,4 +1,4 @@
-// Package config resolves SpecScore configuration from layered sources.
+// Package config resolves SpecsCore configuration from layered sources.
 //
 // Configuration is read from four layers, in decreasing specificity:
 //

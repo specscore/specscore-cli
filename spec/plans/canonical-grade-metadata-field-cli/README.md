@@ -20,7 +20,7 @@ status: Draft
 Implements the CLI half of the upstream meta-spec Feature
 [canonical-grade-metadata-field](https://github.com/specscore/specscore/blob/main/spec/features/canonical-grade-metadata-field/README.md)
 (see its [Plan](https://github.com/specscore/specscore/blob/main/spec/plans/canonical-grade-metadata-field.md)).
-That Feature promotes `**Grade:**` into the canonical SpecScore schema as an
+That Feature promotes `**Grade:**` into the canonical SpecsCore schema as an
 optional, single-value quality grade validated against a configurable value set
 (default `A, B, C, D, F`), decoupled from reviewer-gates and from an artifact's
 `Status`. The spec repo owns the canonical-doc edit; this plan delivers the

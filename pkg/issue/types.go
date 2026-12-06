@@ -1,4 +1,4 @@
-// Package issue provides parsing and discovery for SpecScore `issue`
+// Package issue provides parsing and discovery for SpecsCore `issue`
 // artifacts. Issues are markdown files declaring `type: issue` in their
 // YAML frontmatter and living at one of two canonical locations:
 //

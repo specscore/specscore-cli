@@ -5,7 +5,7 @@ status: Implementing
 
 # Feature: studio index — Phase-0 ecosystem indexer + facts query
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/studio/index?op=request-change) |
 **Status:** Implementing
 **Source Ideas:** —
 **Supersedes:** —
@@ -13,7 +13,7 @@ status: Implementing
 
 ## Summary
 
-`specscore studio index` builds a **rebuildable per-ecosystem fact store** (SQLite) by running four pure-function ingestion adapters — SpecScore spec trees, CodeGrapher `codegraph/` snapshots, dependency manifests, ops registries — over the repos listed in a `studio.yaml` workspace file, and **always exports the facts as per-repo INGR recordsets**. `specscore studio facts` is the minimal query verb that makes every indexed fact observable from the CLI. This is Phase 0 of the SpecScore Studio design (`specstudio-skills/spec/research/studio-design-2026-07/`): read what already exists; invent no new authoring format.
+`specscore studio index` builds a **rebuildable per-ecosystem fact store** (SQLite) by running four pure-function ingestion adapters — SpecsCore spec trees, CodeGrapher `codegraph/` snapshots, dependency manifests, ops registries — over the repos listed in a `studio.yaml` workspace file, and **always exports the facts as per-repo INGR recordsets**. `specscore studio facts` is the minimal query verb that makes every indexed fact observable from the CLI. This is Phase 0 of the SpecsCore Studio design (`specstudio-skills/spec/research/studio-design-2026-07/`): read what already exists; invent no new authoring format.
 
 ## Problem
 
@@ -53,7 +53,7 @@ A repo or adapter failure (unreadable dir, malformed artifact file) is recorded 
 
 #### REQ: adapter-specscore
 
-The SpecScore adapter parses `spec/` trees (repos with `specscore.yaml`): it emits entities for ideas and features (path-slug identity) and `declared` facts for: status (`has-status`), idea↔feature links (`promotes-to` / `sourced-from`), feature parent/child containment (`contains`), and acceptance-criterion existence (`has-ac`, one fact per AC id).
+The SpecsCore adapter parses `spec/` trees (repos with `specscore.yaml`): it emits entities for ideas and features (path-slug identity) and `declared` facts for: status (`has-status`), idea↔feature links (`promotes-to` / `sourced-from`), feature parent/child containment (`contains`), and acceptance-criterion existence (`has-ac`, one fact per AC id).
 
 #### REQ: adapter-codegraph
 
@@ -150,7 +150,7 @@ Then the command exits 2 and prints a one-line error naming the expected workspa
 
 ### AC: spec-status-fact
 
-Scenario: SpecScore adapter emits status with the full fact shape
+Scenario: SpecsCore adapter emits status with the full fact shape
 Given a fixture repo whose `spec/features/x/README.md` has `**Status:** Approved`, indexed in ecosystem `demo`
 When I run `specscore studio index` and then `specscore studio facts --predicate has-status --format json`
 Then the JSON contains a fact with subject ending `#x`, object `Approved`, evidence_class `declared`, an evidence_pointer to that README path, adapter id `specscore` with a non-empty version, a non-empty `observed_at`, and ecosystem `demo`

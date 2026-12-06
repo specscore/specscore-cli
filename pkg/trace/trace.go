@@ -1,4 +1,4 @@
-// Package trace exposes the versioned, JSON-friendly SpecScore records used by
+// Package trace exposes the versioned, JSON-friendly SpecsCore records used by
 // code-intelligence providers. It owns document meaning; symbol discovery and
 // attachment remain provider responsibilities.
 package trace
@@ -15,7 +15,7 @@ import (
 	"github.com/specscore/specscore-cli/pkg/lifecycle"
 )
 
-// ContractVersion identifies the JSON contract. It belongs to the SpecScore
+// ContractVersion identifies the JSON contract. It belongs to the SpecsCore
 // trace provider contract and is intentionally explicit in every snapshot.
 const ContractVersion = "specscore.trace/v1"
 

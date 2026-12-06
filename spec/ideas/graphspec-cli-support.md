@@ -14,11 +14,11 @@ status: Specifying
 
 ## Problem Statement
 
-How might we make GraphSpec a first-class SpecScore CLI capability for authoring, validation, navigation, documentation, and AI-assisted review while keeping GraphSpec implementation-independent?
+How might we make GraphSpec a first-class SpecsCore CLI capability for authoring, validation, navigation, documentation, and AI-assisted review while keeping GraphSpec implementation-independent?
 
 ## Context
 
-GraphSpec now exists as a bootstrap language in the SpecScore family. The CLI should consume GraphSpec and provide tooling around it without redefining the language or disrupting existing idea, feature, entity, property, and spec command groups.
+GraphSpec now exists as a bootstrap language in the SpecsCore family. The CLI should consume GraphSpec and provide tooling around it without redefining the language or disrupting existing idea, feature, entity, property, and spec command groups.
 
 ## Recommended Direction
 
@@ -46,16 +46,16 @@ Specify specscore graph, graph new, graph lint/validate/doctor/check-refs, graph
 | Tier | Assumption | How to validate |
 |------|------------|-----------------|
 | Must-be-true | A root `specscore graph` command can cover GraphSpec without colliding with legacy `entity` and `property` command groups. | Specify command boundaries and verify existing entity/property contracts remain unchanged. |
-| Must-be-true | GraphSpec roots may be distributed across repos using SpecScore's unified cross-repo linking model. | Include local and cross-repo discovery requirements in the graph command specs before implementation. |
+| Must-be-true | GraphSpec roots may be distributed across repos using SpecsCore's unified cross-repo linking model. | Include local and cross-repo discovery requirements in the graph command specs before implementation. |
 | Should-be-true | GraphSpec validation should start as `graph lint` before being enabled by default in `spec lint`. | Keep GraphSpec lint integration gated and revisit after GraphSpec schemas stabilize. |
 | Might-be-true | AI-oriented graph review commands can prepare useful packages without invoking models directly. | Specify deterministic `graph review` and `graph explain` output before deciding model integration. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** cli/graph, cli/graph/new, cli/graph/validation, cli/graph/navigation, cli/graph/documentation, cli/graph/ai-assistance
 - **Existing Features affected:** cli, cli/spec/lint, cli/entity, cli/property
-- **Dependencies:** GraphSpec language specification, SpecScore cross-repo linking model
+- **Dependencies:** GraphSpec language specification, SpecsCore cross-repo linking model
 
 ## Open Questions
 

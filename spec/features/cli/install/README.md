@@ -5,7 +5,7 @@ status: Implementing
 
 # Feature: Install
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/install?op=request-change) |
 
 **Status:** Implementing
 **Source Ideas:** —
@@ -56,7 +56,7 @@ specscore self-update                             # equivalent to `specscore upg
 
 specscore is used alongside sibling fleet CLIs — `wb` runs
 `specscore spec lint` for every checkout with a `spec/` tree, `codegrapher`
-links source symbols to the SpecScore artifacts they implement, `ingitdb`
+links source symbols to the SpecsCore artifacts they implement, `ingitdb`
 stores structured project data specscore's Studio index can export as INGR
 recordsets, `synchestra` turns specscore Features and Plans into task queues,
 and `chatwright` verifies conversational behavior alongside `specscore

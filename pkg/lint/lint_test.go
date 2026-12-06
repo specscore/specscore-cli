@@ -578,7 +578,7 @@ func TestIdeaSync_SinglePassUpdatesIdeasIndex(t *testing.T) {
 			"## Key Assumptions to Validate\n\n" +
 			"| Tier | Assumption | How to validate |\n|---|---|---|\n" +
 			"| Must-be-true | placeholder | placeholder |\n\n" +
-			"## SpecScore Integration\n\n- placeholder\n\n" +
+			"## SpecsCore Integration\n\n- placeholder\n\n" +
 			"## Open Questions\n\nNone at this time.\n\n" +
 			"---\n*This document follows the https://specscore.md/idea-specification*\n",
 

@@ -7,7 +7,7 @@ import (
 )
 
 // Relation is the semantic relationship between a source location and a
-// SpecScore target.
+// SpecsCore target.
 type Relation string
 
 const (
@@ -62,7 +62,7 @@ func ParseDirective(line string) (*Directive, error) {
 }
 
 // ScanDirective scans one source line and returns nil when it has no
-// SpecScore annotation. It is intentionally syntax-agnostic: providers may
+// SpecsCore annotation. It is intentionally syntax-agnostic: providers may
 // later attach the directive to the nearest parsed symbol.
 func ScanDirective(line string) *Directive {
 	if !DetectReference(line) {
@@ -92,7 +92,7 @@ func (d Directive) Canonical() string {
 }
 
 // ValidateRelationTarget applies the relation-to-resource rules owned by
-// SpecScore. It does not inspect the source symbol kind; executable-test
+// SpecsCore. It does not inspect the source symbol kind; executable-test
 // attachment is a provider concern.
 func ValidateRelationTarget(relation Relation, target *Reference) error {
 	if target == nil {

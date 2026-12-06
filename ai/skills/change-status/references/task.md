@@ -62,7 +62,7 @@ The `--repo` / `--commit` / `--branch` flags are **optional** and valid **only**
 
 ## Exit codes
 
-Inherits the [SpecScore CLI shared exit-code contract](https://github.com/specscore/specscore-cli/blob/main/spec/features/cli/task/change-status/README.md).
+Inherits the [SpecsCore CLI shared exit-code contract](https://github.com/specscore/specscore-cli/blob/main/spec/features/cli/task/change-status/README.md).
 
 | Code | Meaning | What to surface to the caller |
 |---|---|---|

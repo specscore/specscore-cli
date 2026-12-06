@@ -18,7 +18,7 @@ How might we make the `specscore` CLI **aware of** and **authoritative over** th
 
 ## Context
 
-The SpecScore meta-spec just landed two new Document-Kind Features that introduce a **typed business-data layer** on top of the existing prose-heavy Doc-Kinds: entity files (`*.entity.md`) describe business objects, property files (`*.property.md`) describe reusable single-field definitions, and the two cross-reference via a `ref:` key inside the entity's frontmatter `properties` list. The full contract — including additive-only inheritance, managed `## Properties` and `## Referenced by` sections, and a relaxed comma-separated `Consumer Path` form on the [document-types-registry](https://github.com/specscore/specscore/blob/main/spec/features/document-types-registry/README.md) — is already lint-clean and approved in the [`entity-and-property-doc-kinds` plan](https://github.com/specscore/specscore/blob/main/spec/plans/entity-and-property-doc-kinds/README.md).
+The SpecsCore meta-spec just landed two new Document-Kind Features that introduce a **typed business-data layer** on top of the existing prose-heavy Doc-Kinds: entity files (`*.entity.md`) describe business objects, property files (`*.property.md`) describe reusable single-field definitions, and the two cross-reference via a `ref:` key inside the entity's frontmatter `properties` list. The full contract — including additive-only inheritance, managed `## Properties` and `## Referenced by` sections, and a relaxed comma-separated `Consumer Path` form on the [document-types-registry](https://github.com/specscore/specscore/blob/main/spec/features/document-types-registry/README.md) — is already lint-clean and approved in the [`entity-and-property-doc-kinds` plan](https://github.com/specscore/specscore/blob/main/spec/plans/entity-and-property-doc-kinds/README.md).
 
 The CLI is the **enforcement gap**. Today, running `specscore spec lint` against a malformed `user.entity.md` reports `0 violations` — the lint walker is blind to the new globs. The `specscore feature refs` verb does not know about entity-to-feature references. There are no `specscore entity` or `specscore property` subcommands. The new Doc-Kinds are fully documented and exemplified by [smoke-test fixtures](https://github.com/specscore/specscore/blob/main/spec/features/idea/user.entity.md) but cannot yet be **validated**, **rendered**, or **queried** by the canonical tool.
 
@@ -94,7 +94,7 @@ The two smoke-test fixtures already in the meta-spec repo ([`spec/features/idea/
 | Might-be-true | `specscore entity tree` is the right shape for inheritance visualization at MVP — users find it useful enough not to ask immediately for `specscore entity graph` or a Mermaid export. | Ship `tree` plain-text only; collect feedback for one cycle. Acceptance: if ≥2 independent users request graph output, prioritise it in a follow-on Idea. |
 | Might-be-true | The comma-separated `Consumer Path` parser handles the union-resolution case correctly for all current registry consumers (lint walkers, `feature refs`, doc renderers). | Audit every reader of the `Consumer Path` cell before changing the parser. Acceptance: a draft PR demonstrates the new parser passes against every consumer's existing tests. |
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:**
   - `spec/features/cli/entity/` — declares `specscore entity list`, `specscore entity refs`, `specscore entity tree`, plus the lint contract (`entity-*` rule names, severities, fix behavior).

@@ -562,7 +562,7 @@ func splitShellWords(input string) ([]string, error) {
 
 func renderCapabilityMatrix(manifest capabilityManifest) []byte {
 	var out strings.Builder
-	out.WriteString("# SpecScore CLI capability delivery\n\nGenerated from `spec/capabilities/specscore.json`; do not edit by hand.\n\n")
+	out.WriteString("# SpecsCore CLI capability delivery\n\nGenerated from `spec/capabilities/specscore.json`; do not edit by hand.\n\n")
 	out.WriteString("| Capability | Runtime | Commands/Flags | Help | AI Skill | Tests | Limitations |\n")
 	out.WriteString("|---|---|---|---|---|---|---|\n")
 	for _, capability := range manifest.Capabilities {

@@ -1,4 +1,4 @@
-// Package ask is SpecScore Studio's deterministic question router — the engine
+// Package ask is SpecsCore Studio's deterministic question router — the engine
 // behind `specscore studio ask "<question>"`. It is NOT an LLM: it lowercases
 // the question, matches it against a fixed library of 13 parameterized question
 // *templates* (each a keyword trigger plus a captured parameter), resolves the

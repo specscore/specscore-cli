@@ -5,13 +5,13 @@ status: Approved
 
 # Feature: Lesson Lint Rules
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/lesson-rules?op=request-change) |
 **Status:** Approved
 **Source Ideas:** —
 
 ## Summary
 
-Adds the Lesson lint family and underlying parser to `specscore spec lint`. Existing rules `L-001`–`L-004` retain compatibility. The extension adds directory-form discovery, flat-file compatibility, required tracking/evidence metadata, relation integrity, occurrence integrity, and exact index integrity. The concurrently reviewed SpecScore meta-format owns the final required fields and layout.
+Adds the Lesson lint family and underlying parser to `specscore spec lint`. Existing rules `L-001`–`L-004` retain compatibility. The extension adds directory-form discovery, flat-file compatibility, required tracking/evidence metadata, relation integrity, occurrence integrity, and exact index integrity. The concurrently reviewed SpecsCore meta-format owns the final required fields and layout.
 
 ## Problem
 

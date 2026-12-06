@@ -64,13 +64,13 @@ var firstRunNoticeWriter io.Writer = os.Stderr
 
 // firstRunNoticeFunc renders the three-line first-run notice text. Exposed as
 // a package variable so a future copy-review can update the prose without
-// touching the trigger logic. The shape, "SpecScore" capitalization, channel
+// touching the trigger logic. The shape, "SpecsCore" capitalization, channel
 // names, and literal command/env-var strings are normative per
 // cli/telemetry#req:first-run-notice-content.
 var firstRunNoticeFunc = defaultFirstRunNotice
 
 func defaultFirstRunNotice() string {
-	return "SpecScore collects 2 anonymous telemetry streams (EU-hosted):\n" +
+	return "SpecsCore collects 2 anonymous telemetry streams (EU-hosted):\n" +
 		"  - usage-stats (PostHog product analytics)\n" +
 		"  - crash-reports (Sentry)\n" +
 		"Disable anytime: `specscore telemetry disable [channel-id]` " +
@@ -136,7 +136,7 @@ func preRun(cmd *cobra.Command) {
 	stateResult, _ := telemetry.ReadState()
 	invocation.Signals = telemetry.OptOutSignals{
 		NoTelemetryFlag:        noTelemetryFlag,
-		SpecScoreTelemetryZero: specZero,
+		SpecsCoreTelemetryZero: specZero,
 		DoNotTrack:             doNotTrack,
 		CIDetected:             ciDetected,
 		PersistentState:        stateResult.State,
@@ -178,7 +178,7 @@ func preRun(cmd *cobra.Command) {
 // the install_id (handled outside this function) so a later interactive run
 // on the same machine does not re-trigger the notice.
 func suppressFirstRunNotice(sigs telemetry.OptOutSignals) bool {
-	return sigs.NoTelemetryFlag || sigs.SpecScoreTelemetryZero ||
+	return sigs.NoTelemetryFlag || sigs.SpecsCoreTelemetryZero ||
 		sigs.DoNotTrack || sigs.CIDetected
 }
 

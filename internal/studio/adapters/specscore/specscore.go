@@ -1,5 +1,5 @@
-// Package specscore is the SpecScore spec-tree ingestion adapter: it parses
-// `spec/` trees of repos managed by SpecScore (marked by a `specscore.yaml`
+// Package specscore is the SpecsCore spec-tree ingestion adapter: it parses
+// `spec/` trees of repos managed by SpecsCore (marked by a `specscore.yaml`
 // at the repo root) into idea/feature entities and `declared` facts.
 //
 // Feature: cli/studio/index (REQ: adapter-specscore)
@@ -49,7 +49,7 @@ var (
 	filepathRelFn        = filepath.Rel
 )
 
-// Adapter is the SpecScore spec-tree ingestion adapter. The zero value is
+// Adapter is the SpecsCore spec-tree ingestion adapter. The zero value is
 // ready to use.
 type Adapter struct{}
 
@@ -63,12 +63,12 @@ func (Adapter) ID() string { return adapterID }
 func (Adapter) Version() string { return adapterVersion }
 
 // Ingest parses the spec tree of the repo at repoPath. A repo without a
-// specscore.yaml is not SpecScore-managed and yields no facts and no
+// specscore.yaml is not SpecsCore-managed and yields no facts and no
 // warnings. Per-file parse failures become warnings and skip only that file
 // (REQ: partial-tolerance).
 func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 	if _, err := os.Stat(filepath.Join(repoPath, "specscore.yaml")); err != nil {
-		return nil, nil // not a SpecScore-managed repo
+		return nil, nil // not a SpecsCore-managed repo
 	}
 	var facts []fact.Fact
 	var warnings []fact.Warning

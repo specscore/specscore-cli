@@ -52,12 +52,12 @@ var (
 	osOpenFn = func(name string) (io.ReadCloser, error) { return os.Open(name) }
 )
 
-// studioCommand returns the "studio" command group for SpecScore Studio —
+// studioCommand returns the "studio" command group for SpecsCore Studio —
 // the multi-repo ecosystem fact indexer.
 func studioCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "studio",
-		Short: "Index and query multi-repo ecosystem facts (SpecScore Studio)",
+		Short: "Index and query multi-repo ecosystem facts (SpecsCore Studio)",
 		Long: `The studio command group federates per-repo artifacts (spec trees,
 codegraph snapshots, dependency manifests, ops registries) listed in a
 studio.yaml workspace into one queryable, rebuildable fact store.

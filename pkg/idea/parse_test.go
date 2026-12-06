@@ -71,7 +71,7 @@ Single job.
 |------|------------|-----------------|
 | Must-be-true | Users want this | Survey |
 
-## SpecScore Integration
+## SpecsCore Integration
 - **New Features this would create:** TBD
 
 ## Open Questions
@@ -290,5 +290,17 @@ func TestSplitCSVSlugs(t *testing.T) {
 				t.Errorf("splitCSVSlugs(%q)[%d] = %q, want %q", tc.in, i, got[i], tc.want[i])
 			}
 		}
+	}
+}
+
+func TestCanonicalSectionTitle(t *testing.T) {
+	if got := CanonicalSectionTitle("SpecScore Integration"); got != "SpecsCore Integration" {
+		t.Errorf("CanonicalSectionTitle(legacy) = %q, want %q", got, "SpecsCore Integration")
+	}
+	if got := CanonicalSectionTitle("SpecsCore Integration"); got != "SpecsCore Integration" {
+		t.Errorf("CanonicalSectionTitle(canonical) = %q, want %q", got, "SpecsCore Integration")
+	}
+	if got := CanonicalSectionTitle("Problem Statement"); got != "Problem Statement" {
+		t.Errorf("CanonicalSectionTitle(other) = %q, want %q", got, "Problem Statement")
 	}
 }

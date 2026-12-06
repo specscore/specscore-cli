@@ -1,5 +1,5 @@
 // Package task defines the canonical task types, status enum, and related
-// structures used by all SpecScore-based coordination tools.
+// structures used by all SpecsCore-based coordination tools.
 package task
 
 import "time"

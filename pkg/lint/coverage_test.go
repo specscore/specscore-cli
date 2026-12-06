@@ -291,7 +291,7 @@ func TestRewriteTrailingAdherenceFooterURL_NoDivider(t *testing.T) {
 	}
 }
 
-func TestRewriteTrailingAdherenceFooterURL_NonSpecScoreURL(t *testing.T) {
+func TestRewriteTrailingAdherenceFooterURL_NonSpecsCoreURL(t *testing.T) {
 	content := "---\n*This document follows the https://example.com/not-specscore*\n"
 	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
 	if replaced {
@@ -4263,7 +4263,7 @@ func TestCheckIdeas_ArchiveNotePresentButEmpty(t *testing.T) {
 func TestCheckIdeas_HasIdField(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md": activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/has-id.md": "# Idea: Has Id\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Id:** custom-id\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/has-id.md": "# Idea: Has Id\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Id:** custom-id\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -4287,7 +4287,7 @@ func TestCheckIdeas_HasIdField(t *testing.T) {
 func TestCheckIdeas_SectionsOutOfOrder(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":      activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/wrong-order.md": "# Idea: Wrong Order\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Context\nx\n\n## Problem Statement\nHow Might We x.\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/wrong-order.md": "# Idea: Wrong Order\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Context\nx\n\n## Problem Statement\nHow Might We x.\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -4311,7 +4311,7 @@ func TestCheckIdeas_SectionsOutOfOrder(t *testing.T) {
 func TestCheckIdeas_HeaderFieldsOutOfOrder(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":          activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/fields-disorder.md": "# Idea: Fields Disorder\n\n**Date:** 2026-05-01\n**Status:** Draft\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/fields-disorder.md": "# Idea: Fields Disorder\n\n**Date:** 2026-05-01\n**Status:** Draft\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -5075,7 +5075,7 @@ func TestRewriteIdeaHeader_NonexistentFile(t *testing.T) {
 // Covers L83-89: active index fix-failed fallback violations (when fix is
 // true but rewriteActiveIndex fails, violations should still be reported).
 func TestIdeaIndex_ActiveFixFailedFallback(t *testing.T) {
-	staleIndex := `# SpecScore Ideas
+	staleIndex := `# SpecsCore Ideas
 
 ## Index
 

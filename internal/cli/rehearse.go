@@ -94,7 +94,7 @@ func rehearseRunCommand() *cobra.Command {
 		Short: "Run markdown scenario files and report per-scenario pass/fail",
 		Long: `Executes markdown acceptance scenarios. Paths may be files, directories
 (scanned recursively for *.md, excluding README.md), or globs. With no
-paths inside a SpecScore repo, all spec/features/**/_tests/ scenarios run.
+paths inside a SpecsCore repo, all spec/features/**/_tests/ scenarios run.
 Explicit paths work in any directory — no specscore.yaml required
 (standalone mode).
 

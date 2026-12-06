@@ -19,13 +19,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// eventCommand returns the "event" command group — emits SpecScore events
+// eventCommand returns the "event" command group — emits SpecsCore events
 // onto the JSONL bus and (in later tasks) dispatches them to configured
 // subscribers. See spec/features/cli/event/README.md.
 func eventCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "event",
-		Short: "Event emission — append SpecScore events to .specscore/events.jsonl",
+		Short: "Event emission — append SpecsCore events to .specscore/events.jsonl",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
 		},
@@ -478,8 +478,8 @@ func runEventReconcileWithDeps(cmd *cobra.Command, args []string, deps eventCLID
 func eventEmitCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "emit",
-		Short: "Emit a SpecScore event",
-		Long: `Emits a SpecScore event by constructing an envelope from the supplied
+		Short: "Emit a SpecsCore event",
+		Long: `Emits a SpecsCore event by constructing an envelope from the supplied
 flags and dispatching it to configured subscribers (per spec/features/
 cli/event/README.md).
 

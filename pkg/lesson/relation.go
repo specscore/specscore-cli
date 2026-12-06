@@ -231,7 +231,7 @@ func addRelationTransactionWithDeps(lessonsDir, from, typ, to string, hooks Rela
 	return mutated, err
 }
 
-// withRelationLock serializes cooperating SpecScore relation writers across
+// withRelationLock serializes cooperating SpecsCore relation writers across
 // processes. The ignored project-private lock is advisory and auto-released
 // by the OS on process death, so it cannot wedge a tracked Lesson tree. Byte
 // snapshots below also refuse a non-cooperating external write observed
@@ -251,7 +251,7 @@ func withRelationLockWithDeps(lessonsDir string, deps relationDeps, fn func() er
 		return mutationFailure(MutationPrePublication, fmt.Errorf("acquiring relation publication lock: %w", err))
 	}
 	if !locked {
-		return mutationFailure(MutationPrePublication, fmt.Errorf("another SpecScore relation writer is active"))
+		return mutationFailure(MutationPrePublication, fmt.Errorf("another SpecsCore relation writer is active"))
 	}
 	defer func() { _ = lock.Unlock() }()
 	if deps.lockAcquired != nil {

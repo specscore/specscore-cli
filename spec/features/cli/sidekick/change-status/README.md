@@ -5,7 +5,7 @@ status: Approved
 
 # Feature: Sidekick Change-Status
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick/change-status?op=request-change) |
 **Status:** Approved
 **Source Ideas:** —
 
@@ -21,7 +21,7 @@ specscore sidekick change-status <slug> --to=<status> [--note <markdown>] [--pro
 
 ## Problem
 
-A sidekick-seed has no CLI-driven path to a terminal status. `specscore idea change-status` resolves slugs to `spec/ideas/<slug>.md` (Ideas only) — pointed at a seed it exits `3` (NotFound); `feature change-status` is Feature-only; `specscore sidekick` exposes only `new`. The only way to close a seed today is a manual frontmatter hand-edit (the one closed seed in the wild used `status: completed`), which skips state-machine validation, forgets index sync, and violates the SpecScore tenet that every status transition goes through a CLI verb. This verb closes the gap for the seed kind, mirroring `idea change-status` and inheriting the shared contract.
+A sidekick-seed has no CLI-driven path to a terminal status. `specscore idea change-status` resolves slugs to `spec/ideas/<slug>.md` (Ideas only) — pointed at a seed it exits `3` (NotFound); `feature change-status` is Feature-only; `specscore sidekick` exposes only `new`. The only way to close a seed today is a manual frontmatter hand-edit (the one closed seed in the wild used `status: completed`), which skips state-machine validation, forgets index sync, and violates the SpecsCore tenet that every status transition goes through a CLI verb. This verb closes the gap for the seed kind, mirroring `idea change-status` and inheriting the shared contract.
 
 Captured in `specstudio-skills` seeds `cli-and-sidekick-skill-need-a-seed-change-status-close-verb` and `should-there-be-a-close-lifecycle-skill-that-retires-an`; tracked as [specscore-cli#72](https://github.com/specscore/specscore-cli/issues/72). The cross-repo seed link is recorded here in prose because `**Source Ideas:**` resolves only same-repo slugs.
 

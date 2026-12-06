@@ -73,7 +73,7 @@ Author `docs/telemetry.md` with the six required `##` headings in order: `Overvi
 
 ## Open Questions
 
-- **Exact prose of the first-run notice (Task 6).** Source Feature REQ:first-run-notice-content fixes the three-line shape, the proper-noun "SpecScore" capitalization, the two channel names, and the literal command/env-var strings. The connective prose gets a copy-review pass during Task 6 implementation. Lean draft is in the source Feature's Outstanding Questions section — implementer should reuse or refine.
+- **Exact prose of the first-run notice (Task 6).** Source Feature REQ:first-run-notice-content fixes the three-line shape, the proper-noun "SpecsCore" capitalization, the two channel names, and the literal command/env-var strings. The connective prose gets a copy-review pass during Task 6 implementation. Lean draft is in the source Feature's Outstanding Questions section — implementer should reuse or refine.
 - **Test fixture for the boundary-check (Task 1).** The boundary test rejects a "synthetic violation" — exactly how that violation is induced (a hidden-build-tag file? a test that mutates source then restores it? a static AST walk against a fixture-text constant?) is left to the implementer. The simplest form (AST walk over a string constant containing the forbidden import) is preferred.
 
 ---

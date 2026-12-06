@@ -181,7 +181,7 @@ func writeProjectConfig(t *testing.T, dir, host, org, repo string, projects ...s
 		t.Fatal(err)
 	}
 	var b strings.Builder
-	b.WriteString("# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n")
+	b.WriteString("# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n")
 	fmt.Fprintf(&b, "  host: %s\n  org: %s\n  repo: %s\n", host, org, repo)
 	if len(projects) > 0 {
 		b.WriteString("projects:\n")

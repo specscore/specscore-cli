@@ -11,7 +11,7 @@ import (
 
 // DefaultGraphRoot is the default repository-level graph root relative to the
 // repo root (decision 0005). Per decision 0009 a repository's graph is the
-// UNION of this root plus one per configured SpecScore module.
+// UNION of this root plus one per configured SpecsCore module.
 const DefaultGraphRoot = "spec/graph"
 
 // Module is one GraphSpec module discovered under a graph root's
@@ -80,7 +80,7 @@ func FindGraphRoot(repoRoot, rootRel string) (string, bool) {
 
 // GraphRootDirs enumerates the union of existing graph roots for repoRoot: the
 // repository-level root (rootRel override or spec/graph) plus one per configured
-// SpecScore module (<module.path>/<specs_dir>/graph), resolved through the
+// SpecsCore module (<module.path>/<specs_dir>/graph), resolved through the
 // existing repo-config machinery (decision 0009). Absent roots are omitted;
 // duplicates (same cleaned path) are collapsed. Order is repo-level first, then
 // module roots in configuration order.

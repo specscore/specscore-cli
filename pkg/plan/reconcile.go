@@ -2,7 +2,7 @@
 // Plan's recorded **Status:** (and its embedded tasks' **Status:** lines)
 // fell behind reality: work landed outside the tracked `change-status` flow,
 // and the ONLY supported way to make the record true was, until now, a hand
-// edit — the exact anti-pattern SpecScore's change-status verbs exist to
+// edit — the exact anti-pattern SpecsCore's change-status verbs exist to
 // eliminate.
 //
 // Reconcile is deliberately NOT `change-status`: it does not walk the plan
