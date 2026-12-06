@@ -331,3 +331,99 @@ func TestExecCommandOutput_FailingCommand(t *testing.T) {
 		t.Fatal("expected error from false command")
 	}
 }
+
+func TestEnvironmentProvenanceReadsExplicitEnvAndFallbackBuildID(t *testing.T) {
+	t.Setenv("SPECSCORE_REHEARSE_ENV", "staging")
+	t.Setenv("SPECSCORE_REHEARSE_BUILD_ID", "build-42")
+	t.Setenv("GITHUB_RUN_ID", "9999")
+	env, buildID := EnvironmentProvenance()
+	if env != "staging" || buildID != "build-42" {
+		t.Fatalf("got (%q, %q), want (staging, build-42)", env, buildID)
+	}
+
+	t.Setenv("SPECSCORE_REHEARSE_BUILD_ID", "")
+	env, buildID = EnvironmentProvenance()
+	if env != "staging" || buildID != "9999" {
+		t.Fatalf("fallback got (%q, %q), want (staging, 9999)", env, buildID)
+	}
+
+	t.Setenv("SPECSCORE_REHEARSE_ENV", "")
+	t.Setenv("GITHUB_RUN_ID", "")
+	env, buildID = EnvironmentProvenance()
+	if env != "" || buildID != "" {
+		t.Fatalf("unset got (%q, %q), want empty", env, buildID)
+	}
+}
+
+func TestEvaluateStalenessCoversFreshStaleAndInconclusiveStates(t *testing.T) {
+	if StatusInconclusive != "inconclusive" {
+		t.Fatalf("StatusInconclusive = %q", StatusInconclusive)
+	}
+	cases := []struct {
+		name         string
+		report       RunReport
+		currentSHA   string
+		currentDirty bool
+		wantFresh    bool
+		wantStatus   string
+		wantReason   string
+	}{
+		{
+			name:       "fresh matching clean commit",
+			report:     RunReport{GitSHA: "aaa111", GitDirty: false},
+			currentSHA: "aaa111",
+			wantFresh:  true,
+			wantStatus: StalenessFresh,
+		},
+		{
+			name:       "stale when HEAD advances",
+			report:     RunReport{GitSHA: "aaa111", GitDirty: false},
+			currentSHA: "bbb222",
+			wantFresh:  false,
+			wantStatus: StalenessStale,
+			wantReason: "head_advanced",
+		},
+		{
+			name:         "stale when worktree becomes dirty",
+			report:       RunReport{GitSHA: "aaa111", GitDirty: false},
+			currentSHA:   "aaa111",
+			currentDirty: true,
+			wantFresh:    false,
+			wantStatus:   StalenessStale,
+			wantReason:   "worktree_dirty",
+		},
+		{
+			name:       "stale when recorded from dirty worktree",
+			report:     RunReport{GitSHA: "aaa111", GitDirty: true},
+			currentSHA: "aaa111",
+			wantFresh:  false,
+			wantStatus: StalenessStale,
+			wantReason: "recorded_from_dirty_worktree",
+		},
+		{
+			name:       "inconclusive when report sha missing",
+			report:     RunReport{GitSHA: ""},
+			currentSHA: "aaa111",
+			wantFresh:  false,
+			wantStatus: StalenessInconclusive,
+			wantReason: "missing_git_sha",
+		},
+		{
+			name:       "inconclusive when current sha missing",
+			report:     RunReport{GitSHA: "aaa111"},
+			currentSHA: "",
+			wantFresh:  false,
+			wantStatus: StalenessInconclusive,
+			wantReason: "missing_git_sha",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := EvaluateStaleness(tc.report, tc.currentSHA, tc.currentDirty)
+			if got.Fresh != tc.wantFresh || got.Status != tc.wantStatus || got.Reason != tc.wantReason {
+				t.Fatalf("got %+v, want fresh=%v status=%q reason=%q", got, tc.wantFresh, tc.wantStatus, tc.wantReason)
+			}
+		})
+	}
+}

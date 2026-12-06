@@ -15,10 +15,11 @@ import (
 
 // Scenario statuses (REQ: scenario-shape, REQ: run-report).
 const (
-	StatusPass    = "pass"
-	StatusFail    = "fail"
-	StatusSkipped = "skipped"
-	StatusNoSteps = "no-steps"
+	StatusPass         = "pass"
+	StatusFail         = "fail"
+	StatusSkipped      = "skipped"
+	StatusNoSteps      = "no-steps"
+	StatusInconclusive = "inconclusive"
 )
 
 // StepStatusSkipped marks steps after the first failing step
