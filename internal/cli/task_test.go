@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// setupTaskProject creates a minimal SpecScore project with a tasks/ directory,
+// setupTaskProject creates a minimal SpecsCore project with a tasks/ directory,
 // a board (tasks/README.md), and one individual task (tasks/setup/README.md).
 func setupTaskProject(t *testing.T) string {
 	t.Helper()

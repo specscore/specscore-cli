@@ -1,6 +1,6 @@
 # Events
 
-SpecScore emits structured events when artifacts change state, when skills
+SpecsCore emits structured events when artifacts change state, when skills
 complete, or when a verb explicitly asks the CLI to publish one. This document
 describes how events flow and how to configure consumers for your project.
 

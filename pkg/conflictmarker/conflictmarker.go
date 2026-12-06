@@ -1,5 +1,5 @@
 // Package conflictmarker detects unresolved git merge-conflict markers in
-// SpecScore-managed text. It is deliberately small and dependency-free so a
+// SpecsCore-managed text. It is deliberately small and dependency-free so a
 // source-of-truth table writer (the Lessons index in pkg/lint, the Rules index
 // in pkg/rule) can refuse a conflicted file before rewriting it, without
 // importing pkg/lint

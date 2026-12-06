@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Valid statuses for an Idea — the canonical set per the SpecScore-wide
+// Valid statuses for an Idea — the canonical set per the SpecsCore-wide
 // status vocabulary. `Archived` is NOT a status: archival is an orthogonal
 // axis carried by the `**Archived:** true` header + relocation to
 // spec/ideas/archived/ (see Archived() and discover.go).
@@ -48,7 +48,7 @@ var RequiredSections = []string{
 	"MVP Scope",
 	"Not Doing (and Why)",
 	"Key Assumptions to Validate",
-	"SpecScore Integration",
+	"SpecsCore Integration",
 	"Open Questions",
 }
 

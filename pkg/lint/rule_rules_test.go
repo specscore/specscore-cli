@@ -993,7 +993,7 @@ func TestRuleSkillPairingHonoursConfiguredPath(t *testing.T) {
 	if !hasRFamilyViolation(lintRules(t, root), "R-010", "does not resolve to a skill") {
 		t.Fatalf("got %v", ruleViolationIDs(lintRules(t, root)))
 	}
-	config := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\nrules:\n  skills_path: tools/skills\n"
+	config := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\nrules:\n  skills_path: tools/skills\n"
 	if err := os.WriteFile(filepath.Join(root, "specscore.yaml"), []byte(config), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1010,7 +1010,7 @@ func TestConfiguredSkillsPathFallsBack(t *testing.T) {
 		t.Fatalf("no config should yield the default, got %q", got)
 	}
 	if err := os.WriteFile(filepath.Join(root, "specscore.yaml"),
-		[]byte("# SpecScore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\n"), 0o644); err != nil {
+		[]byte("# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if got := configuredSkillsPath(root); got != "" {

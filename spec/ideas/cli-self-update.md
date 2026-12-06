@@ -18,7 +18,7 @@ How might we let specscore-cli check for updates and update itself when appropri
 
 ## Context
 
-SpecScore CLI now has enough breadth that users will expect a first-class update path. There are established Go libraries for release-aware self-update, but blindly replacing the executable is only correct for manual installs. Package-managed installs such as Homebrew, Scoop, Nix, apt, or similar should usually be detected and routed to the package manager update command instead. The install-method detection boundary is therefore part of the product, not an implementation detail.
+SpecsCore CLI now has enough breadth that users will expect a first-class update path. There are established Go libraries for release-aware self-update, but blindly replacing the executable is only correct for manual installs. Package-managed installs such as Homebrew, Scoop, Nix, apt, or similar should usually be detected and routed to the package manager update command instead. The install-method detection boundary is therefore part of the product, not an implementation detail.
 
 ## Recommended Direction
 
@@ -63,7 +63,7 @@ A timeboxed `specscore update` command that, end-to-end, lets a manual-install u
 | Might-be-true | Install-method detection is reusable enough to justify a shared package (consumed by `version`, telemetry, future commands). | Sketch a second concrete consumer; if only `update` needs it, inline the logic instead of extracting a package. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** TBD at design time
 - **Existing Features affected:** none

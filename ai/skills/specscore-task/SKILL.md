@@ -3,7 +3,7 @@ name: specscore-task
 description: Correct Task lifecycle annotations with a truthful singleton record and append-only audit provenance.
 ---
 
-# SpecScore Task annotations
+# SpecsCore Task annotations
 
 <!-- capability: specscore.task.annotation-amend -->
 

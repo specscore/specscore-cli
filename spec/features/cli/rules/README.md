@@ -5,7 +5,7 @@ status: Approved
 
 # Feature: Lint Rule Catalog
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rules?op=request-change) |
 **Status:** Approved
 **Date:** 2026-06-03
 **Owner:** alexander.trakhimenok
@@ -14,7 +14,7 @@ status: Approved
 
 ## Summary
 
-A single, always-accurate catalog of every SpecScore lint rule, derived from the code registry. Adds a `specscore rules` command for runtime discovery, a generated `docs/lint-rules.md` reference, and a `--check` drift-guard so the catalog can never silently fall out of sync with the rules the linter actually runs. Serves CLI end users (discover what a rule enforces, what to `--ignore`) and maintainers (one place rules are documented, enforced in CI).
+A single, always-accurate catalog of every SpecsCore lint rule, derived from the code registry. Adds a `specscore rules` command for runtime discovery, a generated `docs/lint-rules.md` reference, and a `--check` drift-guard so the catalog can never silently fall out of sync with the rules the linter actually runs. Serves CLI end users (discover what a rule enforces, what to `--ignore`) and maintainers (one place rules are documented, enforced in CI).
 
 ## Synopsis
 
@@ -28,7 +28,7 @@ specscore rules --check         # fail (non-zero) if docs/lint-rules.md is out o
 
 ## Problem
 
-SpecScore ships ~113 lint rules across families (`idea-*`, `D-*`, `DI-*`, `I-*`, plan/feature/misc). The de-facto source of truth is the `allRuleNames` registry in `pkg/lint/lint.go` plus per-family ID slices, but it carries only rule *names* — no descriptions — and human documentation is fragmented: idea rules are partially tabled in the lint README, issue rules elsewhere, and decision rules nowhere. New rules get registered in code with no doc home and no discovery surface, and any hand-maintained list drifts from the registry the moment a rule is added. Users running `specscore spec lint` have no authoritative place to learn what a rule enforces.
+SpecsCore ships ~113 lint rules across families (`idea-*`, `D-*`, `DI-*`, `I-*`, plan/feature/misc). The de-facto source of truth is the `allRuleNames` registry in `pkg/lint/lint.go` plus per-family ID slices, but it carries only rule *names* — no descriptions — and human documentation is fragmented: idea rules are partially tabled in the lint README, issue rules elsewhere, and decision rules nowhere. New rules get registered in code with no doc home and no discovery surface, and any hand-maintained list drifts from the registry the moment a rule is added. Users running `specscore spec lint` have no authoritative place to learn what a rule enforces.
 
 ## Behavior
 

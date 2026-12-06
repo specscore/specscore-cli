@@ -42,7 +42,7 @@ type Actor struct {
 	ID   string `json:"id"`
 }
 
-// Artifact identifies the SpecScore artifact an event refers to.
+// Artifact identifies the SpecsCore artifact an event refers to.
 type Artifact struct {
 	Type     string `json:"type"`
 	ID       string `json:"id"`

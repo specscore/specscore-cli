@@ -1,13 +1,13 @@
 ---
 name: specscore-change-status
 description: |
-  Change the lifecycle status of any SpecScore artifact — Feature, Idea, or Task — via the `specscore` CLI. Use whenever an AI agent or user needs to transition, approve, deprecate, archive, or mark stable a Feature (Draft → Under Review → Approved → Implementing → Stable → Deprecated) or an Idea (Draft → Under Review → Approved → Specifying → Specified → Implementing → Implemented (or → Archived)), or to change a Task's status — complete a task, mark a task complete/blocked/failed/aborted, or move it through planning → queued → in_progress → blocked → complete (optionally stamping the implementation commit on completion). This is the canonical route for any change-status action on a Feature, Idea, or Task — prefer it over direct file edits of the `**Status:**` line.
+  Change the lifecycle status of any SpecsCore artifact — Feature, Idea, or Task — via the `specscore` CLI. Use whenever an AI agent or user needs to transition, approve, deprecate, archive, or mark stable a Feature (Draft → Under Review → Approved → Implementing → Stable → Deprecated) or an Idea (Draft → Under Review → Approved → Specifying → Specified → Implementing → Implemented (or → Archived)), or to change a Task's status — complete a task, mark a task complete/blocked/failed/aborted, or move it through planning → queued → in_progress → blocked → complete (optionally stamping the implementation commit on completion). This is the canonical route for any change-status action on a Feature, Idea, or Task — prefer it over direct file edits of the `**Status:**` line.
 user-invocable: true
 ---
 
-# SpecScore lifecycle status transitions
+# SpecsCore lifecycle status transitions
 
-This skill is the canonical route whenever you need to **change the `**Status:**` field of a SpecScore artifact**. It wraps the `specscore feature change-status`, `specscore idea change-status`, and `specscore task change-status` CLI verbs behind one entry point so the legal-transition matrix, file-relocation side effects (Idea archival), implementation-commit provenance (Task completion), and `spec lint --fix` follow-up are all handled by the CLI — never by ad-hoc file edits.
+This skill is the canonical route whenever you need to **change the `**Status:**` field of a SpecsCore artifact**. It wraps the `specscore feature change-status`, `specscore idea change-status`, and `specscore task change-status` CLI verbs behind one entry point so the legal-transition matrix, file-relocation side effects (Idea archival), implementation-commit provenance (Task completion), and `spec lint --fix` follow-up are all handled by the CLI — never by ad-hoc file edits.
 
 > **Why a dedicated skill?** Direct edits to a `**Status:**` line bypass the CLI's legal-transition validation and the `specscore spec lint --fix` follow-up that keeps the matching index row in sync. The CLI is the only path that gives you both at once.
 
@@ -53,4 +53,4 @@ On exit `0`, relay the CLI's single-line success output (`<id>: <from-status> �
 
 ## Exit codes (shared)
 
-`specscore feature change-status`, `specscore idea change-status`, and `specscore task change-status` share the [SpecScore CLI exit-code contract](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/README.md#shared-exit-code-contract). Per-kind specifics — including verb-level codes such as `4 InvalidTransition`, the Idea-specific archival-rollback behavior on exit `10`, and the Task-specific provenance-argument errors on exit `2` — live in [references/feature.md](references/feature.md), [references/idea.md](references/idea.md), and [references/task.md](references/task.md).
+`specscore feature change-status`, `specscore idea change-status`, and `specscore task change-status` share the [SpecsCore CLI exit-code contract](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/README.md#shared-exit-code-contract). Per-kind specifics — including verb-level codes such as `4 InvalidTransition`, the Idea-specific archival-rollback behavior on exit `10`, and the Task-specific provenance-argument errors on exit `2` — live in [references/feature.md](references/feature.md), [references/idea.md](references/idea.md), and [references/task.md](references/task.md).

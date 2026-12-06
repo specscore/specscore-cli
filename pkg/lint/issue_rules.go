@@ -264,7 +264,7 @@ var issueIndexColumns = []string{"Slug", "Title", "Status", "Severity", "Capture
 // The result is intentionally minimal: type: index frontmatter,
 // `**Status:** Stable`, a single empty Contents table with the five
 // canonical column headers, an empty Open Questions section, and the
-// SpecScore adherence footer.
+// SpecsCore adherence footer.
 func issueIndexTemplate(h1 string) string {
 	var b strings.Builder
 	b.WriteString("---\n")

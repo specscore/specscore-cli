@@ -9,7 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// rosterConfigFileName is the per-project SpecScore config filename. It is
+// rosterConfigFileName is the per-project SpecsCore config filename. It is
 // mirrored verbatim (rather than imported) so this package stays free of a
 // dependency on pkg/event, matching the loader style there.
 const rosterConfigFileName = "specscore.yaml"

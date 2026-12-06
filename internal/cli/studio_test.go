@@ -221,9 +221,9 @@ func TestStudioIndex_DefaultWorkspaceIsCWDStudioYAML(t *testing.T) {
 	}
 }
 
-// newSpecScoreRepo writes a minimal SpecScore-managed repo (specscore.yaml +
+// newSpecsCoreRepo writes a minimal SpecsCore-managed repo (specscore.yaml +
 // spec/features/x/README.md with **Status:** Approved) into dir/name.
-func newSpecScoreRepo(t *testing.T, dir, name string) {
+func newSpecsCoreRepo(t *testing.T, dir, name string) {
 	t.Helper()
 	featureDir := filepath.Join(dir, name, "spec", "features", "x")
 	if err := os.MkdirAll(featureDir, 0o755); err != nil {
@@ -242,10 +242,10 @@ func newSpecScoreRepo(t *testing.T, dir, name string) {
 // AC: spec-status-fact — indexing a repo whose spec/features/x/README.md
 // declares **Status:** Approved yields a has-status fact with the full fact
 // shape, observable via `studio facts --predicate has-status --format json`.
-func TestStudioIndex_SpecScoreStatusFactEndToEnd(t *testing.T) {
+func TestStudioIndex_SpecsCoreStatusFactEndToEnd(t *testing.T) {
 	wsPath := newStudioWorkspace(t, "repo-a")
 	wsDir := filepath.Dir(wsPath)
-	newSpecScoreRepo(t, wsDir, "repo-a")
+	newSpecsCoreRepo(t, wsDir, "repo-a")
 
 	out, _, err := runStudioCmd(t, "index", "--workspace", wsPath)
 	if err != nil {
@@ -317,13 +317,13 @@ func TestStudioIndex_SummaryListsWarnings(t *testing.T) {
 }
 
 // newBrokenStudioWorkspace writes a studio.yaml listing one healthy
-// SpecScore fixture repo plus one path that does not exist, returning the
+// SpecsCore fixture repo plus one path that does not exist, returning the
 // workspace path and the missing repo path.
 func newBrokenStudioWorkspace(t *testing.T) (wsPath, missingPath string) {
 	t.Helper()
 	wsPath = newStudioWorkspace(t, "repo-a")
 	wsDir := filepath.Dir(wsPath)
-	newSpecScoreRepo(t, wsDir, "repo-a")
+	newSpecsCoreRepo(t, wsDir, "repo-a")
 	missingPath = filepath.Join(wsDir, "no-such-repo")
 	content := "name: demo\nrepos:\n  - repo-a\n  - no-such-repo\n"
 	if err := os.WriteFile(wsPath, []byte(content), 0o644); err != nil {
@@ -449,7 +449,7 @@ func ingrRecordCount(t *testing.T, path string) int {
 func TestStudioIndex_IngrExportDefaultDirAndCounts(t *testing.T) {
 	wsPath := newStudioWorkspace(t, "repo-a", "repo-b")
 	wsDir := filepath.Dir(wsPath)
-	newSpecScoreRepo(t, wsDir, "repo-a") // one has-status fact; repo-b stays empty
+	newSpecsCoreRepo(t, wsDir, "repo-a") // one has-status fact; repo-b stays empty
 
 	out, _, err := runStudioCmd(t, "index", "--workspace", wsPath)
 	if err != nil {
@@ -943,7 +943,7 @@ func TestStudioIndex_RehearseObservedAtFromReport(t *testing.T) {
 	wsPath := newStudioWorkspace(t, "repo-a")
 	wsDir := filepath.Dir(wsPath)
 	newRehearsedRepo(t, wsDir, "repo-a")
-	newSpecScoreRepo(t, wsDir, "repo-a")
+	newSpecsCoreRepo(t, wsDir, "repo-a")
 
 	_, _, err := runStudioCmd(t, "index", "--workspace", wsPath)
 	if err != nil {
@@ -1038,10 +1038,10 @@ func TestStudioIndex_MalformedRehearseReportWarns(t *testing.T) {
 func TestStudioIndex_MissingRehearseDirectorySilent(t *testing.T) {
 	wsPath := newStudioWorkspace(t, "repo-a")
 	wsDir := filepath.Dir(wsPath)
-	// Add a SpecScore spec so the store has at least one fact (the store
+	// Add a SpecsCore spec so the store has at least one fact (the store
 	// returns an error when queried while empty, so we need a non-empty store
 	// to safely filter by class).
-	newSpecScoreRepo(t, wsDir, "repo-a")
+	newSpecsCoreRepo(t, wsDir, "repo-a")
 
 	out, _, err := runStudioCmd(t, "index", "--workspace", wsPath)
 	if err != nil {

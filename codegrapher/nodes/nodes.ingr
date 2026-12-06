@@ -30,7 +30,7 @@ null
 6
 1
 ""
-"= `# SpecScore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------..."
+"= `# SpecsCore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------..."
 null
 false
 false
@@ -630,7 +630,7 @@ null
 1
 41
 "Default values supplied when fields are omitted."
-"= \"SpecScore.Studio\""
+"= \"SpecsCore.Studio\""
 null
 false
 false
@@ -1349,7 +1349,7 @@ null
 15
 6
 43
-"gateConfigFileName is the per-project SpecScore config filename, mirrored\nfrom pkg/event/config.go so error messages here use the literal\n\"specscore.yaml\" string without taking a cross-package dependency."
+"gateConfigFileName is the per-project SpecsCore config filename, mirrored\nfrom pkg/event/config.go so error messages here use the literal\n\"specscore.yaml\" string without taking a cross-package dependency."
 "= \"specscore.yaml\""
 null
 false
@@ -1469,7 +1469,7 @@ null
 15
 6
 45
-"rosterConfigFileName is the per-project SpecScore config filename. It is\nmirrored verbatim (rather than imported) so this package stays free of a\ndependency on pkg/event, matching the loader style there."
+"rosterConfigFileName is the per-project SpecsCore config filename. It is\nmirrored verbatim (rather than imported) so this package stays free of a\ndependency on pkg/event, matching the loader style there."
 "= \"specscore.yaml\""
 null
 false
@@ -1489,7 +1489,7 @@ null
 30
 6
 38
-"installIDFilename is the name of the install-ID file inside the\nSpecScore-per-user directory. Per cli/telemetry#req:install-id-file-path\nthe file lives at ~/.specscore/install_id on Unix and the platform-\nappropriate user-state directory equivalent on Windows."
+"installIDFilename is the name of the install-ID file inside the\nSpecsCore-per-user directory. Per cli/telemetry#req:install-id-file-path\nthe file lives at ~/.specscore/install_id on Unix and the platform-\nappropriate user-state directory equivalent on Windows."
 "= \"install_id\""
 null
 false
@@ -1501,8 +1501,8 @@ null
 ""
 "constant:4f9b9468487e33b2d2a678f56491777c"
 "constant"
-"TargetNotSpecScore"
-"TargetNotSpecScore"
+"TargetNotSpecsCore"
+"TargetNotSpecsCore"
 "pkg/exitcode/exitcode.go"
 "go"
 15
@@ -1789,7 +1789,7 @@ null
 33
 6
 37
-"installIDDirName is the per-user SpecScore directory under the user's home."
+"installIDDirName is the per-user SpecsCore directory under the user's home."
 "= \".specscore\""
 null
 false
@@ -2389,7 +2389,7 @@ null
 22
 6
 38
-"stateFilename is the YAML file under the SpecScore per-user directory that\nholds the user's persistent telemetry preferences. See\ncli/telemetry#req:persistent-state-file-shape for the schema."
+"stateFilename is the YAML file under the SpecsCore per-user directory that\nholds the user's persistent telemetry preferences. See\ncli/telemetry#req:persistent-state-file-shape for the schema."
 "= \"telemetry.yaml\""
 null
 false
@@ -3750,7 +3750,7 @@ null
 6
 106
 "stateSchemaPointer is the canonical schema-pointer comment that MUST appear\non line 1 of every persistent state file written by the CLI. Read-time\nvalidation is lenient (we don't require the comment to match exactly when\nreading user-edited files); write-time emission is strict (we always emit\nthis exact line)."
-"= \"# SpecScore Telemetry Preferences: https://specscore.md/telemetry-preferences\""
+"= \"# SpecsCore Telemetry Preferences: https://specscore.md/telemetry-preferences\""
 null
 false
 false
@@ -3829,7 +3829,7 @@ null
 17
 6
 39
-"configFileName is the per-project SpecScore config filename. It is mirrored\nverbatim from pkg/projectdef so that error messages here use the literal\n\"specscore.yaml\" string asserted by AC:events-config-unknown-type-rejected\nwithout taking a package dependency in either direction."
+"configFileName is the per-project SpecsCore config filename. It is mirrored\nverbatim from pkg/projectdef so that error messages here use the literal\n\"specscore.yaml\" string asserted by AC:events-config-unknown-type-rejected\nwithout taking a package dependency in either direction."
 "= \"specscore.yaml\""
 null
 false
@@ -4030,7 +4030,7 @@ null
 6
 87
 "SchemaHeader is the exact comment that MUST appear on line 1 of every\nspecscore.yaml file. See repo-config#req:schema-header-comment."
-"= \"# SpecScore Repo Config Schema: https://specscore.md/repo-config\""
+"= \"# SpecsCore Repo Config Schema: https://specscore.md/repo-config\""
 null
 false
 false
@@ -18909,7 +18909,7 @@ null
 51
 0
 1
-"stagePromoteRepo creates a SpecScore-managed repo at \u003cparent\u003e/\u003cname\u003e\nwith a spec/ideas/seeds tree and a project.repo=\u003crepoSlug\u003e config.\nReturns the repo root."
+"stagePromoteRepo creates a SpecsCore-managed repo at \u003cparent\u003e/\u003cname\u003e\nwith a spec/ideas/seeds tree and a project.repo=\u003crepoSlug\u003e config.\nReturns the repo root."
 "(t *testing.T, parent, name, repoSlug string) string"
 null
 false
@@ -24201,8 +24201,8 @@ null
 "error"
 "function:2126eaa5c12e24efaf9376e43c0d7c0a"
 "function"
-"setupSpecScoreProject"
-"setupSpecScoreProject"
+"setupSpecsCoreProject"
+"setupSpecsCoreProject"
 "internal/cli/agent_test.go"
 "go"
 26
@@ -29449,7 +29449,7 @@ null
 190
 0
 1
-"PreflightSubjectsForRelocate composes the full list of preflight\nsubjects for one relocate invocation:\n\n  - Source repo: the artifact file + spec/ideas/README.md.\n  - Target repo: the destination path + spec/ideas/README.md.\n  - Each sibling SpecScore-managed repo (other than source and target)\n    that contains a reference to the slug: every matched file path.\n\nCaller supplies the resolved source and target. siblings is the list\nof additional sibling repos discovered via DiscoverSiblings; the\ncaller is responsible for excluding source and target from siblings\nbefore passing in."
+"PreflightSubjectsForRelocate composes the full list of preflight\nsubjects for one relocate invocation:\n\n  - Source repo: the artifact file + spec/ideas/README.md.\n  - Target repo: the destination path + spec/ideas/README.md.\n  - Each sibling SpecsCore-managed repo (other than source and target)\n    that contains a reference to the slug: every matched file path.\n\nCaller supplies the resolved source and target. siblings is the list\nof additional sibling repos discovered via DiscoverSiblings; the\ncaller is responsible for excluding source and target from siblings\nbefore passing in."
 "(\n\tsourceRepoRoot string,\n\tsourceRelPath string,\n\ttargetRepoRoot string,\n\ttargetRelPath string,\n\tsiblings []TargetRepo,\n\tslug string,\n) ([]PreflightSubject, error)"
 null
 true
@@ -37269,7 +37269,7 @@ null
 288
 0
 1
-"issueIndexTemplate returns the canonical lint-clean issues-index\nREADME body used by --fix to scaffold a missing I-013/I-014 README.\nThe result is intentionally minimal: type: index frontmatter,\n`**Status:** Stable`, a single empty Contents table with the five\ncanonical column headers, an empty Open Questions section, and the\nSpecScore adherence footer."
+"issueIndexTemplate returns the canonical lint-clean issues-index\nREADME body used by --fix to scaffold a missing I-013/I-014 README.\nThe result is intentionally minimal: type: index frontmatter,\n`**Status:** Stable`, a single empty Contents table with the five\ncanonical column headers, an empty Open Questions section, and the\nSpecsCore adherence footer."
 "(h1 string) string"
 null
 false
@@ -37469,7 +37469,7 @@ null
 224
 0
 1
-"discoverSiblings returns every SpecScore-managed repo discoverable\nfrom specRoot's parent directory: each immediate child dir whose\n`specscore.yaml` parses, plus specRoot itself. Hidden dirs (name\nstarts with \".\") and symlinks-out-of-parent are skipped."
+"discoverSiblings returns every SpecsCore-managed repo discoverable\nfrom specRoot's parent directory: each immediate child dir whose\n`specscore.yaml` parses, plus specRoot itself. Hidden dirs (name\nstarts with \".\") and symlinks-out-of-parent are skipped."
 "(specRoot string) ([]TargetRepo, error)"
 null
 false
@@ -39901,8 +39901,8 @@ null
 ""
 "function:4ce5692c98a224829c503a6410b834cf"
 "function"
-"TestRewriteTrailingAdherenceFooterURL_NonSpecScoreURL"
-"TestRewriteTrailingAdherenceFooterURL_NonSpecScoreURL"
+"TestRewriteTrailingAdherenceFooterURL_NonSpecsCoreURL"
+"TestRewriteTrailingAdherenceFooterURL_NonSpecsCoreURL"
 "pkg/lint/coverage_test.go"
 "go"
 291
@@ -43309,7 +43309,7 @@ null
 232
 0
 1
-"promoteScanRepos returns the set of repos to scan for back-links: the\nsource repo plus every sibling SpecScore repo discovered in the\nworkspace, deduplicated by canonical path so the source (which\nDiscoverSiblings also returns) is scanned exactly once."
+"promoteScanRepos returns the set of repos to scan for back-links: the\nsource repo plus every sibling SpecsCore repo discovered in the\nworkspace, deduplicated by canonical path so the source (which\nDiscoverSiblings also returns) is scanned exactly once."
 "(specRoot string) ([]ideapromote.RepoRef, error)"
 null
 false
@@ -50581,8 +50581,8 @@ null
 ""
 "function:6b5b7854880dd8610787b53bae3104a6"
 "function"
-"TestSuppressFirstRunNotice_SpecScoreTelemetryZero"
-"TestSuppressFirstRunNotice_SpecScoreTelemetryZero"
+"TestSuppressFirstRunNotice_SpecsCoreTelemetryZero"
+"TestSuppressFirstRunNotice_SpecsCoreTelemetryZero"
 "internal/cli/coverage_boost_test.go"
 "go"
 1447
@@ -55489,7 +55489,7 @@ null
 38
 0
 1
-"setupDefaultStudioProject writes a header-only specscore.yaml so the\nstudio defaults apply (name=SpecScore.Studio, url=https://specscore.studio/),\nwith explicit project host/org/repo so URL composition doesn't depend\non git remote discovery."
+"setupDefaultStudioProject writes a header-only specscore.yaml so the\nstudio defaults apply (name=SpecsCore.Studio, url=https://specscore.studio/),\nwith explicit project host/org/repo so URL composition doesn't depend\non git remote discovery."
 "(t *testing.T) string"
 null
 false
@@ -70109,7 +70109,7 @@ null
 90
 0
 1
-"ResolveTargetRepo resolves the --to-repo flag value per\ncli/idea/relocate#req:target-repo-resolution.\n\n  - Value containing no \"/\" is a repo slug: scan sibling directories\n    of specRoot's parent for specscore.yaml files and match\n    project.repo. Single match returns it. Zero matches → exit 3\n    (NotFound). Multiple matches → exit 2 (InvalidArgs).\n  - Value containing \"/\" is a path: relative to specRoot, or absolute\n    if starting with \"/\". The path MUST be a directory containing a\n    specscore.yaml; missing yaml → exit 6 (TargetNotSpecScore);\n    missing directory → exit 3 (NotFound)."
+"ResolveTargetRepo resolves the --to-repo flag value per\ncli/idea/relocate#req:target-repo-resolution.\n\n  - Value containing no \"/\" is a repo slug: scan sibling directories\n    of specRoot's parent for specscore.yaml files and match\n    project.repo. Single match returns it. Zero matches → exit 3\n    (NotFound). Multiple matches → exit 2 (InvalidArgs).\n  - Value containing \"/\" is a path: relative to specRoot, or absolute\n    if starting with \"/\". The path MUST be a directory containing a\n    specscore.yaml; missing yaml → exit 6 (TargetNotSpecsCore);\n    missing directory → exit 3 (NotFound)."
 "(specRoot, toRepo string) (TargetRepo, error)"
 null
 true
@@ -76469,7 +76469,7 @@ null
 33
 0
 1
-"stageRepo creates a repo dir at \u003cparent\u003e/\u003cname\u003e with the minimum\nSpecScore structure: a specscore.yaml with project.org=project.repo=\n\u003crepoSlug\u003e, and an empty spec/ tree. Returns the repo's absolute\npath. Setting org by default lets Task-4 link-cleanup tests share\nthe helper."
+"stageRepo creates a repo dir at \u003cparent\u003e/\u003cname\u003e with the minimum\nSpecsCore structure: a specscore.yaml with project.org=project.repo=\n\u003crepoSlug\u003e, and an empty spec/ tree. Returns the repo's absolute\npath. Setting org by default lets Task-4 link-cleanup tests share\nthe helper."
 "(t *testing.T, parent, name, repoSlug string) string"
 null
 false
@@ -77941,8 +77941,8 @@ null
 ""
 "function:b3ac474d201a04857501b02827fdfb5a"
 "function"
-"TestAgentSetup_NotSpecScoreRepo"
-"TestAgentSetup_NotSpecScoreRepo"
+"TestAgentSetup_NotSpecsCoreRepo"
+"TestAgentSetup_NotSpecsCoreRepo"
 "internal/cli/agent_test.go"
 "go"
 377
@@ -82081,8 +82081,8 @@ null
 ""
 "function:c0169fb83c9b323ab6608999f4645d66"
 "function"
-"TestIdeaRelocateCLI_ToRepoWithoutSpecScoreYamlRejected"
-"TestIdeaRelocateCLI_ToRepoWithoutSpecScoreYamlRejected"
+"TestIdeaRelocateCLI_ToRepoWithoutSpecsCoreYamlRejected"
+"TestIdeaRelocateCLI_ToRepoWithoutSpecsCoreYamlRejected"
 "internal/cli/idea_relocate_test.go"
 "go"
 146
@@ -84469,7 +84469,7 @@ null
 59
 0
 1
-"initCommand returns the \"init\" command — scaffolds a SpecScore-managed\nproject root: specscore.yaml + spec/{,ideas,features}/README.md."
+"initCommand returns the \"init\" command — scaffolds a SpecsCore-managed\nproject root: specscore.yaml + spec/{,ideas,features}/README.md."
 "() *cobra.Command"
 null
 false
@@ -88149,7 +88149,7 @@ null
 38
 0
 1
-"setupTaskProject creates a minimal SpecScore project with a tasks/ directory,\na board (tasks/README.md), and one individual task (tasks/setup/README.md)."
+"setupTaskProject creates a minimal SpecsCore project with a tasks/ directory,\na board (tasks/README.md), and one individual task (tasks/setup/README.md)."
 "(t *testing.T) string"
 null
 false
@@ -89529,7 +89529,7 @@ null
 36
 0
 1
-"stageRelocateRepo creates a SpecScore-managed repo dir at\n\u003cparent\u003e/\u003cname\u003e with project.org=project.repo=\u003crepoSlug\u003e. Returns\nthe repo's absolute path. The shared org=repo convention matches the\nsingle-org SpecScore workspaces these tests model; Task 4's cross-\nrepo link rewrite reads project.org from the target repo, so setting\nit here lets every test fixture build well-formed GitHub URLs without\nper-test boilerplate."
+"stageRelocateRepo creates a SpecsCore-managed repo dir at\n\u003cparent\u003e/\u003cname\u003e with project.org=project.repo=\u003crepoSlug\u003e. Returns\nthe repo's absolute path. The shared org=repo convention matches the\nsingle-org SpecsCore workspaces these tests model; Task 4's cross-\nrepo link rewrite reads project.org from the target repo, so setting\nit here lets every test fixture build well-formed GitHub URLs without\nper-test boilerplate."
 "(t *testing.T, parent, name, repoSlug string) string"
 null
 false
@@ -95009,7 +95009,7 @@ null
 31
 0
 1
-"eventCommand returns the \"event\" command group — emits SpecScore events\nonto the JSONL bus and (in later tasks) dispatches them to configured\nsubscribers. See spec/features/cli/event/README.md."
+"eventCommand returns the \"event\" command group — emits SpecsCore events\nonto the JSONL bus and (in later tasks) dispatches them to configured\nsubscribers. See spec/features/cli/event/README.md."
 "() *cobra.Command"
 null
 false
@@ -96049,7 +96049,7 @@ null
 232
 0
 1
-"copySkillBundles downloads the SpecScore skill bundles and copies them into\nthe skills directory of every requested agent that has one. Agents without a\nskills directory are left untouched. A download failure surfaces as exit 10\nwith no partial skills directory written. Verifies #ac:skill-copy-default-on,\n#ac:skill-copy-cursor-default, #ac:skill-copy-claude-always,\n#ac:skill-source-offline-fails."
+"copySkillBundles downloads the SpecsCore skill bundles and copies them into\nthe skills directory of every requested agent that has one. Agents without a\nskills directory are left untouched. A download failure surfaces as exit 10\nwith no partial skills directory written. Verifies #ac:skill-copy-default-on,\n#ac:skill-copy-cursor-default, #ac:skill-copy-claude-always,\n#ac:skill-source-offline-fails."
 "(w io.Writer, root string, agents []agentDef, force bool, ref string) error"
 null
 false
@@ -96169,7 +96169,7 @@ null
 37
 0
 1
-"setupIssueSpecRoot creates a temp dir with minimal SpecScore structure for\nissue tests: specscore.yaml, spec/features/README.md, spec/issues/."
+"setupIssueSpecRoot creates a temp dir with minimal SpecsCore structure for\nissue tests: specscore.yaml, spec/features/README.md, spec/issues/."
 "(t *testing.T) string"
 null
 false
@@ -100109,7 +100109,7 @@ null
 131
 0
 1
-"UpdateCrossRepoLinks updates all markdown link references to the relocated slug\nacross all SpecScore repositories.\n\nIn-repo links are rewritten to relative paths.\nCross-repo links are rewritten to full GitHub URL form.\nBold-prefixed metadata lines are preserved."
+"UpdateCrossRepoLinks updates all markdown link references to the relocated slug\nacross all SpecsCore repositories.\n\nIn-repo links are rewritten to relative paths.\nCross-repo links are rewritten to full GitHub URL form.\nBold-prefixed metadata lines are preserved."
 "(allRepos []TargetRepo, targetRepo TargetRepo, slug string, targetRelPath string) ([]LinkUpdateResult, error)"
 null
 true
@@ -143069,7 +143069,7 @@ null
 328
 0
 1
-"EffectiveStudio reports the studio to use for artifact links.\nsuppressed is true when `studio: null` was set explicitly — callers\nMUST omit any toolbar in that case (repo-config#req:studio-null-opts-out).\nWhen the block is omitted entirely, name and url default to SpecScore.Studio\n(repo-config#req:studio-default-when-omitted)."
+"EffectiveStudio reports the studio to use for artifact links.\nsuppressed is true when `studio: null` was set explicitly — callers\nMUST omit any toolbar in that case (repo-config#req:studio-null-opts-out).\nWhen the block is omitted entirely, name and url default to SpecsCore.Studio\n(repo-config#req:studio-default-when-omitted)."
 "() (name, url string, suppressed bool)"
 null
 false
@@ -146469,7 +146469,7 @@ null
 49
 5
 1
-"Artifact identifies the SpecScore artifact an event refers to."
+"Artifact identifies the SpecsCore artifact an event refers to."
 ""
 null
 true
@@ -147329,7 +147329,7 @@ null
 141
 5
 1
-"StudioConfig names the upstream studio that renders SpecScore\nartifacts. Both fields are required when the block is present.\nReplaces the pre-2026-05-19 `viewer:` block (repo-config#req:studio-explicit-values)."
+"StudioConfig names the upstream studio that renders SpecsCore\nartifacts. Both fields are required when the block is present.\nReplaces the pre-2026-05-19 `viewer:` block (repo-config#req:studio-explicit-values)."
 ""
 null
 true
@@ -149289,7 +149289,7 @@ null
 130
 5
 36
-"adherenceFooterChecker verifies that every SpecScore document of a\nDocument or Index Kind carries the adherence footer URL corresponding\nto its document type, as required by the Adherence Footer feature."
+"adherenceFooterChecker verifies that every SpecsCore document of a\nDocument or Index Kind carries the adherence footer URL corresponding\nto its document type, as required by the Adherence Footer feature."
 ""
 null
 false
@@ -149489,7 +149489,7 @@ null
 21
 5
 32
-"formatFieldChecker enforces artifact-frontmatter-convention REQ:format-field\nand REQ:lint-format-required: every SpecScore artifact MUST carry a `format:`\nfrontmatter field whose value is the canonical spec URL for its type.\n\nIt reuses docTypeTargets — the same per-type URL + walker registry the\nadherence-footer check uses — because, by REQ:footer-format-mirror, the\nfooter URL and the frontmatter `format:` URL are the same URL for a type.\n\nThe rule is enforced at \"error\" severity. The grace period\n(REQ:migration-sequencing) has ended for this repo: every artifact has been\nmigrated by `specscore migrate` to carry `format:`, and the create verbs\nemit it on new artifacts."
+"formatFieldChecker enforces artifact-frontmatter-convention REQ:format-field\nand REQ:lint-format-required: every SpecsCore artifact MUST carry a `format:`\nfrontmatter field whose value is the canonical spec URL for its type.\n\nIt reuses docTypeTargets — the same per-type URL + walker registry the\nadherence-footer check uses — because, by REQ:footer-format-mirror, the\nfooter URL and the frontmatter `format:` URL are the same URL for a type.\n\nThe rule is enforced at \"error\" severity. The grace period\n(REQ:migration-sequencing) has ended for this repo: every artifact has been\nmigrated by `specscore migrate` to carry `format:`, and the create verbs\nemit it on new artifacts."
 ""
 null
 false
@@ -149789,7 +149789,7 @@ null
 32
 5
 1
-"Store is the inGitDB-backed journal event store. The SpecScore CLI is the\nonly writer of journal records (per the journal-and-summary Feature)."
+"Store is the inGitDB-backed journal event store. The SpecsCore CLI is the\nonly writer of journal records (per the journal-and-summary Feature)."
 ""
 null
 true
@@ -152729,7 +152729,7 @@ null
 70
 4
 46
-"firstRunNoticeFunc renders the three-line first-run notice text. Exposed as\na package variable so a future copy-review can update the prose without\ntouching the trigger logic. The shape, \"SpecScore\" capitalization, channel\nnames, and literal command/env-var strings are normative per\ncli/telemetry#req:first-run-notice-content."
+"firstRunNoticeFunc renders the three-line first-run notice text. Exposed as\na package variable so a future copy-review can update the prose without\ntouching the trigger logic. The shape, \"SpecsCore\" capitalization, channel\nnames, and literal command/env-var strings are normative per\ncli/telemetry#req:first-run-notice-content."
 "= defaultFirstRunNotice"
 null
 false
@@ -155469,7 +155469,7 @@ null
 35
 4
 78
-"repoQualifiedRe matches a leading `\u003crepo-slug\u003e:` prefix on a link\ntarget, where \u003crepo-slug\u003e is the SpecScore slug grammar. A bare URL\nscheme like `https://` is NOT a repo-slug prefix (the `//` after the\ncolon disqualifies it), so it is classified same-repo handling skips\nit anyway since it won't end in the seed path."
+"repoQualifiedRe matches a leading `\u003crepo-slug\u003e:` prefix on a link\ntarget, where \u003crepo-slug\u003e is the SpecsCore slug grammar. A bare URL\nscheme like `https://` is NOT a repo-slug prefix (the `//` after the\ncolon disqualifies it), so it is classified same-repo handling skips\nit anyway since it won't end in the seed path."
 "= regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*:(?:[^/]|$)`)"
 null
 false
@@ -155549,7 +155549,7 @@ null
 35
 4
 84
-"specURLRe matches a canonical SpecScore spec URL (without a trailing slash)."
+"specURLRe matches a canonical SpecsCore spec URL (without a trailing slash)."
 "= regexp.MustCompile(`https://specscore\\.md/[a-z0-9-]+-specification`)"
 null
 false

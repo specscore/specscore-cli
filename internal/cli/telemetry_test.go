@@ -193,7 +193,7 @@ func TestPreRun_FirstRunNoticeShownOnce(t *testing.T) {
 	first := notice.String()
 	// Required literal strings per REQ:first-run-notice-content.
 	for _, want := range []string{
-		"SpecScore",
+		"SpecsCore",
 		"usage-stats",
 		"crash-reports",
 		"specscore telemetry disable [channel-id]",

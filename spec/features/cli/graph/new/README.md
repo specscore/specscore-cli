@@ -5,14 +5,14 @@ status: Draft
 
 # Feature: Graph New
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph/new?op=request-change) |
 
 **Status:** Draft
 **Source Ideas:** graphspec-cli-support
 
 ## Summary
 
-`specscore graph new` scaffolds GraphSpec artifacts. The primary form is `specscore graph new <kind>`, where `<kind>` is one of the six GraphSpec kinds: `module`, `entity`, `relationship`, `command`, `event`, or `policy`. Value objects and enums are ModelSpec concepts and are not scaffolded by `graph new` (GraphSpec decision 0004; the policy kind is added by SpecScore decision 0013).
+`specscore graph new` scaffolds GraphSpec artifacts. The primary form is `specscore graph new <kind>`, where `<kind>` is one of the six GraphSpec kinds: `module`, `entity`, `relationship`, `command`, `event`, or `policy`. Value objects and enums are ModelSpec concepts and are not scaffolded by `graph new` (GraphSpec decision 0004; the policy kind is added by SpecsCore decision 0013).
 
 The command should produce reviewable Markdown with YAML frontmatter, using GraphSpec templates rather than hard-coded CLI-only semantics.
 
@@ -81,7 +81,7 @@ Generated GraphSpec artifacts MUST use plural consumer directories. The CLI MUST
 
 #### REQ: module-scaffold
 
-`graph new module` MUST create the module README and MUST scaffold, by default, the six collection directories (`entities/`, `relationships/`, `commands/`, `events/`, `policies/`, `models/`), each with a README index — SpecScore's every-directory-has-a-README rule applies inside graph trees, and the first consumer pilot hit lint failures on every unscaffolded collection directory. A `--bare` flag MAY skip collection scaffolding. `models/` holds the module's ModelSpec sources per decision 0006.
+`graph new module` MUST create the module README and MUST scaffold, by default, the six collection directories (`entities/`, `relationships/`, `commands/`, `events/`, `policies/`, `models/`), each with a README index — SpecsCore's every-directory-has-a-README rule applies inside graph trees, and the first consumer pilot hit lint failures on every unscaffolded collection directory. A `--bare` flag MAY skip collection scaffolding. `models/` holds the module's ModelSpec sources per decision 0006.
 
 ### Frontmatter and body
 
@@ -89,7 +89,7 @@ Generated files must be intentionally minimal and reviewable.
 
 #### REQ: frontmatter-minimum
 
-Every generated artifact MUST include YAML frontmatter with at least `kind`, `id`, `name`, `status`, and `summary` where those fields are meaningful for the GraphSpec kind. Artifacts MUST NOT carry an `owner:` field — ownership is derived from placement under the module root (GraphSpec decision 0005). Relationship artifacts MUST also include `from` and `to` when supplied. Command and Event artifacts MUST include `subject` when supplied. Entity artifacts SHOULD include a `model:` placeholder comment pointing authors at the local `modelspec:///<module>.<Name>` reference form (SpecScore decision 0010). Policy artifacts SHOULD include a commented `# applies:` hint block pointing authors at the required applies target (SpecScore decision 0013); since `applies:` is required, a freshly scaffolded policy reports `graph-policy-shape` until the author fills it in.
+Every generated artifact MUST include YAML frontmatter with at least `kind`, `id`, `name`, `status`, and `summary` where those fields are meaningful for the GraphSpec kind. Artifacts MUST NOT carry an `owner:` field — ownership is derived from placement under the module root (GraphSpec decision 0005). Relationship artifacts MUST also include `from` and `to` when supplied. Command and Event artifacts MUST include `subject` when supplied. Entity artifacts SHOULD include a `model:` placeholder comment pointing authors at the local `modelspec:///<module>.<Name>` reference form (SpecsCore decision 0010). Policy artifacts SHOULD include a commented `# applies:` hint block pointing authors at the required applies target (SpecsCore decision 0013); since `applies:` is required, a freshly scaffolded policy reports `graph-policy-shape` until the author fills it in.
 
 #### REQ: body-sections
 

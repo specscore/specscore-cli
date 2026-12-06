@@ -14,14 +14,14 @@ status: Specified
 
 ## Problem Statement
 
-How might the SpecScore CLI validate ModelSpec as a first-class independent
+How might the SpecsCore CLI validate ModelSpec as a first-class independent
 specification while preserving current lint conventions and avoiding a new command
 architecture?
 
 ## Context
 
 ModelSpec is an independent specification language for application data models. It is
-maintained in the SpecScore GitHub organization, but SpecScore does not own ModelSpec
+maintained in the SpecsCore GitHub organization, but SpecsCore does not own ModelSpec
 semantics.
 
 The CLI should support ModelSpec linting, structural validation, and semantic checking
@@ -44,7 +44,7 @@ specscore validate
 ```
 
 ModelSpec rules should use the existing lint selection machinery and run only when
-ModelSpec files are present or explicitly targeted. SpecScore MUST NOT force every
+ModelSpec files are present or explicitly targeted. SpecsCore MUST NOT force every
 repository to create a non-empty ModelSpec.
 
 ## Alternatives Considered
@@ -58,9 +58,9 @@ the generic lint and validate aliases are settled.
 
 Rejected. ModelSpec is not a GraphSpec sub-language.
 
-### Make OpenVaultDB depend on SpecScore validation
+### Make OpenVaultDB depend on SpecsCore validation
 
-Rejected. OpenVaultDB consumes ModelSpec directly; SpecScore is a validator, not the
+Rejected. OpenVaultDB consumes ModelSpec directly; SpecsCore is a validator, not the
 owner of ModelSpec semantics.
 
 ## MVP Scope
@@ -80,11 +80,11 @@ until ModelSpec publishes stable validation contracts.
 
 | Tier | Assumption | How to validate |
 |------|------------|-----------------|
-| Must-be-true | ModelSpec can expose stable validation rules independent of SpecScore. | Reference the ModelSpec repo as the semantic source of truth. |
+| Must-be-true | ModelSpec can expose stable validation rules independent of SpecsCore. | Reference the ModelSpec repo as the semantic source of truth. |
 | Must-be-true | Existing lint rule-selection machinery can host ModelSpec rules. | Specify registry compatibility before implementation. |
 | Should-be-true | Root-level `specscore lint` and `specscore validate` aliases can coexist with `specscore spec lint`. | Resolve through the CLI command-naming open question. |
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** none immediately; this updates `cli/spec/lint`.
 - **Existing Features affected:** cli/spec/lint, cli/spec, cli.

@@ -5,7 +5,7 @@ status: Approved
 
 # Feature: Sidekick (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/sidekick?op=request-change) |
 **Status:** Approved
 **Source Ideas:** —
 
@@ -22,7 +22,7 @@ status: Approved
 
 ## Problem
 
-A sidekick-seed is a scaled-down Idea: the cheapest durable artifact in the SpecScore graph, captured mid-task to park a sideline thought without derailing. Its on-disk shape is fixed by the `sidekick-seed` lint rule (the minimal frontmatter keys `captured_by` and `status: queued`, an H1 body, and a status-dependent body cap (a queued seed: 3000-char hard cap with a 2500-char advisory warning; a closed/terminal seed: 5000-char cap); captured seeds are identified by location, so `type: sidekick-seed` is added only at archive time). The `specstudio:sidekick` skill used to hand-write the seed from an embedded template, which duplicated the seed schema and drifted from the lint rule as the rule evolved. A `sidekick new` verb that scaffolds a lint-clean seed makes the CLI the single source of canonical seed structure, so the skill can shell out to it instead of carrying a template.
+A sidekick-seed is a scaled-down Idea: the cheapest durable artifact in the SpecsCore graph, captured mid-task to park a sideline thought without derailing. Its on-disk shape is fixed by the `sidekick-seed` lint rule (the minimal frontmatter keys `captured_by` and `status: queued`, an H1 body, and a status-dependent body cap (a queued seed: 3000-char hard cap with a 2500-char advisory warning; a closed/terminal seed: 5000-char cap); captured seeds are identified by location, so `type: sidekick-seed` is added only at archive time). The `specstudio:sidekick` skill used to hand-write the seed from an embedded template, which duplicated the seed schema and drifted from the lint rule as the rule evolved. A `sidekick new` verb that scaffolds a lint-clean seed makes the CLI the single source of canonical seed structure, so the skill can shell out to it instead of carrying a template.
 
 ## Behavior
 

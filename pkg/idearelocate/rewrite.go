@@ -19,7 +19,7 @@ import (
 //
 // The line-by-line scanner is intentionally coarse: a fence is any
 // line whose leading non-whitespace is "```", and a table line is any
-// line containing a `|`. These heuristics match the SpecScore artifact
+// line containing a `|`. These heuristics match the SpecsCore artifact
 // corpus and the verb's stated "disambiguation in code/table contexts
 // is the user's responsibility post-relocate" rationale.
 

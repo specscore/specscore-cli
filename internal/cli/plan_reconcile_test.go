@@ -171,7 +171,7 @@ func TestPlanReconcile_TreeTransactionSupportsGitLinkedWorktree(t *testing.T) {
 	canonical := stageReconcilablePlan(t, "auth", "Draft", "planning")
 	runGit(t, canonical, "init", "-b", "main")
 	runGit(t, canonical, "config", "user.email", "specscore-test@example.com")
-	runGit(t, canonical, "config", "user.name", "SpecScore Test")
+	runGit(t, canonical, "config", "user.name", "SpecsCore Test")
 	runGit(t, canonical, "add", ".")
 	runGit(t, canonical, "commit", "-m", "initial spec")
 

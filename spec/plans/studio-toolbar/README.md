@@ -35,7 +35,7 @@ Implementation is structured for **subagent-driven parallelism**:
 
 ## Acceptance criteria
 
-- The config parser accepts a `studio:` top-level block with `name` (string) and `url` (string ending in `/`) fields. Partial mappings (`studio: { name: X }` without `url`, or vice versa) are a hard parse error. `studio: null` is accepted as the all-or-nothing opt-out. Omitted `studio:` block yields defaults `name = "SpecScore.Studio"`, `url = "https://specscore.studio/"`. The parser MUST reject `viewer:` blocks (in any form — mapping, null, bare key) with a hard error whose message directs the user to rename to `studio:`.
+- The config parser accepts a `studio:` top-level block with `name` (string) and `url` (string ending in `/`) fields. Partial mappings (`studio: { name: X }` without `url`, or vice versa) are a hard parse error. `studio: null` is accepted as the all-or-nothing opt-out. Omitted `studio:` block yields defaults `name = "SpecsCore.Studio"`, `url = "https://specscore.studio/"`. The parser MUST reject `viewer:` blocks (in any form — mapping, null, bare key) with a hard error whose message directs the user to rename to `studio:`.
 - A new lint rule named `studio-toolbar` is registered. It validates that the line at file position 3 of every `spec/features/*/README.md` matches the canonical byte form per REQ `toolbar-line-shape` in the source Feature, given the project's resolved `studio` config and the feature's directory path. Any byte deviation (wrong separator, wrong label, missing item, wrong host, missing `?op=`, etc.) produces a hard `error`-severity violation.
 - The canonical-form renderer (used by both the lint rule and the autofix) strips exactly one trailing `/` from `studio.url` before joining with the path grammar, produces the brand attribution per REQs `brand-attribution-rendering` / `brand-attribution-no-dot` / `brand-attribution-multi-dot`, and never emits UTM parameters or `@branch`/`?ref=` suffixes.
 - `specscore spec lint --fix` rewrites non-conforming toolbar lines (legacy `> [View in ...]` form, any drifted toolbar, missing toolbar entirely when `studio:` is not null) to the canonical form. The fix MUST refuse to run while `viewer:` is still present in `specscore.yaml`, emitting a hard error directing the user to rename the block first. The fix MUST NOT touch any line of any README other than file position 3.
@@ -70,7 +70,7 @@ Modify the config parser (likely `internal/config/` or wherever `repo-config` is
 
 - Add a top-level `Studio` struct field on the in-memory config: `Name string`, `URL string`, plus a `set` boolean and a `null` boolean to distinguish "omitted" / "explicit values" / "explicit null".
 - Parse the `studio:` yaml block:
-  - **Omitted**: `set = false`. The default values `Name = "SpecScore.Studio"`, `URL = "https://specscore.studio/"` are applied at access time.
+  - **Omitted**: `set = false`. The default values `Name = "SpecsCore.Studio"`, `URL = "https://specscore.studio/"` are applied at access time.
   - **`studio: null`** (any of `null`, `~`, empty value): `null = true`, `set = true`. Both `Name` and `URL` are zero-valued; downstream code reads `null` and suppresses the toolbar.
   - **Mapping with both `name` and `url`**: `set = true`, `null = false`, both fields populated from yaml.
   - **Partial mapping** (only one of `name` / `url`): hard parse error citing REQ `studio-explicit-values`.
@@ -78,7 +78,7 @@ Modify the config parser (likely `internal/config/` or wherever `repo-config` is
 - Reject `viewer:` blocks in any form:
   - Detect the presence of the `viewer:` key in the parsed yaml (BEFORE further parsing — if `viewer:` is present, fail fast).
   - Emit a hard parse error with a clear migration message: `viewer: block is no longer supported. Rename to studio: in specscore.yaml. See https://specscore.md/repo-config-specification.` (or similar URL pointing at the canonical doc).
-- Wire the new default values: `Name = "SpecScore.Studio"`, `URL = "https://specscore.studio/"`. Remove any constant references to `SpecStudio` / `specscore.studio/` in default value definitions.
+- Wire the new default values: `Name = "SpecsCore.Studio"`, `URL = "https://specscore.studio/"`. Remove any constant references to `SpecStudio` / `specscore.studio/` in default value definitions.
 
 Add unit tests for each case: omitted, null, full mapping, partial mapping (error), `viewer:` present (error), invalid `studio.url` without trailing slash (error). Ensure existing tests that previously asserted `viewer:` parse outcomes are updated or removed.
 

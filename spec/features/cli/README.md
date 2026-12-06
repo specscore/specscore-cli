@@ -5,14 +5,14 @@ status: Implementing
 
 # Feature: CLI
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli?op=request-change) |
 
 **Status:** Implementing
 **Source Ideas:** —
 
 ## Summary
 
-The `specscore` CLI is the tooling for working with SpecScore specification repositories. It validates specs, queries the feature tree, inspects source-to-spec links, manages tasks, scaffolds new artifacts, and reports its own identity.
+The `specscore` CLI is the tooling for working with SpecsCore specification repositories. It validates specs, queries the feature tree, inspects source-to-spec links, manages tasks, scaffolds new artifacts, and reports its own identity.
 
 This feature is the umbrella for command-level specifications. Each command or command group owns a child feature directory with its own contract — flags, output, exit codes, and behavior.
 
@@ -24,13 +24,13 @@ Commands that grew inside the codebase without written specs accrete inconsisten
 
 | Directory | Description |
 |---|---|
-| [agent/](agent/README.md) | AI coding agent integration — generate agent-specific instruction files (`CLAUDE.md`, `.cursorrules`, etc.) for SpecScore projects |
-| [code/](code/README.md) | Source-code → SpecScore relationship queries |
+| [agent/](agent/README.md) | AI coding agent integration — generate agent-specific instruction files (`CLAUDE.md`, `.cursorrules`, etc.) for SpecsCore projects |
+| [code/](code/README.md) | Source-code → SpecsCore relationship queries |
 | [entity/](entity/README.md) | Entity Doc-Kind: lint enforcement, managed-section rendering, `specscore entity list/refs/tree` |
 | [feature/](feature/README.md) | Feature tree queries and scaffolding |
 | [graph/](graph/README.md) | GraphSpec command group for authoring, validating, navigating, documenting, and reviewing GraphSpec artifacts. |
 | [idea/](idea/README.md) | Idea artifact scaffolding and lifecycle |
-| [init/](init/README.md) | `specscore init` scaffolds a SpecScore-managed project root: creates `specscore.yaml`, the `spec/` tree with lint-clean Ideas and Features indexes, and optional `spec/research`/`spec/decisions` trees. Refuses to clobber an existing `specscore.yaml` unless `--force`. |
+| [init/](init/README.md) | `specscore init` scaffolds a SpecsCore-managed project root: creates `specscore.yaml`, the `spec/` tree with lint-clean Ideas and Features indexes, and optional `spec/research`/`spec/decisions` trees. Refuses to clobber an existing `specscore.yaml` unless `--force`. |
 | [issue/](issue/README.md) | Issue artifact scaffolding, lifecycle, and listing |
 | [lifecycle-transitions/](lifecycle-transitions/README.md) | _Not a command group._ Shared contract every status-mutating verb satisfies (atomicity, rollback, output format, exit-code mapping). |
 | [property/](property/README.md) | Property Doc-Kind: lint enforcement, managed-section rendering, `specscore property list/refs` |
@@ -49,17 +49,17 @@ Commands that grew inside the codebase without written specs accrete inconsisten
 | [rules](rules/README.md) | Discover lint rules, generate the lint-rule catalog, and check it for drift. |
 | [self-update](self-update/README.md) | Detect the install method and perform verified CLI updates or redirect package-managed installs. |
 | [sidekick](sidekick/README.md) | Scaffold sidekick-seed artifacts. |
-| [studio](studio/README.md) | SpecScore Studio commands for indexing, facts, asking questions, serving, and MCP. |
+| [studio](studio/README.md) | SpecsCore Studio commands for indexing, facts, asking questions, serving, and MCP. |
 | [telemetry](telemetry/README.md) | TODO: Add description. |
 | [parked](parked/README.md) | A scheduling axis, orthogonal to Status, marking an artifact as deliberately deferred without touching its lifecycle maturity. |
 
 ### agent
 
-Configures AI coding agents (Claude Code, Codex, GitHub Copilot, Cursor, Antigravity, Pi, OpenCode) for SpecScore-managed projects. `agent setup` generates agent-specific instruction/rules files that teach each agent about the spec tree, CLI commands, `--caller` telemetry flag, and available plugins.
+Configures AI coding agents (Claude Code, Codex, GitHub Copilot, Cursor, Antigravity, Pi, OpenCode) for SpecsCore-managed projects. `agent setup` generates agent-specific instruction/rules files that teach each agent about the spec tree, CLI commands, `--caller` telemetry flag, and available plugins.
 
 ### code
 
-Queries relationships from source files to SpecScore resources. Scans `specscore:` annotations and URLs embedded in source comments and reports the features, plans, or docs those files depend on. Read-only.
+Queries relationships from source files to SpecsCore resources. Scans `specscore:` annotations and URLs embedded in source comments and reports the features, plans, or docs those files depend on. Read-only.
 
 ### entity
 
@@ -146,7 +146,7 @@ Every `specscore` command MUST observe the following exit-code contract. These c
 | `3` | Resource not found |
 | `4` | Invalid state transition |
 | `5` | Ambiguous slug (auto-resolution found multiple candidates) |
-| `6` | Target directory is not a SpecScore-managed repo |
+| `6` | Target directory is not a SpecsCore-managed repo |
 | `7` | Working tree has uncommitted changes in paths to be modified |
 | `8` | Unsupported subcommand (outdated `specscore` that predates a required subcommand) — distinct from the shell's `127` (binary absent) |
 | `9` | `self-update`/`install`/`upgrade` local update failure (`pkg/exitcode.UpdateFailed`) — extraction, staging, or the swap itself, or a configured manager command failing. Kept distinct from `10` so this and "an update is available" (`self-update --check`'s own exit `10`) are never confused. |
@@ -234,7 +234,7 @@ The Feature spec is the source of truth the website renders from; the `README.md
 
 **Requirements:** cli#req:usage-errors-exit-2
 
-**Given** a SpecScore project
+**Given** a SpecsCore project
 **When** the user invokes a verb with fewer or more positional arguments than it accepts (for example `specscore lesson relation add a`, `specscore event merge`, `specscore telemetry enable a b`, or `specscore studio resolve a b c`), gives a positional to a leaf command that takes none (for example `specscore idea list extra`, `specscore version extra`, `specscore rules extra`, or `specscore feature new extra --title Foo`), passes a positional alongside a flag that forbids one (for example `specscore studio ask --list extra`), omits a flag it requires (for example `specscore issue change-status foo` without `--to`), or passes an unknown or unparsable flag (for example `specscore idea list --zz-bogus` or `specscore lesson list --min-recurred=abc`)
 **Then** the command exits `2` (InvalidArgs), stderr names the argument count, the missing flag, the bad flag, or the conflict between a flag and a positional (for a positional on a leaf that takes none, the argument and that the command accepts no arguments, not "unknown command"; for a positional a flag forbids, the flag it conflicts with, as in `--list and a positional question are mutually exclusive`), and no file in the project changes.
 

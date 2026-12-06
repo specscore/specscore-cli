@@ -5,7 +5,7 @@ status: Implementing
 
 # Feature: rehearse run — execute markdown scenarios (bash + Hurl http blocks)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run?op=request-change) |
 **Status:** Implementing
 **Source Ideas:** —
 **Supersedes:** —
@@ -17,7 +17,7 @@ status: Implementing
 
 ## Problem
 
-Acceptance criteria have no deterministic proof layer: the 11 Studio scenarios pass but only via hand-run bash; there is no discovery, no per-AC reporting, no declarative HTTP/SQL/query checks, and the standalone rehearse prototype is dormant with zero distribution. Agent-authored verification needs a paved, deterministic road whose results can later feed SpecScore Studio's verified-behavior evidence tier.
+Acceptance criteria have no deterministic proof layer: the 11 Studio scenarios pass but only via hand-run bash; there is no discovery, no per-AC reporting, no declarative HTTP/SQL/query checks, and the standalone rehearse prototype is dormant with zero distribution. Agent-authored verification needs a paved, deterministic road whose results can later feed SpecsCore Studio's verified-behavior evidence tier.
 
 ## Behavior
 
@@ -25,7 +25,7 @@ Acceptance criteria have no deterministic proof layer: the 11 Studio scenarios p
 
 #### REQ: scenario-discovery
 
-`specscore rehearse run <path...>` accepts files, directories, and globs. A directory is scanned recursively for `*.md` scenario files, excluding `README.md`. With no path argument inside a SpecScore repo, it defaults to all `spec/features/**/_tests/`. Standalone mode: explicit paths work in any directory — no `specscore.yaml` required.
+`specscore rehearse run <path...>` accepts files, directories, and globs. A directory is scanned recursively for `*.md` scenario files, excluding `README.md`. With no path argument inside a SpecsCore repo, it defaults to all `spec/features/**/_tests/`. Standalone mode: explicit paths work in any directory — no `specscore.yaml` required.
 
 #### REQ: scenario-shape
 

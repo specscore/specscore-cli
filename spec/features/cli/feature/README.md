@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: Feature (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/feature?op=request-change) |
 >
 > **AI skill:** [GitHub](https://github.com/specscore/ai-plugin-specscore/blob/main/skills/feature/SKILL.md) · [local](../../../../../ai-plugin-specscore/skills/feature/SKILL.md) — if this command's CLI signature or behavior changes, update the linked skill to keep agents in sync.
 
@@ -18,7 +18,7 @@ status: Stable
 
 ## Problem
 
-The feature tree is the primary organizing structure of a SpecScore repository. Without dedicated query commands, callers either parse `README.md` files themselves (fragile, re-implements structural rules) or shell out to `grep` (loses the hierarchy). A structured query surface — with stable YAML/JSON output — lets scripts, LSP servers, and agents integrate without every consumer re-inventing the parser.
+The feature tree is the primary organizing structure of a SpecsCore repository. Without dedicated query commands, callers either parse `README.md` files themselves (fragile, re-implements structural rules) or shell out to `grep` (loses the hierarchy). A structured query surface — with stable YAML/JSON output — lets scripts, LSP servers, and agents integrate without every consumer re-inventing the parser.
 
 ## Contents
 

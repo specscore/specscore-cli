@@ -91,7 +91,7 @@ func runIdeaPromote(cmd *cobra.Command, args []string) error {
 	}
 
 	// Discover and classify back-links to the seed across the source repo
-	// and sibling SpecScore repos (the same discovery `idea relocate`
+	// and sibling SpecsCore repos (the same discovery `idea relocate`
 	// performs). The presence of any cross-repo (<repo-slug>:) reference
 	// selects the cross-repo path; otherwise the same-repo path applies.
 	scanRepos, err := promoteScanRepos(specRoot)
@@ -200,7 +200,7 @@ func runIdeaPromote(cmd *cobra.Command, args []string) error {
 }
 
 // promoteScanRepos returns the set of repos to scan for back-links: the
-// source repo plus every sibling SpecScore repo discovered in the
+// source repo plus every sibling SpecsCore repo discovered in the
 // workspace, deduplicated by canonical path so the source (which
 // DiscoverSiblings also returns) is scanned exactly once.
 func promoteScanRepos(specRoot string) ([]ideapromote.RepoRef, error) {

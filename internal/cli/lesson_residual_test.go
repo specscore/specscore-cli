@@ -369,7 +369,7 @@ func TestLessonOccurrenceAdapterAndValidationEdges(t *testing.T) {
 		t.Fatal("missing occurrence project was accepted")
 	}
 
-	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecScore Test"}, {"config", "user.email", "test@example.invalid"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "SpecsCore Test"}, {"config", "user.email", "test@example.invalid"}, {"add", "."}, {"commit", "-q", "-m", "fixture"}} {
 		runGitForFlatMigration(t, root, args...)
 	}
 	if git, ok := captureOccurrenceContext(root, "")["git"].(map[string]any); !ok || git["branch"] != "main" {

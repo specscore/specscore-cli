@@ -1,4 +1,4 @@
-# SpecScore CLI Telemetry
+# SpecsCore CLI Telemetry
 
 > Canonical reference: <https://specscore.md/cli/telemetry>
 

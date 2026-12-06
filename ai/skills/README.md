@@ -1,6 +1,6 @@
 # Skills
 
-SpecScore skills fall into two categories: a small set of **infrastructure** skills that handle plugin-level concerns (such as installing the CLI) and a larger set of **CLI-wrapper** skills that expose the `specscore` CLI's command surface to agents. Each CLI-wrapper skill covers a single CLI resource group; per-verb detail lives under `references/` and loads on demand.
+SpecsCore skills fall into two categories: a small set of **infrastructure** skills that handle plugin-level concerns (such as installing the CLI) and a larger set of **CLI-wrapper** skills that expose the `specscore` CLI's command surface to agents. Each CLI-wrapper skill covers a single CLI resource group; per-verb detail lives under `references/` and loads on demand.
 
 See the [agent-skills feature spec](https://github.com/synchestra-io/synchestra/blob/main/spec/features/agent-skills/README.md) for design principles and the progressive-disclosure model. See [ADR-0002](https://github.com/synchestra-io/synchestra/blob/main/spec/decisions/0002-progressive-disclosure-skills.md) and [ADR-0003](https://github.com/synchestra-io/synchestra/blob/main/spec/decisions/0003-skill-naming-plugin-namespace.md) for the structural and naming rules.
 
@@ -44,7 +44,7 @@ Cross-kind skills surface a single action that has the same shape across multipl
 
 | Skill | Action | Kinds covered | Wraps |
 |---|---|---|---|
-| [`change-status/`](change-status/SKILL.md) | Transition a SpecScore artifact's `**Status:**` field | Feature, Idea | `specscore feature change-status`, `specscore idea change-status` |
+| [`change-status/`](change-status/SKILL.md) | Transition a SpecsCore artifact's `**Status:**` field | Feature, Idea | `specscore feature change-status`, `specscore idea change-status` |
 
 The Synchestra.io CLI ecosystem (synchestra, specscore, rehearse) standardises on a strict `resource + verb` command shape; every skill in the catalogue follows it. The shared exit-code contract, output-format conventions, and `--project` autodetect rules that every wrapper assumes are defined once in the [CLI parent feature](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/README.md).
 

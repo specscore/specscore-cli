@@ -24,9 +24,9 @@ import (
 func ideaRelocateCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "relocate <slug> --to-repo=<target>",
-		Short: "Relocate an Idea or sidekick-seed artifact to another SpecScore-managed repo",
+		Short: "Relocate an Idea or sidekick-seed artifact to another SpecsCore-managed repo",
 		Long: `Relocates spec/ideas/<slug>.md (or spec/ideas/seeds/<slug>.md)
-from the current project to a different SpecScore-managed repo.
+from the current project to a different SpecsCore-managed repo.
 
 The current implementation ships the input-validation scaffold only;
 mutation (file copy, in-file rewrite, cross-repo link cleanup, commits)

@@ -148,7 +148,7 @@ Audit completed 2026-05-27. 106 rules across 7 categories. Below is the consolid
 | Might-be-true | The audit will find at least one bug per ~10 rules on average. If we find zero across 30 rules, the checklist is too coarse and needs revision. | Count findings at the halfway point (15 rules); recalibrate if the rate is materially lower than expected. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** none directly. Findings may promote into follow-up Ideas that themselves promote to existing or new lint Feature REQs.
 - **Existing Features affected:** [`cli/spec/lint`](../features/cli/spec/lint/README.md) — the audit's contract is whatever this Feature documents about rule behavior.

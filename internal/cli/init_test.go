@@ -85,7 +85,7 @@ func TestInit_GreenfieldNoRemote(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected success, got: %v", err)
 	}
-	if !strings.Contains(out, "Initialized SpecScore project at") {
+	if !strings.Contains(out, "Initialized SpecsCore project at") {
 		t.Errorf("missing success message: %q", out)
 	}
 
@@ -95,7 +95,7 @@ func TestInit_GreenfieldNoRemote(t *testing.T) {
 		t.Fatalf("specscore.yaml missing: %v", err)
 	}
 	cfgLines := strings.Split(string(cfgBody), "\n")
-	wantLine1 := "# SpecScore Repo Config Schema: https://specscore.md/repo-config"
+	wantLine1 := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config"
 	if cfgLines[0] != wantLine1 {
 		t.Errorf("specscore.yaml line 1 = %q, want %q", cfgLines[0], wantLine1)
 	}
@@ -207,7 +207,7 @@ func TestInit_ForceOverwrites(t *testing.T) {
 	}
 
 	body, _ := os.ReadFile(filepath.Join(root, "specscore.yaml"))
-	if !strings.HasPrefix(string(body), "# SpecScore Repo Config Schema: https://specscore.md/repo-config") {
+	if !strings.HasPrefix(string(body), "# SpecsCore Repo Config Schema: https://specscore.md/repo-config") {
 		t.Errorf("specscore.yaml not replaced with canonical:\n%s", body)
 	}
 	if !strings.Contains(string(body), "title: Acme") {
@@ -410,7 +410,7 @@ func TestInit_LintCleanInvariants(t *testing.T) {
 	// specscore.yaml line 1 invariant.
 	body, _ := os.ReadFile(filepath.Join(root, "specscore.yaml"))
 	lines := strings.Split(string(body), "\n")
-	want := "# SpecScore Repo Config Schema: https://specscore.md/repo-config"
+	want := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config"
 	if lines[0] != want {
 		t.Errorf("specscore.yaml line 1 = %q, want %q", lines[0], want)
 	}

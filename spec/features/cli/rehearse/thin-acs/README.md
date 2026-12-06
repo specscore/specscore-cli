@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: rehearse thin ACs + generated summary — `rehearse acs`
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/thin-acs?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 **Supersedes:** —
@@ -16,7 +16,7 @@ A **thin acceptance criterion** is a standalone Markdown file (`_acs/<slug>.ac.m
 
 ## Problem
 
-SpecScore's ACs are inline `### AC:` sections; Rehearse's are richer files. Neither gives, in one place, a *thin* AC (intent only) that both a spec system and a test runner share, plus a cheap way to read every AC at a glance. Two needs collide: **single source of truth** (one file per AC, reusable) argues for many small files; **readability** (see all ACs without opening N files — a real cost for humans *and* AI agents, which would otherwise spend one tool call per AC) argues for one place. A generated summary resolves the tension: author in `_acs/`, read from a committed projection.
+SpecsCore's ACs are inline `### AC:` sections; Rehearse's are richer files. Neither gives, in one place, a *thin* AC (intent only) that both a spec system and a test runner share, plus a cheap way to read every AC at a glance. Two needs collide: **single source of truth** (one file per AC, reusable) argues for many small files; **readability** (see all ACs without opening N files — a real cost for humans *and* AI agents, which would otherwise spend one tool call per AC) argues for one place. A generated summary resolves the tension: author in `_acs/`, read from a committed projection.
 
 ## Behavior
 
@@ -90,7 +90,7 @@ Then the command exits 2 with a clear error
 
 ## Autonomous Decisions
 
-- Homed on the **Rehearse** side (`rehearse acs`), not a SpecScore lint rule, consistent with Rehearse owning the AC format; a lint-integrated drift check can follow.
+- Homed on the **Rehearse** side (`rehearse acs`), not a SpecsCore lint rule, consistent with Rehearse owning the AC format; a lint-integrated drift check can follow.
 - The generated section is delimited by the `## Acceptance Criteria` H2 heading (to the next H2), so regeneration also migrates an old inline `### AC:` (H3) section in one pass.
 
 ---

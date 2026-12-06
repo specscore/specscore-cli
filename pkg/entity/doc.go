@@ -1,4 +1,4 @@
-// Package entity parses and represents SpecScore entity artifacts
+// Package entity parses and represents SpecsCore entity artifacts
 // (`*.entity.md` files under `spec/features/**`).
 //
 // The package is a leaf parser: it provides Discover, Parse, and Walk

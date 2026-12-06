@@ -1,4 +1,4 @@
-// Package store persists SpecScore Studio facts in a single-file SQLite
+// Package store persists SpecsCore Studio facts in a single-file SQLite
 // database (pure-Go driver, house precedent) and answers the filter queries
 // behind `specscore studio facts`.
 //

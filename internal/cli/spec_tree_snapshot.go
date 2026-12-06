@@ -83,7 +83,7 @@ func acquireLifecycleLock(projectRoot string) (string, *os.File, error) {
 		if err := transactionLockFile(lockFile); err != nil {
 			_ = transactionCloseFile(lockFile)
 			if errors.Is(err, errLifecycleLockHeld) {
-				return "", nil, exitcode.UnexpectedErrorf("another SpecScore lifecycle transaction is active at %s", lockPath)
+				return "", nil, exitcode.UnexpectedErrorf("another SpecsCore lifecycle transaction is active at %s", lockPath)
 			}
 			return "", nil, exitcode.UnexpectedErrorf("acquiring lifecycle transaction lock %s: %v", lockPath, err)
 		}
@@ -100,7 +100,7 @@ func acquireLifecycleLock(projectRoot string) (string, *os.File, error) {
 		return "", nil, staleErr
 	}
 	if !stale {
-		return "", nil, exitcode.UnexpectedErrorf("another SpecScore lifecycle transaction is active at %s", lockPath)
+		return "", nil, exitcode.UnexpectedErrorf("another SpecsCore lifecycle transaction is active at %s", lockPath)
 	}
 	return "", nil, exitcode.UnexpectedErrorf("legacy lifecycle transaction lock at %s requires manual recovery; refusing non-atomic directory deletion", lockPath)
 }

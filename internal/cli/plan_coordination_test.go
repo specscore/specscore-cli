@@ -215,7 +215,7 @@ const chessWorktreeSettingsFeature = "---\nformat: https://specscore.md/feature-
 
 const chessWorktreeFeaturesIndex = "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/features-index-specification*\n"
 
-const chessWorktreeSpecReadme = "# Specifications\n\nSpecScore-formatted specifications for this project.\n\n## Open Questions\n\nNone at this time.\n"
+const chessWorktreeSpecReadme = "# Specifications\n\nSpecsCore-formatted specifications for this project.\n\n## Open Questions\n\nNone at this time.\n"
 
 const chessWorktreePlansIndex = "---\nformat: https://specscore.md/plans-index-specification\n---\n\n# Plans\n\nCanonical index of all plans in this repository.\n\n## Contents\n\n| Plan | Status | Source | Date | Owner |\n|---|---|---|---|---|\n\n## Recently Closed\n\nNone at this time.\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/plans-index-specification*\n"
 
@@ -343,7 +343,7 @@ func TestEnforceCoordinationBranch_Matched_Passes(t *testing.T) {
 // comparison is exact (git branch names are case-sensitive).
 func TestEnforceCoordinationBranch_Matched_OwnerRepoCaseInsensitive(t *testing.T) {
 	dir := t.TempDir()
-	gitInitWithRemoteAndBranch(t, dir, "https://github.com/SpecScore/SpecScore-CLI.git", "main")
+	gitInitWithRemoteAndBranch(t, dir, "https://github.com/SpecsCore/SpecsCore-CLI.git", "main")
 
 	p := &plan.Plan{Slug: "auth", Coordination: "specscore/specscore-cli@main", CoordinationLine: 6}
 	var warn bytes.Buffer

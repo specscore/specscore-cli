@@ -33,7 +33,7 @@ func setupPropertyProject(t *testing.T) string {
 	if err := os.MkdirAll(featDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	cfg := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\n"
 	if err := os.WriteFile(filepath.Join(root, "specscore.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatalf("write specscore.yaml: %v", err)
 	}

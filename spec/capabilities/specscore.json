@@ -971,7 +971,7 @@
             {
               "command": "specscore --help",
               "contains": [
-                "SpecScore CLI",
+                "SpecsCore CLI",
                 "Available Commands"
               ]
             }
@@ -981,7 +981,7 @@
         "ai_skill": {
           "status": "Absent",
           "skills": [],
-          "limitation": "No single AI skill claims every SpecScore public command; focused skills own their declared capabilities."
+          "limitation": "No single AI skill claims every SpecsCore public command; focused skills own their declared capabilities."
         },
         "tests": {
           "status": "Partial",
@@ -1308,7 +1308,7 @@
             {
               "command": "specscore --help",
               "contains": [
-                "SpecScore CLI",
+                "SpecsCore CLI",
                 "Available Commands"
               ]
             }
@@ -1318,7 +1318,7 @@
         "ai_skill": {
           "status": "Absent",
           "skills": [],
-          "limitation": "No single AI skill claims every SpecScore public command; focused skills own their declared capabilities."
+          "limitation": "No single AI skill claims every SpecsCore public command; focused skills own their declared capabilities."
         },
         "tests": {
           "status": "Partial",
@@ -1688,7 +1688,7 @@
               "contains": [
                 "SPECSCORE_LESSON_AGENTS_HOOK",
                 "external-resource",
-                "Lesson semantics remain inside SpecScore",
+                "Lesson semantics remain inside SpecsCore",
                 "never writes"
               ]
             }

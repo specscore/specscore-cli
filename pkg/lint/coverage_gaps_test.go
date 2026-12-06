@@ -250,7 +250,7 @@ func TestRewriteFeatureIndexStatuses_AllStatusesMatch(t *testing.T) {
 func TestRewriteActiveIndex_SortClosureCalled(t *testing.T) {
 	dir := t.TempDir()
 	idxPath := filepath.Join(dir, "README.md")
-	content := "# SpecScore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [old](old.md) | Draft | 2026-01-01 | alice | — |\n\n## Open Questions\n\nNone.\n"
+	content := "# SpecsCore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [old](old.md) | Draft | 2026-01-01 | alice | — |\n\n## Open Questions\n\nNone.\n"
 	if err := os.WriteFile(idxPath, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func TestRewriteActiveIndex_SortClosureCalled(t *testing.T) {
 func TestRewriteActiveIndex_EmptyActiveList(t *testing.T) {
 	dir := t.TempDir()
 	idxPath := filepath.Join(dir, "README.md")
-	content := "# SpecScore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [old](old.md) | Draft | 2026-01-01 | alice | — |\n\n## Open Questions\n\nNone.\n"
+	content := "# SpecsCore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [old](old.md) | Draft | 2026-01-01 | alice | — |\n\n## Open Questions\n\nNone.\n"
 	if err := os.WriteFile(idxPath, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -960,7 +960,7 @@ func TestStudioToolbarCheck_ToolbarAlreadyCorrect(t *testing.T) {
 	root := setupDefaultStudioProject(t)
 	// Write a feature README with the correct toolbar at line 3.
 	expectedLine := strings.TrimRight(RenderStudioToolbar(
-		"SpecScore.Studio", "https://specscore.studio/",
+		"SpecsCore.Studio", "https://specscore.studio/",
 		"github.com", "specscore", "specscore",
 		"spec/features/auth"), "\n")
 	content := "# Feature: Auth\n\n" + expectedLine + "\n\n**Status:** Draft\n"
@@ -1151,7 +1151,7 @@ func TestCheckIdeas_IdeaTitleEmptyName(t *testing.T) {
 		"ideas/README.md":          activeIndexWith("no-name"),
 		"ideas/archived/README.md": archivedIndex,
 		// Idea file with "# Idea: " but no name after it (TitleOK=true, TitleName="").
-		"ideas/no-name.md": "# Idea: \n\n**Status:** Draft\n**Date:** 2026-01-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow.\n\n## Context\nWhy.\n\n## Recommended Direction\nWhat.\n\n## Alternatives Considered\nNone.\n\n## MVP Scope\nSmall.\n\n## Not Doing (and Why)\n- N/A — reason\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|------|------------|-----------------||\n| Must-be-true | X | Y |\n\n## SpecScore Integration\n- **New Features this would create:** TBD\n\n## Open Questions\nNone.\n",
+		"ideas/no-name.md": "# Idea: \n\n**Status:** Draft\n**Date:** 2026-01-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow.\n\n## Context\nWhy.\n\n## Recommended Direction\nWhat.\n\n## Alternatives Considered\nNone.\n\n## MVP Scope\nSmall.\n\n## Not Doing (and Why)\n- N/A — reason\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|------|------------|-----------------||\n| Must-be-true | X | Y |\n\n## SpecsCore Integration\n- **New Features this would create:** TBD\n\n## Open Questions\nNone.\n",
 	})
 
 	vs, err := CheckIdeas(root, false)

@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: Event Ledger Check Verb
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/check?op=request-change) |
 **Status:** Stable
 **Date:** 2026-09-10
 **Owner:** alexandertrakhimenok
@@ -157,7 +157,7 @@ directly, including malformed JSONL and the empty-input case.
 
 ## Assumption Carryover
 
-Not applicable — this Feature was not derived from a SpecScore Idea; it was
+Not applicable — this Feature was not derived from a SpecsCore Idea; it was
 prompted directly by `lesson:an-append-only-ledger-merge-must-prove-the-result-is-not-shorter-than-either-parent`
 (recorded 2026-09-09 in `sneat-co/backstage`; see Summary).
 

@@ -66,7 +66,7 @@ func skillsCommand() *cobra.Command {
 	cfg, cfgErr := newSkillsConfig()
 	options := skillscmd.CommandOptions{
 		Use:    "skills",
-		Short:  "Install SpecScore's Agent Skills into a harness's skills directory",
+		Short:  "Install SpecsCore's Agent Skills into a harness's skills directory",
 		Errors: skillsSyncErrors{},
 		Resolver: skillsync.ReleaseResolver{
 			Source:         githubrelease.Source{},
@@ -74,9 +74,9 @@ func skillsCommand() *cobra.Command {
 		},
 	}
 	cmd := skillscmd.New(cfg, options)
-	cmd.Long = `Install SpecScore's Agent Skills into a harness's skills directory.
+	cmd.Long = `Install SpecsCore's Agent Skills into a harness's skills directory.
 
-SpecScore ships agent-facing skills under ai/skills/, and harnesses (Claude Code, Cursor, Codex)
+SpecsCore ships agent-facing skills under ai/skills/, and harnesses (Claude Code, Cursor, Codex)
 auto-discover them once synchronized.
 
 'specscore skills sync' copies every shipped skill into each present harness's skills directory.`
@@ -91,7 +91,7 @@ auto-discover them once synchronized.
 	}
 	if cfgErr != nil {
 		cmd.RunE = func(*cobra.Command, []string) error {
-			return skillsSyncErrors{}.Failure(fmt.Errorf("prepare embedded SpecScore skills: %w", cfgErr))
+			return skillsSyncErrors{}.Failure(fmt.Errorf("prepare embedded SpecsCore skills: %w", cfgErr))
 		}
 	}
 	return cmd

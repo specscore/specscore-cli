@@ -5,13 +5,13 @@ status: Draft
 
 # Feature: Artifact Lifecycle Outbox Integration
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/event/artifact-lifecycle-outbox?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 
 ## Summary
 
-Founder decision (2026-08-10): every SpecScore artifact lifecycle mutation must
+Founder decision (2026-08-10): every SpecsCore artifact lifecycle mutation must
 eventually use the durable outbox, not only Lesson commands. This Feature owns
 the follow-on `preparedArtifactEvent` command boundary and an auditable matrix
 for the rollout. It does not expand the current Lesson-focused implementation.
@@ -61,7 +61,7 @@ projection state that must be durable before event commit.
 
 ### REQ: truthful-capability-surfaces
 
-Capability JSON, command help, and every SpecScore AI skill MUST say that the
+Capability JSON, command help, and every SpecsCore AI skill MUST say that the
 outbox primitive is Full while automatic lifecycle coverage is Partial and
 Lesson-only until every matrix row is implemented and proven. No consumer may
 claim generic automatic lifecycle delivery from the existence of `pkg/event`.

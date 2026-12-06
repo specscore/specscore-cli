@@ -16,7 +16,7 @@ import (
 // WriteState.
 var yamlMarshal = yaml.Marshal
 
-// stateFilename is the YAML file under the SpecScore per-user directory that
+// stateFilename is the YAML file under the SpecsCore per-user directory that
 // holds the user's persistent telemetry preferences. See
 // cli/telemetry#req:persistent-state-file-shape for the schema.
 const stateFilename = "telemetry.yaml"
@@ -30,7 +30,7 @@ const stateFileMode = installIDFileMode
 // validation is lenient (we don't require the comment to match exactly when
 // reading user-edited files); write-time emission is strict (we always emit
 // this exact line).
-const stateSchemaPointer = "# SpecScore Telemetry Preferences: https://specscore.md/telemetry-preferences"
+const stateSchemaPointer = "# SpecsCore Telemetry Preferences: https://specscore.md/telemetry-preferences"
 
 // allowedStateKeys enumerates the closed-set of valid keys in the YAML root
 // per cli/telemetry#req:persistent-state-file-shape. Adding a key requires a

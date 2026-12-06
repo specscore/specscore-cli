@@ -52,7 +52,7 @@ A spike that adds plan-level Status parsing to pkg/plan and wires plan list plus
 | Might-be-true | Users will later want plan lifecycle mutation or Feature-vs-plan drift detection. | Watch for follow-on seeds; do not build now. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** `cli/plan` (parent), with `cli/plan/list` and `cli/plan/info` — exact slugs TBD at spec time.
 - **Existing Features affected:** none directly (additive verb). The `pkg/plan` package gains a plan-level `Status` field; the sibling `cli/feature` (list/info) is the pattern to mirror.

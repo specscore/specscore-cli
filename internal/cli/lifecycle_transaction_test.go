@@ -943,7 +943,7 @@ func TestLifecycleDescriptorContextCopiesLinkedWorktreeConfiguration(t *testing.
 	canonical := t.TempDir()
 	runGit(t, canonical, "init", "-b", "main")
 	runGit(t, canonical, "config", "user.email", "specscore-test@example.com")
-	runGit(t, canonical, "config", "user.name", "SpecScore Test")
+	runGit(t, canonical, "config", "user.name", "SpecsCore Test")
 	runGit(t, canonical, "config", "extensions.worktreeConfig", "true")
 	runGit(t, canonical, "config", "specscore.shared", "shared-value")
 	mustWriteLifecycleFile(t, filepath.Join(canonical, "README.md"), "fixture\n")

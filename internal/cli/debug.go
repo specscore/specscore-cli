@@ -76,7 +76,7 @@ func runDebugError(w io.Writer, text string, force bool) error {
 	stateResult, _ := telemetry.ReadState()
 	sigs := telemetry.OptOutSignals{
 		NoTelemetryFlag:        noTelemetryFlag,
-		SpecScoreTelemetryZero: specZero,
+		SpecsCoreTelemetryZero: specZero,
 		DoNotTrack:             doNotTrack,
 		CIDetected:             ciDetected,
 		PersistentState:        stateResult.State,

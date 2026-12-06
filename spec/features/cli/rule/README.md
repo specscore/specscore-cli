@@ -5,7 +5,7 @@ status: Implementing
 
 # Feature: Rule (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rule?op=request-change) |
 **Status:** Implementing
 **Source Ideas:** —
 
@@ -248,7 +248,7 @@ Every command in this group accepts the shared flags defined in the [CLI parent]
 
 ### AC: new-is-inline-by-default (verifies REQ:scaffold-needs-only-a-slug)
 
-**Given** a SpecScore project with no `spec/rules/` directory
+**Given** a SpecsCore project with no `spec/rules/` directory
 **When** the user runs `specscore rule new never-mock-backends --statement "…"`
 **Then** `spec/rules/README.md` gains one row whose identity cell is the bare slug, no `spec/rules/never-mock-backends/` directory is created, and `specscore rule lint` exits `0`.
 

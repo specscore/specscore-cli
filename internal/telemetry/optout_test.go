@@ -8,7 +8,7 @@ func TestResolveOptOut_FlagBeatsEverything(t *testing.T) {
 	yes := true
 	sigs := OptOutSignals{
 		NoTelemetryFlag:        true,
-		SpecScoreTelemetryZero: false,
+		SpecsCoreTelemetryZero: false,
 		DoNotTrack:             false,
 		CIDetected:             false,
 		PersistentState:        State{Enabled: &yes, UsageStats: &yes, CrashReports: &yes},
@@ -35,7 +35,7 @@ func TestResolveOptOut_EnvVarBeatsCIBeatsState(t *testing.T) {
 		{
 			name: "SPECSCORE_TELEMETRY=0",
 			sigs: OptOutSignals{
-				SpecScoreTelemetryZero: true,
+				SpecsCoreTelemetryZero: true,
 				CIDetected:             true,
 				PersistentState:        State{Enabled: &yes},
 			},

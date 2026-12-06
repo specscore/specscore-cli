@@ -1,5 +1,5 @@
 // Package slug provides shared slug-derivation helpers used across the
-// SpecScore CLI. It is deliberately small and dependency-free so any
+// SpecsCore CLI. It is deliberately small and dependency-free so any
 // artifact package (issue, idea, feature, …) can import it without
 // cycling back through pkg/lint.
 package slug

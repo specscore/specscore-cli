@@ -546,7 +546,7 @@ func TestWalkFeatureReadmes_SkipsNonReadme(t *testing.T) {
 func TestIdeaRules_IdeaWithBadSlug(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":   activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/BAD_SLUG.md": "# Idea: Bad Slug\n\n**Status:** Draft\n\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/BAD_SLUG.md": "# Idea: Bad Slug\n\n**Status:** Draft\n\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	v, err := CheckIdeas(root, false)
 	if err != nil {
@@ -566,7 +566,7 @@ func TestIdeaRules_IdeaWithBadSlug(t *testing.T) {
 func TestIdeaRules_IdeaWithWrongTitle(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":    activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/bad-title.md": "# Wrong Title Format\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/bad-title.md": "# Wrong Title Format\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	v, err := CheckIdeas(root, false)
 	if err != nil {
@@ -586,7 +586,7 @@ func TestIdeaRules_IdeaWithWrongTitle(t *testing.T) {
 func TestIdeaRules_IdeaWithInvalidStatus(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":     activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/bad-status.md": "# Idea: Bad Status\n\n**Status:** Invalid\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/bad-status.md": "# Idea: Bad Status\n\n**Status:** Invalid\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	v, err := CheckIdeas(root, false)
 	if err != nil {
@@ -802,7 +802,7 @@ func TestIdeaRules_ArchiveNoteEmptyField(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":           activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
 		"ideas/archived/README.md":  "# Archived\n\n- 2026-05-01 — [no-note](no-note.md) — —\n\n## Open Questions\n\nNone at this time.\n",
-		"ideas/archived/no-note.md": "# Idea: No Note\n\n**Status:** Stale\n**Archived:** true\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Note:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/archived/no-note.md": "# Idea: No Note\n\n**Status:** Stale\n**Archived:** true\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Note:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -1129,7 +1129,7 @@ func TestIdeaIndexRules_ArchivedRewriteFailure(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":            activeIndex + "\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
 		"ideas/archived/README.md":   "# Archived\n\n- 2026-01-01 — [old-idea](old-idea.md) — pivoted\n\n## Open Questions\n\nNone at this time.\n",
-		"ideas/archived/new-arch.md": "# Idea: New Arch\n\n**Status:** Archived\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Reason:** pivoted\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecScore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/archived/new-arch.md": "# Idea: New Arch\n\n**Status:** Archived\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Reason:** pivoted\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone at this time.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
 	})
 	// Make the archived index read-only
 	archIndexPath := filepath.Join(root, "ideas", "archived", "README.md")
@@ -1152,7 +1152,7 @@ func TestIdeaIndexRules_ArchivedRewriteFailure(t *testing.T) {
 
 func TestIdeaIndexRules_RowSyncDrift(t *testing.T) {
 	// The index row says "Draft" but the actual idea is "Approved" → drift
-	idxContent := "# SpecScore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [drifted](drifted.md) | Draft | 2026-04-10 | alice | — |\n\n## Open Questions\n\nNone at this time.\n"
+	idxContent := "# SpecsCore Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|------|--------|------|-------|-------------|\n| [drifted](drifted.md) | Draft | 2026-04-10 | alice | — |\n\n## Open Questions\n\nNone at this time.\n"
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":  idxContent,
 		"ideas/drifted.md": validIdeaBody("Drifted", "Approved", nil) + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",

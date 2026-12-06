@@ -555,7 +555,7 @@ func TestStudioProbe_DBFlagAbsError(t *testing.T) {
 func TestStudioProbe_PreservesIndexFacts(t *testing.T) {
 	wsPath := newStudioWorkspace(t, "repo-a")
 	wsDir := filepath.Dir(wsPath)
-	newSpecScoreRepo(t, wsDir, "repo-a") // produces a declared has-status fact
+	newSpecsCoreRepo(t, wsDir, "repo-a") // produces a declared has-status fact
 
 	// Build the store via the real studio index verb.
 	if _, _, err := runStudioCmd(t, "index", "--workspace", wsPath, "--no-ingr"); err != nil {

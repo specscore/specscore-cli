@@ -100,7 +100,7 @@ func TestIdeaList_AllIncludesArchived(t *testing.T) {
 	}
 
 	// Write an archived idea directly (after idea new, so lint won't see it during scaffold).
-	archivedContent := "# Idea: Old Thing\n\n**Status:** Archived\n**Date:** 2025-01-01\n**Owner:** test\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Reason:** no longer relevant\n\n## Problem Statement\n\nOld.\n\n## Context\n\nOld.\n\n## Recommended Direction\n\nOld.\n\n## Alternatives Considered\n\n- none\n\n## MVP Scope\n\nN/A.\n\n## Not Doing (and Why)\n\n- nothing — done\n\n## Key Assumptions to Validate\n\n- Must-be-true: this is a test\n\n## SpecScore Integration\n\nN/A.\n\n## Open Questions\n\nNone.\n"
+	archivedContent := "# Idea: Old Thing\n\n**Status:** Archived\n**Date:** 2025-01-01\n**Owner:** test\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Reason:** no longer relevant\n\n## Problem Statement\n\nOld.\n\n## Context\n\nOld.\n\n## Recommended Direction\n\nOld.\n\n## Alternatives Considered\n\n- none\n\n## MVP Scope\n\nN/A.\n\n## Not Doing (and Why)\n\n- nothing — done\n\n## Key Assumptions to Validate\n\n- Must-be-true: this is a test\n\n## SpecsCore Integration\n\nN/A.\n\n## Open Questions\n\nNone.\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "ideas", "archived", "old-thing.md"), []byte(archivedContent), 0o644); err != nil {
 		t.Fatalf("write archived idea: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestIdeaList_IncludeArchivedFlag(t *testing.T) {
 		t.Fatalf("idea new: %v", err)
 	}
 
-	archivedContent := "# Idea: Old Thing\n\n**Status:** Archived\n**Date:** 2025-01-01\n**Owner:** test\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Reason:** no longer relevant\n\n## Problem Statement\n\nOld.\n\n## Context\n\nOld.\n\n## Recommended Direction\n\nOld.\n\n## Alternatives Considered\n\n- none\n\n## MVP Scope\n\nN/A.\n\n## Not Doing (and Why)\n\n- nothing — done\n\n## Key Assumptions to Validate\n\n- Must-be-true: this is a test\n\n## SpecScore Integration\n\nN/A.\n\n## Open Questions\n\nNone.\n"
+	archivedContent := "# Idea: Old Thing\n\n**Status:** Archived\n**Date:** 2025-01-01\n**Owner:** test\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n**Archive Reason:** no longer relevant\n\n## Problem Statement\n\nOld.\n\n## Context\n\nOld.\n\n## Recommended Direction\n\nOld.\n\n## Alternatives Considered\n\n- none\n\n## MVP Scope\n\nN/A.\n\n## Not Doing (and Why)\n\n- nothing — done\n\n## Key Assumptions to Validate\n\n- Must-be-true: this is a test\n\n## SpecsCore Integration\n\nN/A.\n\n## Open Questions\n\nNone.\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "ideas", "archived", "old-thing.md"), []byte(archivedContent), 0o644); err != nil {
 		t.Fatalf("write archived idea: %v", err)
 	}

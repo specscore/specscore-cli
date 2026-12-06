@@ -166,7 +166,7 @@ func TestCaptureOccurrenceContext_DetachedHeadOmitsEmptyBranch(t *testing.T) {
 	}
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
-		{"config", "user.name", "SpecScore Test"},
+		{"config", "user.name", "SpecsCore Test"},
 		{"config", "user.email", "test@example.invalid"},
 		{"add", "tracked.txt"},
 		{"commit", "-q", "-m", "fixture"},

@@ -11,7 +11,7 @@ import (
 	"github.com/specscore/specscore-cli/pkg/lint"
 )
 
-// stageTaskWithStatus creates a SpecScore project with a tasks/ board and a
+// stageTaskWithStatus creates a SpecsCore project with a tasks/ board and a
 // single board task whose tasks/<slug>/README.md carries a **Status:** line at
 // the given status. It returns the project root (cwd is set to it) and the
 // task-file path.

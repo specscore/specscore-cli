@@ -5,13 +5,13 @@ status: Stable
 
 # Feature: rehearse — acceptance-evidence runner command group
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse?op=request-change) |
 **Status:** Stable
 **Source Ideas:** —
 
 ## Summary
 
-Command group for Rehearse — SpecScore's acceptance-evidence layer. Rehearse executes Markdown **scenario** files that pair an acceptance criterion with the real commands that verify it, reports per-scenario pass/fail, and (via the `evidence` child) feeds the results back into the SpecScore fact store as verified-behavior. This umbrella groups the `run` and `new` command surfaces and their refinements; per-capability detail lives in the child features under [Contents](#contents). A plain-language companion for newcomers lives at [`REHEARSE.md`](../../../../REHEARSE.md). Origin: v0.3 fold-in per the rehearse repo's `spec/ideas/rehearse-evidence-layer.md`.
+Command group for Rehearse — SpecsCore's acceptance-evidence layer. Rehearse executes Markdown **scenario** files that pair an acceptance criterion with the real commands that verify it, reports per-scenario pass/fail, and (via the `evidence` child) feeds the results back into the SpecsCore fact store as verified-behavior. This umbrella groups the `run` and `new` command surfaces and their refinements; per-capability detail lives in the child features under [Contents](#contents). A plain-language companion for newcomers lives at [`REHEARSE.md`](../../../../REHEARSE.md). Origin: v0.3 fold-in per the rehearse repo's `spec/ideas/rehearse-evidence-layer.md`.
 
 ## Contents
 
@@ -46,7 +46,7 @@ A **scenario** is a Markdown file that links to an acceptance criterion (`**Veri
 - the first failing step fails the scenario and the rest are skipped-after-failure; a scenario with no step blocks is *no-steps*;
 - a scenario whose step needs a binary that is not installed is *skipped* with a warning, not failed;
 - `### Assert: file` headings then check existence / absence / content / permissions, with glob support (`*`, `**`, `{a,b}`);
-- results are reported per scenario as a human summary or JSON, and `--report-out` writes a JSON envelope the `evidence` feature ingests into the SpecScore fact store as verified-behavior.
+- results are reported per scenario as a human summary or JSON, and `--report-out` writes a JSON envelope the `evidence` feature ingests into the SpecsCore fact store as verified-behavior.
 
 Two refinements shape a run: `--filter <ac-ref>` runs only scenarios verifying a given criterion, and `**Expect:** fail` marks a *negative* scenario (one that proves the tool rejects bad input) so its correct failure counts as a pass.
 

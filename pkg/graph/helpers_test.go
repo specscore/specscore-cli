@@ -9,7 +9,7 @@ import (
 	"github.com/specscore/specscore-cli/pkg/lint"
 )
 
-const testConfig = "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
+const testConfig = "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n\nproject:\n  title: T\n"
 
 // repoWith writes files (repo-relative paths) under a temp dir and returns the
 // repo root. A default specscore.yaml is written unless one is supplied.

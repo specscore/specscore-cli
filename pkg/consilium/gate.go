@@ -9,7 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// gateConfigFileName is the per-project SpecScore config filename, mirrored
+// gateConfigFileName is the per-project SpecsCore config filename, mirrored
 // from pkg/event/config.go so error messages here use the literal
 // "specscore.yaml" string without taking a cross-package dependency.
 const gateConfigFileName = "specscore.yaml"

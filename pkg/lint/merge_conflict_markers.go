@@ -22,7 +22,7 @@ const MergeConflictMarkersRule = "merge-conflict-markers"
 // mergeConflictMarkersRule is the package-internal alias kept for brevity.
 const mergeConflictMarkersRule = MergeConflictMarkersRule
 
-// mergeConflictMarkerChecker scans every text file SpecScore manages for git
+// mergeConflictMarkerChecker scans every text file SpecsCore manages for git
 // merge-conflict markers left behind by an unresolved merge: the spec tree,
 // an externally routed Plans directory, the project-root tasks/ board,
 // specscore.yaml, and the paired skill files the rule rules read — exactly

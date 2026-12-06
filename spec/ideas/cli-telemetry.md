@@ -64,7 +64,7 @@ Out of scope for *this* MVP: dashboards beyond the one funnel, custom cohort ana
 | Might-be-true | The `SPECSCORE_CALLER` env-var convention is sufficient to separate plugin-driven from raw-CLI usage without changing the plugin. | Audit `specstudio-skills` skill bash blocks in W2; if any skill shells out without setting `SPECSCORE_CALLER`, file follow-up. |
 | Might-be-true | EU-region PostHog is the right default for a project hosted under a `.studio` domain with no declared jurisdiction. | Defer until first paying-customer or first GDPR/privacy question arrives in Issues. |
 
-## SpecScore Integration
+## SpecsCore Integration
 
 This Idea promotes into a **two-feature structure** under a shared parent. The hierarchy is fixed by this Idea (and its sibling [`cli-error-telemetry`](cli-error-telemetry.md)) so `/specstudio:specify` lands the Features in the right place without re-litigating layout at design time.
 

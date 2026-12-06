@@ -27,7 +27,7 @@ func TestRewritePlanTaskStatusLine_ReadError(t *testing.T) {
 // Feature for it.
 var sourceFeatureLineRe = regexp.MustCompile(`(?m)^\*\*Source Feature:\*\* (.+)$`)
 
-// stagePlanWithTasks writes a SpecScore project with a single-file plan at
+// stagePlanWithTasks writes a SpecsCore project with a single-file plan at
 // spec/plans/<slug>.md containing the given body, sets cwd to the root, and
 // returns the root and the plan-file path. The project is git-initialized
 // and self-routes Plans to its own identity (configureSameRepoPlans) so

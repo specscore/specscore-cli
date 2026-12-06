@@ -63,9 +63,9 @@ Out of scope: source-map / symbolication infrastructure beyond what Sentry's Go 
 | Should-be-true | Panic-recovery + exit-code ≥10 captures the right set of errors without false positives from expected paths. | Audit the existing CLI exit-code call sites before W6; any code path returning ≥10 for an *expected* condition gets renumbered into 1–9 first. |
 | Might-be-true | GlitchTip / self-host doesn't become necessary in Q2. Decided at the same review threshold as PostHog → self-host. | Defer; revisit when first GDPR / data-residency question arrives. |
 
-## SpecScore Integration
+## SpecsCore Integration
 
-This Idea promotes into a single child Feature under the shared `cli/telemetry` parent established by the sibling [`cli-telemetry`](cli-telemetry.md) Idea. See that Idea's *SpecScore Integration* section for the full hierarchy and naming convention.
+This Idea promotes into a single child Feature under the shared `cli/telemetry` parent established by the sibling [`cli-telemetry`](cli-telemetry.md) Idea. See that Idea's *SpecsCore Integration* section for the full hierarchy and naming convention.
 
 **Feature path to scaffold:**
 

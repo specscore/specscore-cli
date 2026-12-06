@@ -17,7 +17,7 @@ import (
 func configCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config",
-		Short: "Inspect resolved SpecScore configuration across layers",
+		Short: "Inspect resolved SpecsCore configuration across layers",
 	}
 	cmd.AddCommand(configShowCommand(), configGetCommand())
 	return cmd

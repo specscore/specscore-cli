@@ -18,7 +18,7 @@ How might the specscore CLI consume a codegraph index to answer spec-to-code que
 
 ## Context
 
-CLI-side companion to specscore/specscore spec/ideas/spec-code-linking-via-codegraph.md (the concept: REQ/AC bindings, orphans report, drift flags, and agent-first one-call orientation). codegraph (github.com/colbymchenry/codegraph - MIT, tree-sitter-based, ~46k stars) already indexes symbols/edges/files into a local .codegraph/ SQLite store and is the hard dependency of cover100, so SpecScore-family repos increasingly have an index sitting there. This idea decides how specscore-cli talks to it and what new verbs ship.
+CLI-side companion to specscore/specscore spec/ideas/spec-code-linking-via-codegraph.md (the concept: REQ/AC bindings, orphans report, drift flags, and agent-first one-call orientation). codegraph (github.com/colbymchenry/codegraph - MIT, tree-sitter-based, ~46k stars) already indexes symbols/edges/files into a local .codegraph/ SQLite store and is the hard dependency of cover100, so SpecsCore-family repos increasingly have an index sitting there. This idea decides how specscore-cli talks to it and what new verbs ship.
 
 ## Recommended Direction
 
@@ -49,7 +49,7 @@ Spike on this repo itself (dogfood): define the link-marker convention, implemen
 | Might-be-true | … | … |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** TBD at design time
 - **Existing Features affected:** none

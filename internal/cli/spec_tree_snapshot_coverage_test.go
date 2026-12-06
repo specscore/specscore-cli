@@ -19,7 +19,7 @@ func TestRetainedLifecycleLockBranches(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := acquireLifecycleLock(root); err == nil || !strings.Contains(err.Error(), "another SpecScore lifecycle transaction") {
+		if _, _, err := acquireLifecycleLock(root); err == nil || !strings.Contains(err.Error(), "another SpecsCore lifecycle transaction") {
 			t.Fatalf("second acquire error = %v", err)
 		}
 		if err := releaseLifecycleLockFile(lockPath, lockFile); err != nil {
@@ -125,7 +125,7 @@ func TestRetainedLifecycleLockBranches(t *testing.T) {
 			t.Fatalf("stale legacy acquire error = %v", err)
 		}
 		transactionProcessAlive = func(int) bool { return true }
-		if _, _, err := acquireLifecycleLock(root); err == nil || !strings.Contains(err.Error(), "another SpecScore") {
+		if _, _, err := acquireLifecycleLock(root); err == nil || !strings.Contains(err.Error(), "another SpecsCore") {
 			t.Fatalf("active legacy acquire error = %v", err)
 		}
 	})

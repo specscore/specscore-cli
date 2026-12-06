@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: rehearse new — scaffold scenarios from acceptance criteria
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/rehearse/new?op=request-change) |
 **Status:** Stable
 **Source Ideas:** —
 **Supersedes:** —
@@ -34,7 +34,7 @@ The scenario file is written to `spec/features/<feature-slug>/_tests/<ac-slug>.m
 
 #### REQ: frontmatter-and-metadata
 
-The scaffold opens with YAML frontmatter per the SpecScore Scenario format:
+The scaffold opens with YAML frontmatter per the SpecsCore Scenario format:
 ```
 ---
 format: https://specscore.md/scenario-specification

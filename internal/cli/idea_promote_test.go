@@ -14,7 +14,7 @@ import (
 	"github.com/specscore/specscore-cli/pkg/ideapromote"
 )
 
-// stagePromoteRepo creates a SpecScore-managed repo at <parent>/<name>
+// stagePromoteRepo creates a SpecsCore-managed repo at <parent>/<name>
 // with a spec/ideas/seeds tree and a project.repo=<repoSlug> config.
 // Returns the repo root.
 func stagePromoteRepo(t *testing.T, parent, name, repoSlug string) string {
@@ -33,7 +33,7 @@ func stagePromoteRepo(t *testing.T, parent, name, repoSlug string) string {
 	_ = os.WriteFile(filepath.Join(root, "spec", "README.md"), []byte(specReadme), 0o644)
 	featReadme := "# Features\n\n## Contents\n\n| Feature | Status | Kind | Description |\n|---|---|---|---|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
 	_ = os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(featReadme), 0o644)
-	yaml := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
 		"project:\n" +
 		"  title: " + name + "\n" +
 		"  host: github.com\n" +
@@ -388,7 +388,7 @@ func TestIdeaPromoteCLI_VerdictCarryForwardModes(t *testing.T) {
 // promote.verdict_carry_forward block.
 func writePromoteConfigVerdict(t *testing.T, repoRoot, mode string) {
 	t.Helper()
-	yaml := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
 		"project:\n" +
 		"  title: src\n" +
 		"  host: github.com\n" +

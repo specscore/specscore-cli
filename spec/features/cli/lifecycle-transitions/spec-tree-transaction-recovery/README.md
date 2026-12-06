@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: Spec tree transaction recovery
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions/spec-tree-transaction-recovery?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 
@@ -25,7 +25,7 @@ work contains valuable platform, crash-boundary, and recovery machinery, but it
 predates the current lifecycle contract: transaction-profile commands retain a
 committed primary mutation and report recovery required; they never restore a
 stale preimage. This Feature reconciles those designs before code is ported so
-SpecScore has one transaction identity and one recovery truth instead of two
+SpecsCore has one transaction identity and one recovery truth instead of two
 competing systems.
 
 ## Behavior
@@ -242,7 +242,7 @@ available for inspection.
 ## Open Questions
 
 1. **How do adjacent locks migrate into `.specscore/locks/` without splitting
-   mutual exclusion between old and new SpecScore CLI processes?** The current
+   mutual exclusion between old and new SpecsCore CLI processes?** The current
    bounded fix ignores the existing adjacent identity files. A private namespace
    needs a versioned dual-lock or deployment-fence design before migration.
 2. **When may an operator destructively restore or reclaim a retained tree?**

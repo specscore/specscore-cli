@@ -5,7 +5,7 @@ status: Approved
 
 # Feature: Issue Lint Rules
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/issue-rules?op=request-change) |
 **Status:** Approved
 **Source Ideas:** —
 
@@ -15,7 +15,7 @@ Adds 15 lint rules (`I-001`–`I-015`) and the underlying `issue` artifact parse
 
 ## Problem
 
-The SpecStudio `issue-artifact-type` Feature introduces `issue` as a top-level SpecScore artifact (parallel to Ideas, Features, Plans, Tasks) with a fixed frontmatter schema, required body sections, dual-location convention (`spec/issues/<slug>.md` root + `spec/features/<feature-slug>/issues/<issue-slug>.md` Feature-scoped), a four-state lifecycle (`open|investigating|resolved|rejected`), and a forward-compatible reserved `bugs: []` field. None of that machinery exists in `specscore-cli` today: lint does not recognize `type: issue`, the `I-` rule namespace is unallocated, and the path patterns are unindexed. The upstream Feature is approved and its Plan ([`issue-artifact-type`](https://github.com/specscore/specstudio-skills/blob/main/spec/plans/issue-artifact-type.md)) is approved, but no code can ship until this CLI work lands.
+The SpecStudio `issue-artifact-type` Feature introduces `issue` as a top-level SpecsCore artifact (parallel to Ideas, Features, Plans, Tasks) with a fixed frontmatter schema, required body sections, dual-location convention (`spec/issues/<slug>.md` root + `spec/features/<feature-slug>/issues/<issue-slug>.md` Feature-scoped), a four-state lifecycle (`open|investigating|resolved|rejected`), and a forward-compatible reserved `bugs: []` field. None of that machinery exists in `specscore-cli` today: lint does not recognize `type: issue`, the `I-` rule namespace is unallocated, and the path patterns are unindexed. The upstream Feature is approved and its Plan ([`issue-artifact-type`](https://github.com/specscore/specstudio-skills/blob/main/spec/plans/issue-artifact-type.md)) is approved, but no code can ship until this CLI work lands.
 
 This Feature is the CLI-side companion to the upstream contract. It adds: (a) the `issue` artifact-type parser, (b) the two path-pattern matchers, (c) the 15 lint rules covering schema / lifecycle / body / path / slug / cross-artifact / index / reserved-field validation, and (d) registration of the rules so `specscore spec lint` runs them as part of the default rule suite.
 
@@ -91,7 +91,7 @@ Rule `I-012` MUST validate that, when `affected_component` is present, `spec/fea
 
 #### REQ: rule-i-013-root-index-required
 
-Rule `I-013` MUST require `spec/issues/README.md` when `spec/issues/` contains ≥1 issue artifact per upstream REQ `issue-root-index-required`. The README MUST conform to the SpecScore Index Artifact schema. Auto-fixable: `--fix` MAY scaffold a minimal lint-clean index README.
+Rule `I-013` MUST require `spec/issues/README.md` when `spec/issues/` contains ≥1 issue artifact per upstream REQ `issue-root-index-required`. The README MUST conform to the SpecsCore Index Artifact schema. Auto-fixable: `--fix` MAY scaffold a minimal lint-clean index README.
 
 #### REQ: rule-i-014-feature-scoped-index-required
 

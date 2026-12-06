@@ -8,7 +8,7 @@ import (
 
 func TestResolveStream_OriginOrgLowercased(t *testing.T) {
 	orig := originURLFn
-	originURLFn = func(string) (string, error) { return "git@github.com:SpecScore/specscore.git", nil }
+	originURLFn = func(string) (string, error) { return "git@github.com:SpecsCore/specscore.git", nil }
 	defer func() { originURLFn = orig }()
 
 	if got := ResolveStream("/x/whatever"); got != "specscore" {

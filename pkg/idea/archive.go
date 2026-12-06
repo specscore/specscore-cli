@@ -15,7 +15,7 @@
 // Cross-references:
 //
 //   - Verb spec: spec/features/cli/idea/archive/README.md
-//   - Status vocabulary: archival-not-a-status (SpecScore-wide)
+//   - Status vocabulary: archival-not-a-status (SpecsCore-wide)
 package idea
 
 import (

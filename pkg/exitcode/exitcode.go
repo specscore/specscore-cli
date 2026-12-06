@@ -1,22 +1,23 @@
 // Package exitcode defines the shared exit code constants and error type
-// used by all SpecScore CLI commands and library consumers.
+// used by all SpecsCore CLI commands and library consumers.
 package exitcode
 
 import "fmt"
 
 // Standard exit codes shared by every CLI command.
 const (
-	Success            = 0  // Operation completed successfully.
-	Conflict           = 1  // Concurrent-modification conflict.
-	InvalidArgs        = 2  // Missing or invalid command arguments/flags.
-	NotFound           = 3  // Requested resource does not exist.
-	InvalidState       = 4  // State transition is not allowed.
-	AmbiguousSlug      = 5  // Slug auto-resolution found multiple candidates.
-	TargetNotSpecScore = 6  // Target directory is not a SpecScore-managed repo.
-	DirtyTree          = 7  // Working tree has uncommitted changes in paths to be modified.
-	UnsupportedCommand = 8  // Subcommand not recognized — typically an outdated specscore that predates a required subcommand. Distinct from the shell's 127 (binary absent).
-	UpdateFailed       = 9  // A self-update could not be completed locally (extraction, staging, or the swap itself). See the note below on why this is not Unexpected.
-	Unexpected         = 10 // Catch-all for unexpected runtime errors, EXCEPT in `self-update --check`, where 10 means "an update is available" (see below).
+	Success            = 0                  // Operation completed successfully.
+	Conflict           = 1                  // Concurrent-modification conflict.
+	InvalidArgs        = 2                  // Missing or invalid command arguments/flags.
+	NotFound           = 3                  // Requested resource does not exist.
+	InvalidState       = 4                  // State transition is not allowed.
+	AmbiguousSlug      = 5                  // Slug auto-resolution found multiple candidates.
+	TargetNotSpecsCore = 6                  // Target directory is not a SpecsCore-managed repo.
+	TargetNotSpecScore = TargetNotSpecsCore // Legacy alias retained for Go consumer compatibility during BR1.
+	DirtyTree          = 7                  // Working tree has uncommitted changes in paths to be modified.
+	UnsupportedCommand = 8                  // Subcommand not recognized — typically an outdated specscore that predates a required subcommand. Distinct from the shell's 127 (binary absent).
+	UpdateFailed       = 9                  // A self-update could not be completed locally (extraction, staging, or the swap itself). See the note below on why this is not Unexpected.
+	Unexpected         = 10                 // Catch-all for unexpected runtime errors, EXCEPT in `self-update --check`, where 10 means "an update is available" (see below).
 )
 
 // Why UpdateFailed exists.

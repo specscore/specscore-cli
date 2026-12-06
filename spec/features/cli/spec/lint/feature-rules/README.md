@@ -5,7 +5,7 @@ status: Approved
 
 # Feature: Feature Lint Rules
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/spec/lint/feature-rules?op=request-change) |
 **Status:** Approved
 **Date:** 2026-06-07
 **Owner:** alexander.trakhimenok
@@ -96,7 +96,7 @@ This rule validates **presence and sentinel only**. It MUST NOT resolve listed I
 
 ## Open Questions
 
-- **Sentinel canonicalization.** Both `—` and `none` are accepted as explicit-empty, but `--fix` backfills `—` (the established SpecScore em-dash sentinel, matching `**Supersedes:** —`). Whether to also normalize an authored `none` to `—` (or leave authored values untouched) is deferred — the MVP backfills only *missing* lines and never rewrites an existing value.
+- **Sentinel canonicalization.** Both `—` and `none` are accepted as explicit-empty, but `--fix` backfills `—` (the established SpecsCore em-dash sentinel, matching `**Supersedes:** —`). Whether to also normalize an authored `none` to `—` (or leave authored values untouched) is deferred — the MVP backfills only *missing* lines and never rewrites an existing value.
 - **Migration scope.** The first `--fix` run against the `specscore` repo will backfill ~32 Feature READMEs in one pass. Whether that lands as a single mechanical migration commit or is split per-subtree is an operational choice for the implementing plan, not a spec concern.
 
 ---

@@ -46,7 +46,7 @@ func TestLessonAgentsReadsOfflineProjectionAndStreamsGenericExternalResourceHook
 		case map[string]any:
 			for key, child := range typed {
 				if forbiddenFields[key] {
-					t.Errorf("hook request exposes SpecScore-only %q field: %s", key, out)
+					t.Errorf("hook request exposes SpecsCore-only %q field: %s", key, out)
 				}
 				rejectLessonFields(child)
 			}

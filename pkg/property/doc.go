@@ -1,4 +1,4 @@
-// Package property parses and represents SpecScore Property artifacts.
+// Package property parses and represents SpecsCore Property artifacts.
 //
 // A Property is a single markdown file at `spec/features/**/<slug>.property.md`
 // whose YAML frontmatter declares a reusable, named business field — its

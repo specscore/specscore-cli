@@ -26,7 +26,7 @@ var (
 	createCollectionFn = ddl.CreateCollection
 )
 
-// Store is the inGitDB-backed journal event store. The SpecScore CLI is the
+// Store is the inGitDB-backed journal event store. The SpecsCore CLI is the
 // only writer of journal records (per the journal-and-summary Feature).
 type Store struct {
 	db dal.DB

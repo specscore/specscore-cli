@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: Idea (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/idea?op=request-change) |
 >
 > **AI skill:** [GitHub](https://github.com/specscore/ai-plugin-specscore/blob/main/skills/idea/SKILL.md) · [local](../../../../../ai-plugin-specscore/skills/idea/SKILL.md) — if this command's CLI signature or behavior changes, update the linked skill to keep agents in sync.
 
@@ -14,7 +14,7 @@ status: Stable
 
 ## Summary
 
-`specscore idea` commands manage SpecScore Idea artifacts — pre-spec, lintable one-pagers stored at `spec/ideas/<slug>.md`. The group covers scaffolding (`idea new`) and lifecycle transitions (`idea change-status`), each producing or maintaining lint-clean output.
+`specscore idea` commands manage SpecsCore Idea artifacts — pre-spec, lintable one-pagers stored at `spec/ideas/<slug>.md`. The group covers scaffolding (`idea new`) and lifecycle transitions (`idea change-status`), each producing or maintaining lint-clean output.
 
 ## Problem
 
@@ -27,7 +27,7 @@ Ideas have a strict required-sections contract defined by the [idea](../../idea/
 | [change-status/](change-status/README.md) | Transition an Idea's `**Status:**` in place per the legal-transition matrix (status only — never relocates a file) |
 | [archive/](archive/README.md) | File an Idea out of active view along the orthogonal archived axis (`**Archived:** true` + relocation to `spec/ideas/archived/`), and the inverse `unarchive` |
 | [new/](new/README.md) | Scaffold a new Idea artifact at `spec/ideas/<slug>.md` (or a change-request proposal at `spec/features/<target>/proposals/<slug>.md`) |
-| [relocate/](relocate/README.md) | Move an Idea or sidekick-seed artifact across SpecScore-managed repos, with cross-repo link cleanup and per-repo auto-commit |
+| [relocate/](relocate/README.md) | Move an Idea or sidekick-seed artifact across SpecsCore-managed repos, with cross-repo link cleanup and per-repo auto-commit |
 | [promote](promote/README.md) | Promote a sidekick seed into a lint-clean Idea, reconciling same-repo or cross-repo links. |
 
 ### change-status
@@ -48,7 +48,7 @@ Creates a lint-clean Idea skeleton with every required section, HTML-comment pro
 
 ### relocate
 
-Moves an Idea or sidekick-seed artifact from the current project to a different SpecScore-managed repo. Auto-resolves slug to `spec/ideas/<slug>.md` first, then `spec/ideas/seeds/<slug>.md`. Pre-flight clean-tree check across source, target, and every sibling SpecScore repo whose docs reference the artifact. Copies the file (with `specscore/*` → `specscore/*` and "this repo" rewrites), updates markdown-link references to the new location across all affected repos, auto-commits per repo by default (`--no-commit` flag stages without committing). Stop-on-first-commit-failure semantics; cross-repo rollback is the user's responsibility.
+Moves an Idea or sidekick-seed artifact from the current project to a different SpecsCore-managed repo. Auto-resolves slug to `spec/ideas/<slug>.md` first, then `spec/ideas/seeds/<slug>.md`. Pre-flight clean-tree check across source, target, and every sibling SpecsCore repo whose docs reference the artifact. Copies the file (with `specscore/*` → `specscore/*` and "this repo" rewrites), updates markdown-link references to the new location across all affected repos, auto-commits per repo by default (`--no-commit` flag stages without committing). Stop-on-first-commit-failure semantics; cross-repo rollback is the user's responsibility.
 ## Behavior
 
 ### Scope of this group

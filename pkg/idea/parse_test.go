@@ -71,7 +71,7 @@ Single job.
 |------|------------|-----------------|
 | Must-be-true | Users want this | Survey |
 
-## SpecScore Integration
+## SpecsCore Integration
 - **New Features this would create:** TBD
 
 ## Open Questions

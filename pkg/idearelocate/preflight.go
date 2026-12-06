@@ -156,7 +156,7 @@ func CheckPreflight(subjects []PreflightSubject) ([]PreflightSubject, error) {
 //
 //   - Source repo: the artifact file + spec/ideas/README.md.
 //   - Target repo: the destination path + spec/ideas/README.md.
-//   - Each sibling SpecScore-managed repo (other than source and target)
+//   - Each sibling SpecsCore-managed repo (other than source and target)
 //     that contains a reference to the slug: every matched file path.
 //
 // Caller supplies the resolved source and target. siblings is the list

@@ -11,7 +11,7 @@ import (
 )
 
 // stageRepo creates a repo dir at <parent>/<name> with the minimum
-// SpecScore structure: a specscore.yaml with project.org=project.repo=
+// SpecsCore structure: a specscore.yaml with project.org=project.repo=
 // <repoSlug>, and an empty spec/ tree. Returns the repo's absolute
 // path. Setting org by default lets Task-4 link-cleanup tests share
 // the helper.
@@ -21,7 +21,7 @@ func stageRepo(t *testing.T, parent, name, repoSlug string) string {
 	if err := os.MkdirAll(filepath.Join(root, "spec", "ideas", "seeds"), 0o755); err != nil {
 		t.Fatalf("mkdir spec tree: %v", err)
 	}
-	yaml := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
 		"project:\n" +
 		"  title: " + name + "\n" +
 		"  org: " + repoSlug + "\n" +
@@ -242,8 +242,8 @@ func TestResolveTargetRepo_PathForm_MissingYamlRejected(t *testing.T) {
 	}
 
 	_, err := ResolveTargetRepo(source, "../bare")
-	if got := exitCodeOf(t, err); got != exitcode.TargetNotSpecScore {
-		t.Errorf("exit code: got %d want %d (TargetNotSpecScore)", got, exitcode.TargetNotSpecScore)
+	if got := exitCodeOf(t, err); got != exitcode.TargetNotSpecsCore {
+		t.Errorf("exit code: got %d want %d (TargetNotSpecsCore)", got, exitcode.TargetNotSpecsCore)
 	}
 }
 

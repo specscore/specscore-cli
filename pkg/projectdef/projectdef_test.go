@@ -77,11 +77,15 @@ func TestEmptyConfigWithHeaderValid(t *testing.T) {
 		t.Fatalf("expected empty header-only config to be valid, got %v", err)
 	}
 	if name, url, suppressed := cfg.EffectiveStudio(); suppressed || name != DefaultStudioName || url != DefaultStudioURL {
-		t.Errorf("expected SpecScore.Studio defaults; got name=%q url=%q suppressed=%v", name, url, suppressed)
+		t.Errorf("expected SpecsCore.Studio defaults; got name=%q url=%q suppressed=%v", name, url, suppressed)
 	}
 	// sanity-check the literal default values per the studio-toolbar Feature
-	if DefaultStudioName != "SpecScore.Studio" || DefaultStudioURL != "https://specscore.studio/" {
+	if DefaultStudioName != "SpecsCore.Studio" || DefaultStudioURL != "https://specscore.studio/" {
 		t.Errorf("default studio constants drifted: name=%q url=%q", DefaultStudioName, DefaultStudioURL)
+	}
+	// Verify BR1 dual-accept: legacy SpecScore schema header remains valid during migration.
+	if err := ValidateSchemaHeader([]byte(LegacySchemaHeader + "\n")); err != nil {
+		t.Errorf("expected LegacySchemaHeader to remain valid during BR1 transition, got %v", err)
 	}
 	if cfg.EffectiveSpecsDirName() != DefaultSpecsDirName || cfg.EffectiveDocsDirName() != DefaultDocsDirName {
 		t.Errorf("dir-name defaults wrong: specs=%q docs=%q", cfg.EffectiveSpecsDirName(), cfg.EffectiveDocsDirName())
@@ -297,7 +301,7 @@ project:
       roles: [code]
     - url: https://github.com/acme/spec
       title: Spec Repo
-      comment: SpecScore-managed spec for the project
+      comment: SpecsCore-managed spec for the project
       roles: [specification, code]
     - url: https://github.com/acme/state
       roles: [state]

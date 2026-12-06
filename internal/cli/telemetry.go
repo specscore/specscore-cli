@@ -136,7 +136,7 @@ func writeStatus(w io.Writer, single telemetry.ChannelName, hasArg bool) error {
 	stateResult, _ := telemetry.ReadState()
 	sigs := telemetry.OptOutSignals{
 		NoTelemetryFlag:        noTelemetryFlag,
-		SpecScoreTelemetryZero: specZero,
+		SpecsCoreTelemetryZero: specZero,
 		DoNotTrack:             doNotTrack,
 		CIDetected:             ciDetected,
 		PersistentState:        stateResult.State,

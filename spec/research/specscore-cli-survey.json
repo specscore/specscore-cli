@@ -166,7 +166,7 @@
       "confidence": "high"
     },
     {
-      "name": "SpecScore dogfood repository",
+      "name": "SpecsCore dogfood repository",
       "evidence": [
         "specscore.yaml",
         "spec/features/ tree listed"
@@ -182,7 +182,7 @@
       "confidence": "medium"
     }
   ],
-  "architecture_summary": "Topology and manifests indicate a Go CLI module for SpecScore. The entrypoint lives under cmd/specscore, command wiring and CLI-facing behavior are concentrated under internal/cli, reusable domain packages live under pkg, and the repository dogfoods SpecScore through its own spec/features, spec/ideas, and spec/plans trees. GitHub Actions run Go CI, dogfood lint, and release workflows. This summary is inferred from file paths and structural manifests only; source implementation files were not read.",
+  "architecture_summary": "Topology and manifests indicate a Go CLI module for SpecsCore. The entrypoint lives under cmd/specscore, command wiring and CLI-facing behavior are concentrated under internal/cli, reusable domain packages live under pkg, and the repository dogfoods SpecsCore through its own spec/features, spec/ideas, and spec/plans trees. GitHub Actions run Go CI, dogfood lint, and release workflows. This summary is inferred from file paths and structural manifests only; source implementation files were not read.",
   "directory_clusters": [
     {
       "path": "cmd/",
@@ -202,7 +202,7 @@
     {
       "path": "pkg/",
       "file_count": 241,
-      "description": "Reusable packages for SpecScore artifact parsing, linting, lifecycle, events, source refs, tasks, and related domains."
+      "description": "Reusable packages for SpecsCore artifact parsing, linting, lifecycle, events, source refs, tasks, and related domains."
     },
     {
       "path": "spec/features/cli/",
@@ -247,7 +247,7 @@
         "pkg/entity/"
       ],
       "file_count": 176,
-      "purpose": "Retrofit SpecScore artifact parsers and lint rules."
+      "purpose": "Retrofit SpecsCore artifact parsers and lint rules."
     },
     {
       "slug": "events-tasks-and-telemetry",
@@ -280,7 +280,7 @@
         "spec/plans/"
       ],
       "file_count": 68,
-      "purpose": "Use existing SpecScore specs as ground truth and cross-check survey-to-retrofit flow."
+      "purpose": "Use existing SpecsCore specs as ground truth and cross-check survey-to-retrofit flow."
     },
     {
       "slug": "release-and-install-surface",

@@ -13,7 +13,7 @@ import (
 	"github.com/specscore/specscore-cli/pkg/projectdef"
 )
 
-// setupIssueSpecRoot creates a temp dir with minimal SpecScore structure for
+// setupIssueSpecRoot creates a temp dir with minimal SpecsCore structure for
 // issue tests: specscore.yaml, spec/features/README.md, spec/issues/.
 func setupIssueSpecRoot(t *testing.T) string {
 	t.Helper()

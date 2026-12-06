@@ -68,7 +68,7 @@ Phase 1 runs before Phase 2 inside the same `--fix` pass so the insertion phase 
 | Might-be-true | The em-dash Kind / TODO Description placeholders remain the project-codified convention. If a future change to `feature new` revises that convention, the autofix MUST follow in lockstep so its output stays byte-identical to user-driven scaffolding. | Track changes to `feature.UpdateFeatureIndex` / `feature.UpdateParentContents`; the autofix calls them directly so any convention change propagates automatically. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** none — extends the existing `cli/spec/lint` Feature with two new REQs (`index-entries-fix-deletes-phantom-rows`, `index-entries-fix-inserts-orphan-rows`) and matching ACs.
 - **Existing Features affected:** [`cli/spec/lint`](../features/cli/spec/lint/README.md) (adds autofix support to the `index-entries` rule).

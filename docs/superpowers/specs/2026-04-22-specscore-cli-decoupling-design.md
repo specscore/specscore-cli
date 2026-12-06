@@ -8,7 +8,7 @@
 
 Today the `specscore/specscore` repository carries two concerns:
 
-1. The **SpecScore format and documentation** — `spec/`, `docs/`, `blog/`, `examples/`, the `specscore.md` website (`public/`, `tools/site-generator/`, `firebase.json`), and a single project-def `specscore-spec-repo.yaml`.
+1. The **SpecsCore format and documentation** — `spec/`, `docs/`, `blog/`, `examples/`, the `specscore.md` website (`public/`, `tools/site-generator/`, `firebase.json`), and a single project-def `specscore-spec-repo.yaml`.
 2. The **reference CLI implementation** — `cmd/specscore/`, `internal/cli/`, `pkg/`, `go.mod`/`go.sum`, `.goreleaser.yml`, the Go CI and release workflows, and (recently added) the CLI's own spec at `spec/features/cli/`.
 
 These two concerns have different audiences, different release cadences, different licenses-of-fit, and different contributor profiles. Bundling them means:
@@ -31,7 +31,7 @@ The entire `spec/features/cli/` tree moves to `specscore-cli/spec/features/cli/`
 **Rejected alternatives:**
 
 - *Spec stays in `specscore`* — keeps the umbrella feature in the format repo but separates contract from code, creating two-PR drift risk for any flag change.
-- *Hybrid: umbrella stays, children move* — breaks the SpecScore feature-tree invariant. `specscore feature show cli` against `specscore` would see an umbrella with no children; lint would either weaken or fail. This is a concrete tooling bug, not a stylistic concern.
+- *Hybrid: umbrella stays, children move* — breaks the SpecsCore feature-tree invariant. `specscore feature show cli` against `specscore` would see an umbrella with no children; lint would either weaken or fail. This is a concrete tooling bug, not a stylistic concern.
 
 The spec repo's `README.md` and `docs/ecosystem.md` will prominently link to `specscore-cli` as the reference implementation.
 
@@ -98,7 +98,7 @@ A backup of the tag list is taken before deletion to permit rollback.
 
 ### `specscore/specscore`
 
-**Purpose:** Canonical SpecScore format and documentation.
+**Purpose:** Canonical SpecsCore format and documentation.
 **License:** CC-BY-4.0.
 
 ```

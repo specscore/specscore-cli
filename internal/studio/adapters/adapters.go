@@ -1,4 +1,4 @@
-// Package adapters defines the ingestion-adapter contract for SpecScore
+// Package adapters defines the ingestion-adapter contract for SpecsCore
 // Studio, the registry of built-in adapters, and the pipeline that runs
 // every adapter over every resolved workspace repo and stamps the shared
 // fact fields centrally.

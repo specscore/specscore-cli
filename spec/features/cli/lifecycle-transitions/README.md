@@ -5,14 +5,14 @@ status: Stable
 
 # Feature: Lifecycle Transitions (Shared Contract)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/lifecycle-transitions?op=request-change) |
 
 **Status:** Stable
 **Source Ideas:** lifecycle-verbs-for-idea-and-feature
 
 ## Summary
 
-This is **not a command group** — it has no CLI surface of its own. It is the shared cross-cutting contract every `specscore` verb that mutates the `Status` field of a SpecScore artifact MUST satisfy: atomic artifact mutation, declared post-commit recovery, output format, exit-code mapping, and the scope boundary between local file safety and distributed coordination. Verb features reference this feature instead of restating these rules.
+This is **not a command group** — it has no CLI surface of its own. It is the shared cross-cutting contract every `specscore` verb that mutates the `Status` field of a SpecsCore artifact MUST satisfy: atomic artifact mutation, declared post-commit recovery, output format, exit-code mapping, and the scope boundary between local file safety and distributed coordination. Verb features reference this feature instead of restating these rules.
 
 ## Contents
 
@@ -30,7 +30,7 @@ A note on REQ types in this contract: some REQs declare **runtime behavior** (e.
 
 ### Scope and applicability
 
-This contract applies to every verb under `specscore <kind> <verb>` whose effect is to mutate the `Status` field of a single SpecScore artifact. It does NOT apply to creation verbs (`<kind> new`), query verbs (`<kind> info`, `<kind> list`, `<kind> tree`, `<kind> deps`, `<kind> refs`), or `spec lint`.
+This contract applies to every verb under `specscore <kind> <verb>` whose effect is to mutate the `Status` field of a single SpecsCore artifact. It does NOT apply to creation verbs (`<kind> new`), query verbs (`<kind> info`, `<kind> list`, `<kind> tree`, `<kind> deps`, `<kind> refs`), or `spec lint`.
 
 #### REQ: scope-status-mutation-only
 

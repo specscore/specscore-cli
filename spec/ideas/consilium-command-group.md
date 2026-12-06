@@ -61,7 +61,7 @@ Make a real consilium pipeline run drain a queued seed end-to-end without an LLM
 | Might-be-true | The whole group can ship in one minor release without blocking on the separate orchestrator / `consilium-review` task-type dependency. | Confirm `verdict`/`roster`/`config` have no runtime dependency on the orchestrator CLI (they operate on files + stdin), only the skill's task lifecycle does. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** `cli/consilium` (group) with `cli/consilium/verdict`, `cli/consilium/roster`, `cli/consilium/config` — exact split decided at specify time.
 - **Existing Features affected:** none directly; the `consilium:` config block extends the `specscore.yaml` loader alongside the existing `events:` block.

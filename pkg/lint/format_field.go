@@ -7,7 +7,7 @@ import (
 )
 
 // formatFieldChecker enforces artifact-frontmatter-convention REQ:format-field
-// and REQ:lint-format-required: every SpecScore artifact MUST carry a `format:`
+// and REQ:lint-format-required: every SpecsCore artifact MUST carry a `format:`
 // frontmatter field whose value is the canonical spec URL for its type.
 //
 // It reuses docTypeTargets — the same per-type URL + walker registry the

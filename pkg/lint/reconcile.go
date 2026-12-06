@@ -9,7 +9,7 @@ import (
 // rewriting a derived index row from its authoritative artifact file.
 //
 // Principle (see https://github.com/specscore/specscore/blob/main/spec/features/index/README.md#req-file-authoritative-over-index,
-// and the general SpecScore rule it documents): an artifact's own file is
+// and the general SpecsCore rule it documents): an artifact's own file is
 // authoritative; any index table that summarizes many artifacts is a derived
 // projection. "File wins" is the tool's deterministic default for
 // regenerating derived data — it is safe ONLY because the index is derived,

@@ -32,12 +32,12 @@ var isTerminal = func(r io.Reader) bool {
 	return (info.Mode() & os.ModeCharDevice) != 0
 }
 
-// initCommand returns the "init" command — scaffolds a SpecScore-managed
+// initCommand returns the "init" command — scaffolds a SpecsCore-managed
 // project root: specscore.yaml + spec/{,ideas,features}/README.md.
 func initCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Scaffold a SpecScore-managed project root",
+		Short: "Scaffold a SpecsCore-managed project root",
 		Long: `Creates specscore.yaml with the mandatory schema-pointer header on
 line 1, the spec/ tree with lint-clean Ideas and Features indexes,
 and infers project metadata from git remote / cwd / flags.
@@ -139,7 +139,7 @@ func runInit(cmd *cobra.Command, _ []string) error {
 		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "warning: "+msg)
 	}
 
-	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Initialized SpecScore project at %s\n", root)
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Initialized SpecsCore project at %s\n", root)
 	return nil
 }
 
@@ -297,7 +297,7 @@ func writeMissingIndexWithPublisher(root, relPath, content string, publish func(
 func specReadmeContent(_ projectdef.SpecConfig) string {
 	return `# Specifications
 
-SpecScore-formatted specifications for this project.
+SpecsCore-formatted specifications for this project.
 
 ## Contents
 
@@ -319,7 +319,7 @@ format: https://specscore.md/ideas-index-specification
 
 # Ideas
 
-Pre-spec one-pagers. Each Idea is a lint-clean problem-direction-MVP one-pager that may later promote into one or more SpecScore Features under [` + "`features/`" + `](../features/README.md).
+Pre-spec one-pagers. Each Idea is a lint-clean problem-direction-MVP one-pager that may later promote into one or more SpecsCore Features under [` + "`features/`" + `](../features/README.md).
 
 ## Index
 
@@ -367,7 +367,7 @@ func lessonsIndexContent(_ projectdef.SpecConfig) string {
 format: https://specscore.md/lessons-index-specification
 ---
 
-# SpecScore Lessons
+# SpecsCore Lessons
 
 ## Lessons
 

@@ -15,7 +15,7 @@ type LinkUpdateResult struct {
 }
 
 // UpdateCrossRepoLinks updates all markdown link references to the relocated slug
-// across all SpecScore repositories.
+// across all SpecsCore repositories.
 //
 // In-repo links are rewritten to relative paths.
 // Cross-repo links are rewritten to full GitHub URL form.

@@ -8,7 +8,7 @@ import (
 
 func writeConfig(t *testing.T, projectRoot, body string) {
 	t.Helper()
-	const header = "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n"
+	const header = "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n"
 	if err := os.WriteFile(filepath.Join(projectRoot, "specscore.yaml"), []byte(header+body), 0o644); err != nil {
 		t.Fatal(err)
 	}

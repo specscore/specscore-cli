@@ -18,8 +18,8 @@ import (
 func codeCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "code",
-		Short: "Query source code relationships to SpecScore resources",
-		Long: `Commands for querying source code relationships to SpecScore resources.
+		Short: "Query source code relationships to SpecsCore resources",
+		Long: `Commands for querying source code relationships to SpecsCore resources.
 Scans source files for specscore: annotations and URLs embedded in comments,
 showing the resources (features, plans, docs) that code depends on.`,
 	}
@@ -32,8 +32,8 @@ showing the resources (features, plans, docs) that code depends on.`,
 func codeDepsCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "deps [flags]",
-		Short: "Show SpecScore resources that source files depend on",
-		Long: `Shows the SpecScore resources (features, plans, docs) that source files
+		Short: "Show SpecsCore resources that source files depend on",
+		Long: `Shows the SpecsCore resources (features, plans, docs) that source files
 depend on. Scans source files for specscore: annotations and URLs in comments
 and lists the referenced resources.
 

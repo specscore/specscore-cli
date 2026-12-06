@@ -125,7 +125,7 @@ Historical tracking.
 	}
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
-		{"config", "user.name", "SpecScore Test"},
+		{"config", "user.name", "SpecsCore Test"},
 		{"config", "user.email", "test@example.invalid"},
 		{"remote", "add", "origin", "https://github.com/example/spec.git"},
 		{"add", "."},
@@ -294,7 +294,7 @@ func setupMultiFlatMigrationCLIProject(t *testing.T, slugs []string) string {
 
 	var index strings.Builder
 	index.WriteString("---\nformat: https://specscore.md/lessons-index-specification\n---\n\n")
-	index.WriteString("# SpecScore Lessons\n\n## Index\n\n")
+	index.WriteString("# SpecsCore Lessons\n\n## Index\n\n")
 	index.WriteString("| Lesson | Status | Recurred | Date | Owner |\n|---|---|---|---|---|\n")
 	for _, slug := range slugs {
 		index.WriteString("| [" + slug + "](" + slug + ".md) | Recorded | 0 | 2026-08-01 | codex |\n")
@@ -345,7 +345,7 @@ Historical tracking.
 
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
-		{"config", "user.name", "SpecScore Test"},
+		{"config", "user.name", "SpecsCore Test"},
 		{"config", "user.email", "test@example.invalid"},
 		{"remote", "add", "origin", "https://github.com/example/spec.git"},
 		{"add", "."},
@@ -414,7 +414,7 @@ Historical tracking.
 	}
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
-		{"config", "user.name", "SpecScore Test"},
+		{"config", "user.name", "SpecsCore Test"},
 		{"config", "user.email", "test@example.invalid"},
 		{"remote", "add", "origin", "https://github.com/example/spec.git"},
 		{"add", "."},

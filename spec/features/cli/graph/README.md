@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: Graph (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/graph?op=request-change) |
 
 **Status:** Draft
 **Source Ideas:** graphspec-cli-support
@@ -18,7 +18,7 @@ GraphSpec defines the language. The CLI consumes GraphSpec and must not make Gra
 
 ## Problem
 
-GraphSpec is intended to become SpecScore's canonical domain modelling language. Without a first-class CLI surface, authors and agents would hand-author graph artifacts, grep references, and build ad hoc validators. That would repeat the drift problems already solved for Ideas, Features, Plans, Entities, and Properties.
+GraphSpec is intended to become SpecsCore's canonical domain modelling language. Without a first-class CLI surface, authors and agents would hand-author graph artifacts, grep references, and build ad hoc validators. That would repeat the drift problems already solved for Ideas, Features, Plans, Entities, and Properties.
 
 The CLI needs a coherent GraphSpec surface that feels native to the existing command hierarchy while keeping GraphSpec implementation-independent.
 
@@ -90,15 +90,15 @@ GraphSpec roots may be centralised or distributed. A project may have one system
 
 #### REQ: graph-root-discovery
 
-Graph commands MUST discover GraphSpec roots through the same SpecScore project/module configuration and cross-repo linking machinery used by other specs. The default same-repo discovery root is `spec/graph/`. Future version constraints MUST live in the unified SpecScore link model, not in a GraphSpec-specific mechanism.
+Graph commands MUST discover GraphSpec roots through the same SpecsCore project/module configuration and cross-repo linking machinery used by other specs. The default same-repo discovery root is `spec/graph/`. Future version constraints MUST live in the unified SpecsCore link model, not in a GraphSpec-specific mechanism.
 
 #### REQ: distributed-graph-roots
 
-Graph commands MUST be designed so a graph can span multiple SpecScore-managed repositories. Commands that can traverse references (`refs`, `deps`, `tree`, `check-refs`, `impact`, `render`, `review`) MUST specify whether they operate on local-only roots by default or include configured cross-repo roots.
+Graph commands MUST be designed so a graph can span multiple SpecsCore-managed repositories. Commands that can traverse references (`refs`, `deps`, `tree`, `check-refs`, `impact`, `render`, `review`) MUST specify whether they operate on local-only roots by default or include configured cross-repo roots.
 
 ### Artifact kinds
 
-The CLI recognizes the six GraphSpec kinds (GraphSpec decision 0004, amended by SpecScore decision 0013 which adds the policy kind):
+The CLI recognizes the six GraphSpec kinds (GraphSpec decision 0004, amended by SpecsCore decision 0013 which adds the policy kind):
 
 | Kind | Command token | Plural directory |
 |---|---|---|

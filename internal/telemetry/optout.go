@@ -16,9 +16,9 @@ type OptOutSignals struct {
 	// on the current invocation. Highest-precedence signal.
 	NoTelemetryFlag bool
 
-	// SpecScoreTelemetryZero is true when env var SPECSCORE_TELEMETRY=0
+	// SpecsCoreTelemetryZero is true when env var SPECSCORE_TELEMETRY=0
 	// (the literal string "0") was set.
-	SpecScoreTelemetryZero bool
+	SpecsCoreTelemetryZero bool
 
 	// DoNotTrack is true when env var DO_NOT_TRACK=1 (the literal string
 	// "1") was set — the rfc-ish convention.
@@ -94,7 +94,7 @@ func ResolveOptOut(sigs OptOutSignals, knownChannels []ChannelName) map[ChannelN
 		return out
 	}
 	// Rung 2: env-var opt-out (global).
-	if sigs.SpecScoreTelemetryZero || sigs.DoNotTrack {
+	if sigs.SpecsCoreTelemetryZero || sigs.DoNotTrack {
 		for _, name := range knownChannels {
 			out[name] = ChannelDecision{Enabled: false, Source: OptOutSourceEnvVar}
 		}

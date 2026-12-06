@@ -1903,7 +1903,7 @@ func stageRepoAt(t *testing.T, dir, repoSlug string) {
 	if err := os.MkdirAll(filepath.Join(dir, "spec", "ideas", "seeds"), 0o755); err != nil {
 		t.Fatalf("mkdir spec tree: %v", err)
 	}
-	yaml := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
 		"project:\n" +
 		"  title: " + repoSlug + "\n" +
 		"  org: " + repoSlug + "\n" +
@@ -1983,8 +1983,8 @@ func TestResolveTargetRepo_PathNoYaml(t *testing.T) {
 	if !errors.As(err, &ec) {
 		t.Fatalf("expected *exitcode.Error, got %T", err)
 	}
-	if ec.ExitCode() != exitcode.TargetNotSpecScore {
-		t.Errorf("exit code: got %d want %d", ec.ExitCode(), exitcode.TargetNotSpecScore)
+	if ec.ExitCode() != exitcode.TargetNotSpecsCore {
+		t.Errorf("exit code: got %d want %d", ec.ExitCode(), exitcode.TargetNotSpecsCore)
 	}
 }
 

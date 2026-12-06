@@ -5,14 +5,14 @@ status: Stable
 
 # Feature: Agent (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent?op=request-change) |
 
 **Status:** Stable
 **Source Ideas:** ai-agent-configuration-cli
 
 ## Summary
 
-The `agent` command group hosts verbs that configure AI coding agents for SpecScore-managed projects. Each verb generates or manages agent-specific instruction files that teach agents about SpecScore conventions, CLI commands, and available plugins.
+The `agent` command group hosts verbs that configure AI coding agents for SpecsCore-managed projects. Each verb generates or manages agent-specific instruction files that teach agents about SpecsCore conventions, CLI commands, and available plugins.
 
 ## Contents
 

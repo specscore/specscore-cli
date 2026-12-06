@@ -5,7 +5,7 @@ status: Stable
 
 # Feature: Usage Telemetry (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/telemetry/usage-telemetry?op=request-change) |
 **Status:** Stable
 **Date:** 2026-05-21
 **Owner:** alexandertrakhimenok
@@ -18,7 +18,7 @@ Implements the `usage-stats` channel registered against the parent [`cli/telemet
 
 ## Problem
 
-The parent Feature locked the shared plumbing (package boundary, opt-out, first-run notice, install_id, transmission timeout, channel registry). What remained was the product-analytics channel itself: how invocations turn into events, what those events carry, how plugin-driven and AI-agent-driven invocations are distinguished from human-typed CLI use, and how the resulting event stream answers the north-star question "did 100 developers install AND use SpecScore on a real spec twice within 7 days?"
+The parent Feature locked the shared plumbing (package boundary, opt-out, first-run notice, install_id, transmission timeout, channel registry). What remained was the product-analytics channel itself: how invocations turn into events, what those events carry, how plugin-driven and AI-agent-driven invocations are distinguished from human-typed CLI use, and how the resulting event stream answers the north-star question "did 100 developers install AND use SpecsCore on a real spec twice within 7 days?"
 
 This Feature is small on purpose. Every architectural decision that could have lived here was deliberately hoisted into the parent so a privacy reviewer auditing the data path has one place to read. The child encodes only what is unique to product analytics: PostHog as the destination, the caller-tagging mechanism, the event name and shape, and the north-star funnel definition.
 

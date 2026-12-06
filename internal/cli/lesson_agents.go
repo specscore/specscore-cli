@@ -5,10 +5,10 @@ package cli
 // action, streams a generic external-resource request to one configured
 // executable. Lesson semantics stop at this boundary: the adapter may map the
 // project-relative resource reference into an orchestrator association, but
-// the orchestrator must not parse SpecScore Doc-Kinds. Synchestra owns
+// the orchestrator must not parse SpecsCore Doc-Kinds. Synchestra owns
 // authorization, live transport, idempotency, receipts/retry, and resume audit;
 // the executable owns only the generic mapping, public-interface invocation,
-// and projection refresh write. SpecScore never opens an orchestrator database
+// and projection refresh write. SpecsCore never opens an orchestrator database
 // or queue.
 
 import (
@@ -71,7 +71,7 @@ func runLessonAgentsHook(ctx context.Context, hook, root string, payload []byte,
 }
 
 func lessonAgentsCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "agents <lesson>", Short: "Read durable Lesson agent context or invoke an explicit external hook", Long: "Reads the adapter-produced canonical Lesson projection at spec/lessons/<slug>/agents.json without network access. The core never writes this operational projection. --refresh, --open, --message, and --resume invoke only the executable configured by SPECSCORE_LESSON_AGENTS_HOOK, sending project context plus a canonical external-resource reference on stdin and streaming its result. Lesson semantics remain inside SpecScore; the adapter's orchestrator stays generic. Synchestra owns authorization, live messaging, idempotency, receipts/retry, and resume audit; the adapter owns generic mapping, public-interface invocation, and atomic projection refresh.", Args: cobra.ExactArgs(1), SilenceUsage: true, SilenceErrors: true, RunE: runLessonAgents}
+	cmd := &cobra.Command{Use: "agents <lesson>", Short: "Read durable Lesson agent context or invoke an explicit external hook", Long: "Reads the adapter-produced canonical Lesson projection at spec/lessons/<slug>/agents.json without network access. The core never writes this operational projection. --refresh, --open, --message, and --resume invoke only the executable configured by SPECSCORE_LESSON_AGENTS_HOOK, sending project context plus a canonical external-resource reference on stdin and streaming its result. Lesson semantics remain inside SpecsCore; the adapter's orchestrator stays generic. Synchestra owns authorization, live messaging, idempotency, receipts/retry, and resume audit; the adapter owns generic mapping, public-interface invocation, and atomic projection refresh.", Args: cobra.ExactArgs(1), SilenceUsage: true, SilenceErrors: true, RunE: runLessonAgents}
 	cmd.Flags().Bool("refresh", false, "ask the configured external hook to refresh its projection")
 	cmd.Flags().String("open", "", "ask the configured external hook to open one agent")
 	cmd.Flags().String("message", "", "ask the configured external hook to message one agent")

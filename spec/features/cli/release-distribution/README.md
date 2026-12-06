@@ -5,7 +5,7 @@ status: Implementing
 
 # Feature: CLI Release Distribution
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/release-distribution?op=request-change) |
 
 **Status:** Implementing
 **Source Ideas:** —
@@ -68,7 +68,7 @@ is merged.
 
 #### REQ: retain-homebrew-cask-packaging
 
-GoReleaser MUST continue to publish the SpecScore CLI Homebrew cask. Verifying
+GoReleaser MUST continue to publish the SpecsCore CLI Homebrew cask. Verifying
 the cask-install smoke check MUST NOT remove `homebrew_casks` configuration or
 change the cask release channel.
 
@@ -80,7 +80,7 @@ change the cask release channel.
 
 The release contract now enforces Developer ID signing, macOS notarization,
 and Gatekeeper validation fail-closed (`require_notarized_macos: true`, above),
-so SpecScore MAY recommend, install, upgrade, and collect runtime evidence
+so SpecsCore MAY recommend, install, upgrade, and collect runtime evidence
 through the Homebrew cask. This was verified on a real published artifact —
 `ingitdb/ingitdb-cli` `v0.65.11` (built with `toolchain go1.27.0`) satisfied its
 Designated Requirement (`certificate 1[...6.2.6]`, not the broken
@@ -108,7 +108,7 @@ regressed.
 **Requirements:** cli/release-distribution#req:macos-signed-and-notarized-artifact, cli/release-distribution#req:release-secret-forwarding, cli/release-distribution#req:fail-closed-macos-release-gate
 
 **Given** the five named Apple repository secrets have been configured,
-**When** the SpecScore CLI release workflow publishes a Darwin artifact,
+**When** the SpecsCore CLI release workflow publishes a Darwin artifact,
 **Then** GoReleaser signs and notarizes it, and the shared release workflow
 fails if the published artifact does not pass the notarization gate.
 
@@ -116,7 +116,7 @@ fails if the published artifact does not pass the notarization gate.
 
 **Requirements:** cli/release-distribution#req:retain-homebrew-cask-packaging, cli/release-distribution#req:block-homebrew-cask-until-verified
 
-**Given** the SpecScore CLI release path now has operator-verified Gatekeeper
+**Given** the SpecsCore CLI release path now has operator-verified Gatekeeper
 validation end-to-end,
 **When** it publishes a release,
 **Then** GoReleaser retains the Homebrew cask configuration, the raw release

@@ -28,7 +28,7 @@ type BackLink struct {
 }
 
 // repoQualifiedRe matches a leading `<repo-slug>:` prefix on a link
-// target, where <repo-slug> is the SpecScore slug grammar. A bare URL
+// target, where <repo-slug> is the SpecsCore slug grammar. A bare URL
 // scheme like `https://` is NOT a repo-slug prefix (the `//` after the
 // colon disqualifies it), so it is classified same-repo handling skips
 // it anyway since it won't end in the seed path.

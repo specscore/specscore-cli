@@ -1,4 +1,4 @@
-// Package rule parses, scaffolds, and indexes SpecScore Rule artifacts.
+// Package rule parses, scaffolds, and indexes SpecsCore Rule artifacts.
 //
 // A Rule is the *normative* artifact kind: one sentence an agent or human MUST
 // or MUST NEVER do, with the scope it binds, the reason it exists, the sources

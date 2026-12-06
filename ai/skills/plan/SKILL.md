@@ -1,11 +1,11 @@
 ---
 name: specscore-plan
 description: |
-  Read and scaffold a SpecScore project's plans — list plans, inspect a single plan's metadata and task-status rollup, and scaffold a new lint-clean Plan from a Source Feature, a Source Idea, or no source at all (source-less). Use whenever you need to read plans, check a plan's status, or create a new plan artifact. Status transitions are out of scope for this MVP.
+  Read and scaffold a SpecsCore project's plans — list plans, inspect a single plan's metadata and task-status rollup, and scaffold a new lint-clean Plan from a Source Feature, a Source Idea, or no source at all (source-less). Use whenever you need to read plans, check a plan's status, or create a new plan artifact. Status transitions are out of scope for this MVP.
 user-invocable: true
 ---
 
-# SpecScore plan management
+# SpecsCore plan management
 
 This skill wraps the `specscore plan` command family — the read-and-scaffold surface over a project's plans (`spec/plans/<slug>.md`). Pick the verb that matches your current need.
 
@@ -41,4 +41,4 @@ This wrapper covers **read and scaffold only.** `list` and `info` are read-only;
 
 ## Exit codes (shared)
 
-All `specscore plan` commands share the [SpecScore CLI exit-code contract](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/README.md#shared-exit-code-contract). Per-verb specifics in each reference.
+All `specscore plan` commands share the [SpecsCore CLI exit-code contract](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/README.md#shared-exit-code-contract). Per-verb specifics in each reference.

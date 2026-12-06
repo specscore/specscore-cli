@@ -46,7 +46,7 @@ type ScaffoldOptions struct {
 	// Each row is {Tier, Assumption, HowToValidate}. When empty, a
 	// lint-clean default table with one Must-be-true row is emitted.
 	Assumptions [][3]string
-	// SpecScore Integration overrides.
+	// SpecsCore Integration overrides.
 	NewFeatures  string
 	Existing     string
 	Dependencies string
@@ -237,7 +237,7 @@ func Scaffold(opts ScaffoldOptions) ([]byte, error) {
 	fmt.Fprintf(&out, "## Not Doing (and Why)\n\n%s\n\n", notDoing)
 	fmt.Fprintf(&out, "## Key Assumptions to Validate\n\n%s\n", tab.String())
 	out.WriteString("\n")
-	fmt.Fprintf(&out, "## SpecScore Integration\n\n")
+	fmt.Fprintf(&out, "## SpecsCore Integration\n\n")
 	fmt.Fprintf(&out, "- **New Features this would create:** %s\n", newFeats)
 	fmt.Fprintf(&out, "- **Existing Features affected:** %s\n", existing)
 	fmt.Fprintf(&out, "- **Dependencies:** %s\n\n", deps)

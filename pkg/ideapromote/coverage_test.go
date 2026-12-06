@@ -285,7 +285,7 @@ func TestReadConfigVerdictMode_NoConfig(t *testing.T) {
 func writeRepoConfig(t *testing.T, extra string) string {
 	t.Helper()
 	root := t.TempDir()
-	yaml := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
 		"project:\n" +
 		"  title: x\n" +
 		"  host: github.com\n" +

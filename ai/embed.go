@@ -1,4 +1,4 @@
-// Package ai embeds ai/skills -- SpecScore's canonical Agent Skills --
+// Package ai embeds ai/skills -- SpecsCore's canonical Agent Skills --
 // directly into the specscore binary.
 package ai
 

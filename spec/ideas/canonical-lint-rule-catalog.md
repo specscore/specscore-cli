@@ -14,15 +14,15 @@ status: Specified
 
 ## Problem Statement
 
-How might we give SpecScore users and maintainers one authoritative, always-accurate catalog of every lint rule and what it enforces, without a hand-maintained list that drifts from the 113-rule code registry?
+How might we give SpecsCore users and maintainers one authoritative, always-accurate catalog of every lint rule and what it enforces, without a hand-maintained list that drifts from the 113-rule code registry?
 
 ## Context
 
-SpecScore ships ~113 lint rules across families (idea-*, D-*, DI-*, I-*, plan/feature/misc). The de-facto source of truth is the `allRuleNames` map in `pkg/lint/lint.go` plus per-family ID slices (e.g. `decisionRuleIDs`, `decisionsIndexRuleIDs`). Human documentation is fragmented: idea rules are partially tabled in `spec/features/cli/spec/lint/README.md`, issue rules in `issue-rules/README.md`, and decision rules (D-*/DI-*) are documented nowhere. Newly added rules (three landed this session in #31/#32) get registered in code with no doc home. Users running `specscore spec lint` have no single place to discover what a rule enforces or what to `--ignore`. Related: the queued seed `linter-to-output-supported-prefixes-for-related-ideas` asks for a discoverable surface for supported values — the same discoverability theme.
+SpecsCore ships ~113 lint rules across families (idea-*, D-*, DI-*, I-*, plan/feature/misc). The de-facto source of truth is the `allRuleNames` map in `pkg/lint/lint.go` plus per-family ID slices (e.g. `decisionRuleIDs`, `decisionsIndexRuleIDs`). Human documentation is fragmented: idea rules are partially tabled in `spec/features/cli/spec/lint/README.md`, issue rules in `issue-rules/README.md`, and decision rules (D-*/DI-*) are documented nowhere. Newly added rules (three landed this session in #31/#32) get registered in code with no doc home. Users running `specscore spec lint` have no single place to discover what a rule enforces or what to `--ignore`. Related: the queued seed `linter-to-output-supported-prefixes-for-related-ideas` asks for a discoverable surface for supported values — the same discoverability theme.
 
 ## Recommended Direction
 
-Make the code registry the single source of truth and derive everything else from it. (1) Enrich the rule registry so each rule carries a one-line description and family/severity metadata (replace the bare `map[string]bool` with a structured registry). (2) Expose it at runtime via a `specscore rules` command (and/or `spec lint --list-rules`) so CLI users can discover and filter rules. (3) Generate a committed markdown catalog from the registry. (4) Guarantee zero drift with a meta-lint rule (dogfooding SpecScore on itself) that fails CI if the generated catalog and the registry diverge. This serves both audiences — runtime discovery for end users, a maintained doc + CI enforcement for contributors — and makes silent drift impossible.
+Make the code registry the single source of truth and derive everything else from it. (1) Enrich the rule registry so each rule carries a one-line description and family/severity metadata (replace the bare `map[string]bool` with a structured registry). (2) Expose it at runtime via a `specscore rules` command (and/or `spec lint --list-rules`) so CLI users can discover and filter rules. (3) Generate a committed markdown catalog from the registry. (4) Guarantee zero drift with a meta-lint rule (dogfooding SpecsCore on itself) that fails CI if the generated catalog and the registry diverge. This serves both audiences — runtime discovery for end users, a maintained doc + CI enforcement for contributors — and makes silent drift impossible.
 
 ## Alternatives Considered
 
@@ -50,7 +50,7 @@ A two-to-three-week slice: structured registry with descriptions for all current
 | Might-be-true | One `specscore rules` command plus a generated doc covers both audiences without per-family doc pages or a web surface. | Prototype the command + generated catalog; get maintainer feedback before investing in richer surfaces. |
 
 
-## SpecScore Integration
+## SpecsCore Integration
 
 - **New Features this would create:** likely two — (a) a structured rule registry + `specscore rules` command (runtime discovery/filtering); (b) a generated rule-catalog doc + meta-lint drift-guard (maintainer doc + CI enforcement). Split decided at spec time.
 - **Existing Features affected:** `cli/spec/lint` (registry refactor from `map[string]bool` to structured metadata); the partial idea-rules table in `spec/features/cli/spec/lint/README.md` would be superseded by the generated catalog.

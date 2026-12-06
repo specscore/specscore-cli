@@ -50,7 +50,7 @@ func Run(args []string) error {
 func newRootCommand() (*cobra.Command, []fang.Option) {
 	rootCmd := &cobra.Command{
 		Use:           "specscore",
-		Short:         "SpecScore CLI — validate and query specification repositories",
+		Short:         "SpecsCore CLI — validate and query specification repositories",
 		Version:       buildInfo.Short(),
 		SilenceUsage:  true,
 		SilenceErrors: true,

@@ -18,7 +18,7 @@ func TestDebugError_HonorsOptOutByDefault(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, ".specscore"), 0o700); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	body := "# SpecScore Telemetry Preferences: https://specscore.md/telemetry-preferences\ncrash-reports: false\n"
+	body := "# SpecsCore Telemetry Preferences: https://specscore.md/telemetry-preferences\ncrash-reports: false\n"
 	if err := os.WriteFile(filepath.Join(home, ".specscore", "telemetry.yaml"), []byte(body), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestDebugError_ForceBypassesOptOut(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 	yamlPath := filepath.Join(home, ".specscore", "telemetry.yaml")
-	original := []byte("# SpecScore Telemetry Preferences: https://specscore.md/telemetry-preferences\ncrash-reports: false\n")
+	original := []byte("# SpecsCore Telemetry Preferences: https://specscore.md/telemetry-preferences\ncrash-reports: false\n")
 	if err := os.WriteFile(yamlPath, original, 0o600); err != nil {
 		t.Fatalf("write: %v", err)
 	}

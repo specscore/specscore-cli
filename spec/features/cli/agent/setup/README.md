@@ -5,14 +5,14 @@ status: Stable
 
 # Feature: Agent Setup (CLI)
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=explore) | [Edit](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=edit) | [Ask question](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=ask) | [Request change](https://specscore.studio/app/github.com/specscore/specscore-cli/spec/features/cli/agent/setup?op=request-change) |
 
 **Status:** Stable
 **Source Ideas:** ai-agent-configuration-cli, agent-setup-skill-bundles
 
 ## Summary
 
-`specscore agent setup` generates agent-specific instruction/rules files for AI coding agents in a SpecScore-managed project. Each generated file teaches the agent about SpecScore conventions, the spec tree structure, key CLI commands (with the correct `--caller` flag), and (where applicable) plugin installation instructions. The command supports eight agents in its MVP: Claude Code, Codex, GitHub Copilot, Cursor, Antigravity, Pi, OpenCode, and the DeepSeek Harness. For every agent with a confirmed project skills directory — all but Pi — the command also copies SpecScore's invokable skill bundles there, so agents without a skill marketplace get the same skills Claude Code installs from its plugin. Every path the command adds, modifies, or skips is reported.
+`specscore agent setup` generates agent-specific instruction/rules files for AI coding agents in a SpecsCore-managed project. Each generated file teaches the agent about SpecsCore conventions, the spec tree structure, key CLI commands (with the correct `--caller` flag), and (where applicable) plugin installation instructions. The command supports eight agents in its MVP: Claude Code, Codex, GitHub Copilot, Cursor, Antigravity, Pi, OpenCode, and the DeepSeek Harness. For every agent with a confirmed project skills directory — all but Pi — the command also copies SpecsCore's invokable skill bundles there, so agents without a skill marketplace get the same skills Claude Code installs from its plugin. Every path the command adds, modifies, or skips is reported.
 
 ## Synopsis
 
@@ -24,7 +24,7 @@ Agent names may be given as separate positional arguments (`claude codex`) or as
 
 ## Problem
 
-SpecScore-managed projects benefit greatly from AI coding agents that understand the spec tree, lifecycle conventions, and CLI commands. Today, teaching an agent about SpecScore requires manually authoring an instruction file (`CLAUDE.md`, `.cursorrules`, etc.) with project-specific content, or knowing about the `ai-plugin-specscore` Claude Code plugin. Most users skip this step, leading to agents that ignore specs or invoke the CLI without `--caller`, making telemetry segmentation impossible.
+SpecsCore-managed projects benefit greatly from AI coding agents that understand the spec tree, lifecycle conventions, and CLI commands. Today, teaching an agent about SpecsCore requires manually authoring an instruction file (`CLAUDE.md`, `.cursorrules`, etc.) with project-specific content, or knowing about the `ai-plugin-specscore` Claude Code plugin. Most users skip this step, leading to agents that ignore specs or invoke the CLI without `--caller`, making telemetry segmentation impossible.
 
 `agent setup` closes this gap with a one-line command: `specscore agent setup claude copilot cursor` generates correctly structured instruction files for all three agents, each containing the project title, spec tree overview, CLI command examples with `--caller`, and agent-specific extras (plugin pointers, MDC frontmatter). The command mirrors the `init` pattern: idempotent, skip-existing-unless-forced, documented exit codes.
 
@@ -32,11 +32,11 @@ SpecScore-managed projects benefit greatly from AI coding agents that understand
 
 ### Project root requirement
 
-The command requires an existing SpecScore-managed project.
+The command requires an existing SpecsCore-managed project.
 
 #### REQ: specscore-project-required
 
-The command MUST resolve the project root via the shared `resolveSpecRoot` heuristic (walk up from `--project` or cwd looking for `specscore.yaml`). If `specscore.yaml` does not exist at the resolved root, the command MUST exit `6` (TargetNotSpecScore) with a message suggesting `specscore init`. The project root resolution follows the same convention as `idea new`, `decision new`, and other spec-mutating verbs.
+The command MUST resolve the project root via the shared `resolveSpecRoot` heuristic (walk up from `--project` or cwd looking for `specscore.yaml`). If `specscore.yaml` does not exist at the resolved root, the command MUST exit `6` (TargetNotSpecsCore) with a message suggesting `specscore init`. The project root resolution follows the same convention as `idea new`, `decision new`, and other spec-mutating verbs.
 
 ### Agent selection
 
@@ -125,11 +125,11 @@ The Claude Code config file (`CLAUDE.md`) MUST include the `ai-plugin-specscore`
 
 ### Skill bundle copying
 
-For agents with a skills directory, `agent setup` copies SpecScore's invokable skill bundles into that directory alongside writing the instruction file. This gives agents without a skill marketplace (notably Cursor) the same skills Claude Code installs from its plugin.
+For agents with a skills directory, `agent setup` copies SpecsCore's invokable skill bundles into that directory alongside writing the instruction file. This gives agents without a skill marketplace (notably Cursor) the same skills Claude Code installs from its plugin.
 
 #### REQ: skill-copy-default-on
 
-For each requested agent that has a skills directory (per `skills-dir-agents-mvp`), the command MUST copy the SpecScore skill bundles into that directory by default — no extra flag required. Agents without a skills directory are unaffected.
+For each requested agent that has a skills directory (per `skills-dir-agents-mvp`), the command MUST copy the SpecsCore skill bundles into that directory by default — no extra flag required. Agents without a skills directory are unaffected.
 
 #### REQ: no-skills-flag
 
@@ -137,7 +137,7 @@ When `--no-skills` is supplied, the command MUST NOT copy any skill bundles for 
 
 #### REQ: skill-bundle-source
 
-The skill bundles are downloaded from GitHub via the SpecScore marketplace registry, in three steps: (1) fetch the marketplace manifest (`specscore/ai-marketplace` → `.claude-plugin/marketplace.json`); (2) for each referenced plugin, fetch that plugin repo's manifest; (3) download the skill files the plugin manifests enumerate. The marketplace base location is overridable via an environment variable for testing and self-hosted mirrors, defaulting to the public GitHub source. There is no binary-embedded fallback: when GitHub is unreachable, or any manifest or skill file cannot be fetched, the command MUST still write the instruction files, report a clear error for the skill-copy step that names the unreachable source, exit `10`, and MUST NOT leave a partial skill directory behind.
+The skill bundles are downloaded from GitHub via the SpecsCore marketplace registry, in three steps: (1) fetch the marketplace manifest (`specscore/ai-marketplace` → `.claude-plugin/marketplace.json`); (2) for each referenced plugin, fetch that plugin repo's manifest; (3) download the skill files the plugin manifests enumerate. The marketplace base location is overridable via an environment variable for testing and self-hosted mirrors, defaulting to the public GitHub source. There is no binary-embedded fallback: when GitHub is unreachable, or any manifest or skill file cannot be fetched, the command MUST still write the instruction files, report a clear error for the skill-copy step that names the unreachable source, exit `10`, and MUST NOT leave a partial skill directory behind.
 
 #### REQ: marketplace-ref-override
 
@@ -200,7 +200,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:specscore-project-required, cli/agent/setup#req:content-includes-caller, cli/agent/setup#req:claude-plugin-pointer, cli/agent/setup#req:project-title-in-content
 
-**Given** an initialized SpecScore project with `project.title: "My Project"` in `specscore.yaml`
+**Given** an initialized SpecsCore project with `project.title: "My Project"` in `specscore.yaml`
 **When** `specscore agent setup claude --project <root>` runs
 **Then** `CLAUDE.md` is created at the project root; its content contains the string `My Project`, the string `--caller claude`, and the string `/plugin install specscore@specscore`; the command exits `0`.
 
@@ -208,7 +208,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:agent-names-required, cli/agent/setup#req:parent-dirs-created
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup claude copilot cursor --project <root>` runs
 **Then** `CLAUDE.md`, `.github/copilot-instructions.md`, and `.cursor/rules/specscore.mdc` are all created; parent directories `.github/` and `.cursor/rules/` are created automatically; the command exits `0`.
 
@@ -216,7 +216,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:supported-agents-mvp, cli/agent/setup#req:duplicate-path-dedup
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup --all --project <root>` runs
 **Then** all seven agent config files are created (with `AGENTS.md` created once and the second agent targeting it skipped); stdout contains a skip message for the duplicate path; the command exits `0`.
 
@@ -224,7 +224,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:agent-name-validation
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup notreal --project <root>` runs
 **Then** the command exits `2` with an error message containing `unknown agent` and listing supported agents.
 
@@ -232,7 +232,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:agent-names-required
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup --project <root>` runs (no agent names, no `--all`)
 **Then** the command exits `2` with a message listing supported agents.
 
@@ -240,7 +240,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:all-flag-exclusive
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup --all claude --project <root>` runs
 **Then** the command exits `2` with a message about mutual exclusivity.
 
@@ -248,7 +248,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:idempotent-skip
 
-**Given** an initialized SpecScore project with an existing `CLAUDE.md` containing `existing content`
+**Given** an initialized SpecsCore project with an existing `CLAUDE.md` containing `existing content`
 **When** `specscore agent setup claude --project <root>` runs without `--force`
 **Then** `CLAUDE.md` is preserved byte-identical (`existing content`); stdout contains a skip message mentioning `--force`; the command exits `0`.
 
@@ -256,7 +256,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:force-overwrites
 
-**Given** an initialized SpecScore project with an existing `CLAUDE.md`
+**Given** an initialized SpecsCore project with an existing `CLAUDE.md`
 **When** `specscore agent setup claude --force --project <root>` runs
 **Then** `CLAUDE.md` is replaced with freshly rendered content; stdout reports it as `modified`; the command exits `0`.
 
@@ -274,15 +274,15 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Given** a directory with `spec/features/` but no `specscore.yaml`
 **When** `specscore agent setup claude --project <dir>` runs
-**Then** the command exits `6` (TargetNotSpecScore) with a message suggesting `specscore init`.
+**Then** the command exits `6` (TargetNotSpecsCore) with a message suggesting `specscore init`.
 
 ### AC: cursor-mdc-format
 
 **Requirements:** cli/agent/setup#req:cursor-mdc-format
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup cursor --project <root>` runs
-**Then** `.cursor/rules/specscore.mdc` starts with `---`, contains `alwaysApply: true` and `description:` in the frontmatter, and contains SpecScore content below the closing `---`.
+**Then** `.cursor/rules/specscore.mdc` starts with `---`, contains `alwaysApply: true` and `description:` in the frontmatter, and contains SpecsCore content below the closing `---`.
 
 ### AC: fallback-title
 
@@ -296,7 +296,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:comma-separated-agent-list
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup claude,cursor --project <root>` runs
 **Then** both `CLAUDE.md` and `.cursor/rules/specscore.mdc` are created exactly as if `claude cursor` had been passed as separate arguments; the command exits `0`.
 
@@ -304,7 +304,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:skill-copy-default-on, cli/agent/setup#req:skills-dir-agents-mvp, cli/agent/setup#req:skill-copy-raw-markdown, cli/agent/setup#req:skills-parent-dirs-created
 
-**Given** an initialized SpecScore project with no `.cursor/` directory
+**Given** an initialized SpecsCore project with no `.cursor/` directory
 **When** `specscore agent setup cursor --project <root>` runs
 **Then** `.cursor/skills/` is created and populated with per-skill subdirectories whose skill files match the source bundles byte-for-byte; the command exits `0`.
 
@@ -312,15 +312,15 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:skill-copy-idempotent
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup claude --project <root>` runs
-**Then** `.claude/skills/` is created and populated with the SpecScore skill bundles regardless of whether the `ai-plugin-specscore` marketplace plugin is installed; the command exits `0`.
+**Then** `.claude/skills/` is created and populated with the SpecsCore skill bundles regardless of whether the `ai-plugin-specscore` marketplace plugin is installed; the command exits `0`.
 
 ### AC: no-skills-suppresses-copy
 
 **Requirements:** cli/agent/setup#req:no-skills-flag
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup cursor --no-skills --project <root>` runs
 **Then** `.cursor/rules/specscore.mdc` is created but no `.cursor/skills/` directory is created; the command exits `0`.
 
@@ -328,7 +328,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:skills-dir-agents-mvp
 
-**Given** an initialized SpecScore project
+**Given** an initialized SpecsCore project
 **When** `specscore agent setup pi.dev --project <root>` runs
 **Then** `AGENTS.md` is created and no skills directory is created for Pi; the command exits `0`.
 
@@ -336,7 +336,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:skills-dir-agents-mvp
 
-**Given** an initialized SpecScore project where `codex` and `antigravity.google` both resolve to `.agents/skills/`
+**Given** an initialized SpecsCore project where `codex` and `antigravity.google` both resolve to `.agents/skills/`
 **When** `specscore agent setup codex antigravity.google --project <root>` runs
 **Then** `.agents/skills/` is populated exactly as it would be for either agent alone, each skill file is reported once rather than once per agent, `codex.md` and `GEMINI.md` are both created, and the command exits `0`.
 
@@ -344,7 +344,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:skill-copy-idempotent
 
-**Given** an initialized SpecScore project where a skill file under `.cursor/skills/` already exists with `custom content`
+**Given** an initialized SpecsCore project where a skill file under `.cursor/skills/` already exists with `custom content`
 **When** `specscore agent setup cursor --project <root>` runs without `--force`
 **Then** that skill file is preserved byte-identical; stdout contains a skip line mentioning `--force`; the command exits `0`.
 
@@ -352,7 +352,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:per-path-change-report
 
-**Given** an initialized SpecScore project with no existing agent files
+**Given** an initialized SpecsCore project with no existing agent files
 **When** `specscore agent setup cursor --project <root>` runs
 **Then** stdout contains an `added` line for `.cursor/rules/specscore.mdc` and an `added` line for each copied skill file; the command exits `0`.
 
@@ -360,7 +360,7 @@ Positional arguments: one or more agent names from the supported set, given sepa
 
 **Requirements:** cli/agent/setup#req:skill-bundle-source
 
-**Given** an initialized SpecScore project with the GitHub marketplace source unreachable
+**Given** an initialized SpecsCore project with the GitHub marketplace source unreachable
 **When** `specscore agent setup cursor --project <root>` runs
 **Then** `.cursor/rules/specscore.mdc` is still written, the skill-copy step reports an error naming the unreachable source, no partial `.cursor/skills/` content is left behind, and the command exits `10`.
 

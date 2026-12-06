@@ -1,4 +1,4 @@
-// Package journal implements the SpecScore activity journal: an append-only,
+// Package journal implements the SpecsCore activity journal: an append-only,
 // date-sharded event store plus on-demand day/week/month summary rollups.
 package journal
 

@@ -8,7 +8,7 @@ import (
 )
 
 func validDecisionsIndex() string {
-	return `# SpecScore Decisions
+	return `# SpecsCore Decisions
 
 Some intro text.
 

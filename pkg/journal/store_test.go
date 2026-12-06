@@ -12,7 +12,7 @@ import (
 )
 
 // Persistence and storage layout are the dalgo driver's concern, not
-// SpecScore's. These tests exercise the journal Store's behavior through the
+// SpecsCore's. These tests exercise the journal Store's behavior through the
 // dalgo abstraction only — they never inspect on-disk files or record format.
 
 func TestStore_OpenIsIdempotent(t *testing.T) {

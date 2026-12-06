@@ -11,10 +11,10 @@ import (
 	"github.com/specscore/specscore-cli/pkg/exitcode"
 )
 
-// stageRelocateRepo creates a SpecScore-managed repo dir at
+// stageRelocateRepo creates a SpecsCore-managed repo dir at
 // <parent>/<name> with project.org=project.repo=<repoSlug>. Returns
 // the repo's absolute path. The shared org=repo convention matches the
-// single-org SpecScore workspaces these tests model; Task 4's cross-
+// single-org SpecsCore workspaces these tests model; Task 4's cross-
 // repo link rewrite reads project.org from the target repo, so setting
 // it here lets every test fixture build well-formed GitHub URLs without
 // per-test boilerplate.
@@ -24,7 +24,7 @@ func stageRelocateRepo(t *testing.T, parent, name, repoSlug string) string {
 	if err := os.MkdirAll(filepath.Join(root, "spec", "ideas", "seeds"), 0o755); err != nil {
 		t.Fatalf("mkdir spec tree: %v", err)
 	}
-	yaml := "# SpecScore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
 		"project:\n" +
 		"  title: " + name + "\n" +
 		"  org: " + repoSlug + "\n" +
@@ -143,7 +143,7 @@ func TestIdeaRelocateCLI_ToRepoPathFormBypassesScan(t *testing.T) {
 }
 
 // AC: to-repo-without-specscore-yaml-rejected
-func TestIdeaRelocateCLI_ToRepoWithoutSpecScoreYamlRejected(t *testing.T) {
+func TestIdeaRelocateCLI_ToRepoWithoutSpecsCoreYamlRejected(t *testing.T) {
 	parent := t.TempDir()
 	source := stageRelocateRepo(t, parent, "src", "src")
 	bareDir := filepath.Join(parent, "bare")
@@ -153,8 +153,8 @@ func TestIdeaRelocateCLI_ToRepoWithoutSpecScoreYamlRejected(t *testing.T) {
 	writeIdeaFile(t, source, "foo")
 
 	_, _, err := runIdeaRelocateCLI(t, source, "foo", "--to-repo=../bare")
-	if got := exitCodeFromErr(t, err); got != exitcode.TargetNotSpecScore {
-		t.Errorf("exit code: got %d want %d (TargetNotSpecScore)", got, exitcode.TargetNotSpecScore)
+	if got := exitCodeFromErr(t, err); got != exitcode.TargetNotSpecsCore {
+		t.Errorf("exit code: got %d want %d (TargetNotSpecsCore)", got, exitcode.TargetNotSpecsCore)
 	}
 }
 

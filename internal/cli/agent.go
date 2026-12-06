@@ -79,7 +79,7 @@ func findAgent(name string) (agentDef, bool) {
 func agentCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "agent",
-		Short: "AI coding agent integration — configure agents for this SpecScore project",
+		Short: "AI coding agent integration — configure agents for this SpecsCore project",
 	}
 	cmd.AddCommand(agentSetupCommand())
 	return cmd
@@ -88,9 +88,9 @@ func agentCommand() *cobra.Command {
 func agentSetupCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "setup [agent-name...]",
-		Short: "Generate agent-specific instruction files for this SpecScore project",
+		Short: "Generate agent-specific instruction files for this SpecsCore project",
 		Long: `Writes an instruction/rules file for each named AI coding agent,
-teaching the agent about SpecScore conventions and CLI commands.
+teaching the agent about SpecsCore conventions and CLI commands.
 
 Supported agents: ` + strings.Join(supportedAgentNames(), ", ") + `
 
@@ -131,7 +131,7 @@ func runAgentSetup(cmd *cobra.Command, args []string) error {
 	}
 
 	if _, statErr := os.Stat(filepath.Join(root, projectdef.SpecConfigFile)); os.IsNotExist(statErr) {
-		return exitcode.Newf(exitcode.TargetNotSpecScore,
+		return exitcode.Newf(exitcode.TargetNotSpecsCore,
 			"no specscore.yaml at %s — run specscore init first", root)
 	}
 
@@ -208,7 +208,7 @@ func writeAgentFile(w io.Writer, root, relPath string, content []byte, force boo
 	return nil
 }
 
-// copySkillBundles downloads the SpecScore skill bundles and copies them into
+// copySkillBundles downloads the SpecsCore skill bundles and copies them into
 // the skills directory of every requested agent that has one. Agents without a
 // skills directory are left untouched. A download failure surfaces as exit 10
 // with no partial skills directory written. Verifies #ac:skill-copy-default-on,
@@ -249,9 +249,9 @@ func copySkillBundles(w io.Writer, root string, agents []agentDef, force bool, r
 }
 
 func specscopeSection(callerID, projectTitle string) string {
-	return fmt.Sprintf(`This is a SpecScore-managed project (%s).
+	return fmt.Sprintf(`This is a SpecsCore-managed project (%s).
 
-Specifications live under spec/ following the SpecScore format:
+Specifications live under spec/ following the SpecsCore format:
 - spec/features/ — feature specifications (one per sub-system)
 - spec/ideas/ — pre-spec one-pagers exploring problem-direction-MVP
 - spec/issues/ — reported observations of broken behavior
@@ -282,7 +282,7 @@ func claudeTemplate(projectTitle string) string {
 
 ## Claude Code Plugin
 
-For richer integration, install the SpecScore plugin:
+For richer integration, install the SpecsCore plugin:
 
 %s
 
@@ -301,7 +301,7 @@ func copilotTemplate(projectTitle string) string {
 
 func cursorTemplate(projectTitle string) string {
 	return fmt.Sprintf(`---
-description: SpecScore project conventions and CLI usage
+description: SpecsCore project conventions and CLI usage
 alwaysApply: true
 ---
 
