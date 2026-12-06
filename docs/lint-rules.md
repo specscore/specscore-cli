@@ -2,7 +2,7 @@
 
 Generated from the lint rule registry. Do not edit by hand.
 
-Total rules: 188
+Total rules: 199
 
 ## capability
 
@@ -69,6 +69,17 @@ Total rules: 188
 | DI-row-content-sync | error | Requires active decision index rows to mirror artifact title, status, date, tags, and affected features; --fix reconciles drift. |
 | DI-status-excludes-archived | error | Requires the active index to exclude archived decisions. |
 
+## effort
+
+| Rule | Severity | Description |
+| --- | --- | --- |
+| effort-depends-acyclic | error | Requires Effort Depends on references to resolve and remain acyclic (E12). |
+| effort-explicit-completion | error | Requires Completed Efforts to record explicit Completed by and Completed at attribution; never auto-completed (E15). |
+| effort-immutable-type | error | Enforces immutable Effort slug, '# Effort:' title prefix, and canonical effort-specification format URL (E5). |
+| effort-parent-acyclic | error | Requires optional Effort Epic and Parent references to resolve and remain acyclic (E11). |
+| effort-separated-state | error | Enforces separated Effort Lifecycle, Execution, Readiness, and Attention state dimensions (E18). |
+| effort-valid-type | error | Requires Effort Type to belong to the built-in effort type vocabulary (E9). |
+
 ## entity
 
 | Rule | Severity | Description |
@@ -88,6 +99,16 @@ Total rules: 188
 | entity-single-file | error | Requires each entity to be a single file, not a directory. |
 | entity-slug-format | error | Requires entity filenames to use kebab-case slugs. |
 | entity-title-format | error | Requires the entity H1 title to follow the canonical format. |
+
+## epic
+
+| Rule | Severity | Description |
+| --- | --- | --- |
+| epic-depends-acyclic | error | Requires Epic Depends on references to resolve and remain acyclic (E12). |
+| epic-explicit-completion | error | Requires Completed Epics to record explicit Completed by and Completed at attribution; never auto-completed (E15). |
+| epic-immutable-type | error | Enforces immutable Epic slug, '# Epic:' title prefix, and canonical epic-specification format URL (E5). |
+| epic-parent-acyclic | error | Requires optional Epic Parent reference to resolve and remain acyclic (E11). |
+| epic-separated-state | error | Enforces separated Epic Lifecycle, Execution, Readiness, and Attention state dimensions (E18). |
 
 ## feature
 
