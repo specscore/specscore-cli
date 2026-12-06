@@ -52,6 +52,23 @@ var RequiredSections = []string{
 	"Open Questions",
 }
 
+// LegacySectionAliases maps pre-BR1 Idea section headings to their canonical
+// post-BR1 required section name so unmigrated consumer repositories continue
+// to lint cleanly during the SpecScore -> SpecsCore migration.
+var LegacySectionAliases = map[string]string{
+	"SpecScore Integration": "SpecsCore Integration",
+}
+
+// CanonicalSectionTitle returns the canonical section title for title,
+// mapping known legacy aliases (such as "SpecScore Integration") to their
+// current canonical name.
+func CanonicalSectionTitle(title string) string {
+	if canonical, ok := LegacySectionAliases[title]; ok {
+		return canonical
+	}
+	return title
+}
+
 // RequiredHeaderFields lists required **X:** fields in order.
 var RequiredHeaderFields = []string{
 	"Status",

@@ -1739,3 +1739,28 @@ func TestCheckIdeas_BothTypesPassFullValidation(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckIdeas_LegacySpecScoreIntegrationSectionAccepted verifies that Ideas
+// authored before BR1 with "## SpecScore Integration" remain lint-clean during
+// the Wave 0/1/2 migration alongside canonical "## SpecsCore Integration".
+func TestCheckIdeas_LegacySpecScoreIntegrationSectionAccepted(t *testing.T) {
+	legacyBody := strings.Replace(
+		validIdeaBody("Legacy Section", "Draft", nil),
+		"## SpecsCore Integration",
+		"## SpecScore Integration",
+		1,
+	)
+	specRoot := writeSpec(t, map[string]string{
+		"ideas/README.md":          activeIndexWith("legacy-section"),
+		"ideas/archived/README.md": archivedIndex,
+		"ideas/legacy-section.md":  legacyBody,
+		"features/auth/README.md":  featureBody("Auth", "Approved", ""),
+	})
+	vs, err := CheckIdeas(specRoot, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hasRule(vs, "idea-required-sections") {
+		t.Errorf("expected legacy '## SpecScore Integration' section to satisfy idea-required-sections, got: %+v", vs)
+	}
+}

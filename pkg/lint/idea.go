@@ -425,13 +425,16 @@ func ideaFileRules(p *idea.Idea, relPath string, archived bool, isProposal bool,
 	}
 
 	// idea-required-sections (in order)
-	presentOrder := []string{}
+	presentSet := make(map[string]bool, len(p.Sections))
+	presentOrder := make([]string, 0, len(p.Sections))
 	for _, s := range p.Sections {
-		presentOrder = append(presentOrder, s.Title)
+		canon := idea.CanonicalSectionTitle(s.Title)
+		presentSet[canon] = true
+		presentOrder = append(presentOrder, canon)
 	}
 	var missing []string
 	for _, req := range idea.RequiredSections {
-		if _, ok := p.SectionByTitle[req]; !ok {
+		if !presentSet[req] {
 			missing = append(missing, req)
 		}
 	}
