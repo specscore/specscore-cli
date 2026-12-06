@@ -268,6 +268,19 @@ var builtinRules = []Rule{
 	{ID: "entity-required-sections", Family: "entity", Severity: "error", Description: "Requires every mandatory entity body section to be present."},
 	{ID: "entity-properties-table-managed", Family: "entity", Severity: "error", Description: "Requires the entity Properties table to be managed."},
 	{ID: "entity-referenced-by-managed", Family: "entity", Severity: "error", Description: "Requires the entity Referenced by section to be managed."},
+
+	// Epic and Effort lint rules (Effort 003a: E5, E9, E11, E12, E15, E18).
+	{ID: "epic-immutable-type", Family: "epic", Severity: "error", Description: "Enforces immutable Epic slug, '# Epic:' title prefix, and canonical epic-specification format URL (E5)."},
+	{ID: "epic-separated-state", Family: "epic", Severity: "error", Description: "Enforces separated Epic Lifecycle, Execution, Readiness, and Attention state dimensions (E18)."},
+	{ID: "epic-parent-acyclic", Family: "epic", Severity: "error", Description: "Requires optional Epic Parent reference to resolve and remain acyclic (E11)."},
+	{ID: "epic-depends-acyclic", Family: "epic", Severity: "error", Description: "Requires Epic Depends on references to resolve and remain acyclic (E12)."},
+	{ID: "epic-explicit-completion", Family: "epic", Severity: "error", Description: "Requires Completed Epics to record explicit Completed by and Completed at attribution; never auto-completed (E15)."},
+	{ID: "effort-immutable-type", Family: "effort", Severity: "error", Description: "Enforces immutable Effort slug, '# Effort:' title prefix, and canonical effort-specification format URL (E5)."},
+	{ID: "effort-valid-type", Family: "effort", Severity: "error", Description: "Requires Effort Type to belong to the built-in effort type vocabulary (E9)."},
+	{ID: "effort-separated-state", Family: "effort", Severity: "error", Description: "Enforces separated Effort Lifecycle, Execution, Readiness, and Attention state dimensions (E18)."},
+	{ID: "effort-parent-acyclic", Family: "effort", Severity: "error", Description: "Requires optional Effort Epic and Parent references to resolve and remain acyclic (E11)."},
+	{ID: "effort-depends-acyclic", Family: "effort", Severity: "error", Description: "Requires Effort Depends on references to resolve and remain acyclic (E12)."},
+	{ID: "effort-explicit-completion", Family: "effort", Severity: "error", Description: "Requires Completed Efforts to record explicit Completed by and Completed at attribution; never auto-completed (E15)."},
 }
 
 func init() {

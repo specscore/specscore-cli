@@ -274,6 +274,12 @@ func newLinter(opts Options) *linter {
 		l.ruleSet[n] = rc
 	}
 
+	// Register Epic & Effort rules checker under EP-001..EP-005 and EF-001..EF-006.
+	efc := newEffortRulesChecker()
+	for _, n := range effortRuleIDs {
+		l.ruleSet[n] = efc
+	}
+
 	// Register custom checkers
 	for _, c := range customCheckers {
 		l.ruleSet[c.Name()] = &customCheckerAdapter{c}
