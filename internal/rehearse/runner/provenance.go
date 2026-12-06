@@ -17,8 +17,77 @@ type RunReport struct {
 	RunnerVersion string           `json:"runner_version"`
 	GitSHA        string           `json:"git_sha"`
 	GitDirty      bool             `json:"git_dirty"`
+	Environment   string           `json:"environment,omitempty"`
+	BuildID       string           `json:"build_id,omitempty"`
 	StartedAt     string           `json:"started_at"`
 	Scenarios     []ScenarioReport `json:"scenarios"`
+}
+
+// Staleness statuses returned by EvaluateStaleness (Effort 007 / IG-4).
+const (
+	StalenessFresh        = "fresh"
+	StalenessStale        = "stale"
+	StalenessInconclusive = "inconclusive"
+)
+
+// Staleness summarizes whether a persisted Rehearse RunReport still matches the
+// current repository revision and working-tree cleanliness.
+type Staleness struct {
+	Fresh        bool   `json:"fresh"`
+	Status       string `json:"status"`
+	Reason       string `json:"reason,omitempty"`
+	ReportSHA    string `json:"report_sha,omitempty"`
+	CurrentSHA   string `json:"current_sha,omitempty"`
+	ReportDirty  bool   `json:"report_dirty,omitempty"`
+	CurrentDirty bool   `json:"current_dirty,omitempty"`
+}
+
+// EnvironmentProvenance reads optional, explicit environment and build
+// identifiers from process environment variables without inventing values.
+func EnvironmentProvenance() (environment string, buildID string) {
+	environment = strings.TrimSpace(os.Getenv("SPECSCORE_REHEARSE_ENV"))
+	buildID = strings.TrimSpace(os.Getenv("SPECSCORE_REHEARSE_BUILD_ID"))
+	if buildID == "" {
+		buildID = strings.TrimSpace(os.Getenv("GITHUB_RUN_ID"))
+	}
+	return environment, buildID
+}
+
+// EvaluateStaleness deterministically determines whether a Rehearse RunReport
+// is fresh, stale, or inconclusive against the current Git HEAD SHA and dirty
+// state (Effort 007 / IG-4).
+func EvaluateStaleness(report RunReport, currentSHA string, currentDirty bool) Staleness {
+	reportSHA := strings.TrimSpace(report.GitSHA)
+	headSHA := strings.TrimSpace(currentSHA)
+	base := Staleness{
+		ReportSHA:    reportSHA,
+		CurrentSHA:   headSHA,
+		ReportDirty:  report.GitDirty,
+		CurrentDirty: currentDirty,
+	}
+	if reportSHA == "" || headSHA == "" {
+		base.Status = StalenessInconclusive
+		base.Reason = "missing_git_sha"
+		return base
+	}
+	if report.GitDirty {
+		base.Status = StalenessStale
+		base.Reason = "recorded_from_dirty_worktree"
+		return base
+	}
+	if reportSHA != headSHA {
+		base.Status = StalenessStale
+		base.Reason = "head_advanced"
+		return base
+	}
+	if currentDirty {
+		base.Status = StalenessStale
+		base.Reason = "worktree_dirty"
+		return base
+	}
+	base.Fresh = true
+	base.Status = StalenessFresh
+	return base
 }
 
 // GitProvenance collects HEAD SHA and dirty flag from the working tree at dir.
@@ -80,6 +149,7 @@ func relativeScenarioPaths(reports []ScenarioReport, repoRoot string) []Scenario
 // Feature: cli/rehearse/evidence (REQ: report-out, REQ: report-provenance)
 func WriteReport(path string, runnerVersion string, startedAt time.Time, reports []ScenarioReport, dir string) error {
 	sha, dirty := GitProvenance(dir)
+	environment, buildID := EnvironmentProvenance()
 	repoRoot := repoRootForDir(dir)
 	scenarios := relativeScenarioPaths(reports, repoRoot)
 
@@ -87,6 +157,8 @@ func WriteReport(path string, runnerVersion string, startedAt time.Time, reports
 		RunnerVersion: runnerVersion,
 		GitSHA:        sha,
 		GitDirty:      dirty,
+		Environment:   environment,
+		BuildID:       buildID,
 		StartedAt:     startedAt.UTC().Format(time.RFC3339),
 		Scenarios:     scenarios,
 	}
