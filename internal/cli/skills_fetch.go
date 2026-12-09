@@ -5,7 +5,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
@@ -109,7 +110,7 @@ func fetchSkillBundle(ref string) ([]skillFile, error) {
 		return nil, fmt.Errorf("fetching marketplace manifest: %w", err)
 	}
 	var mf marketplaceManifest
-	if err := json.Unmarshal(raw, &mf); err != nil {
+	if err := jsonv2.Unmarshal(raw, &mf, jsonv1.DefaultOptionsV1()); err != nil {
 		return nil, fmt.Errorf("parsing marketplace manifest: %w", err)
 	}
 

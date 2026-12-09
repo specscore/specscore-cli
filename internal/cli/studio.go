@@ -5,7 +5,9 @@ package cli
 // REQ: facts-query, REQ: adapter-registries, REQ: ingr-export)
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -373,9 +375,7 @@ func renderProbeSummary(cmd *cobra.Command, format string, s probeSummary) error
 		if s.Warnings == nil {
 			s.Warnings = []string{}
 		}
-		enc := json.NewEncoder(w)
-		enc.SetIndent("", "  ")
-		return enc.Encode(s)
+		return jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), s, jsonv1.DefaultOptionsV1())
 	}
 	kinds := "none"
 	if len(s.Kinds) > 0 {
@@ -466,9 +466,7 @@ func runStudioFacts(cmd *cobra.Command, _ []string) error {
 		return nil
 	}
 	if format == "json" {
-		enc := json.NewEncoder(w)
-		enc.SetIndent("", "  ")
-		return enc.Encode(facts)
+		return jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), facts, jsonv1.DefaultOptionsV1())
 	}
 	tw := tabwriter.NewWriter(w, 2, 8, 2, ' ', 0)
 	_, _ = fmt.Fprintln(tw, "SUBJECT\tPREDICATE\tOBJECT\tCLASS\tADAPTER\tVERIFIED")
@@ -717,9 +715,7 @@ func toSide(f fact.Fact) contradictionSide {
 func renderContradictions(cmd *cobra.Command, format string, items []contradictionItem) error {
 	w := cmd.OutOrStdout()
 	if format == "json" {
-		enc := json.NewEncoder(w)
-		enc.SetIndent("", "  ")
-		return enc.Encode(items)
+		return jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), items, jsonv1.DefaultOptionsV1())
 	}
 	if len(items) == 0 {
 		_, _ = fmt.Fprintln(w, "No contradictions found.")
@@ -871,9 +867,7 @@ func runStudioResolve(cmd *cobra.Command, args []string) error {
 				Kind:     "unique",
 				Citation: factToCite(result.Citation),
 			}
-			enc := json.NewEncoder(w)
-			enc.SetIndent("", "  ")
-			return enc.Encode(resp)
+			return jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), resp, jsonv1.DefaultOptionsV1())
 		}
 		_, _ = fmt.Fprintln(w, result.ID)
 		return nil
@@ -893,9 +887,7 @@ func runStudioResolve(cmd *cobra.Command, args []string) error {
 				})
 			}
 			resp := resolveAmbiguousJSONResponse{Kind: "ambiguous", Candidates: candidates}
-			enc := json.NewEncoder(w)
-			enc.SetIndent("", "  ")
-			if encErr := enc.Encode(resp); encErr != nil {
+			if encErr := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), resp, jsonv1.DefaultOptionsV1()); encErr != nil {
 				return encErr
 			}
 		}

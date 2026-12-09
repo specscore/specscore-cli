@@ -2,7 +2,8 @@ package event
 
 import (
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -80,7 +81,7 @@ func (x *Exec) Deliver(ctx context.Context, e Event) error {
 		return errors.New("exec: empty argv")
 	}
 
-	payload, err := json.Marshal(e)
+	payload, err := jsonv2.Marshal(e, jsonv1.DefaultOptionsV1())
 	if err != nil {
 		return fmt.Errorf("exec: marshal event: %w", err)
 	}

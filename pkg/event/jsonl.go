@@ -2,7 +2,8 @@ package event
 
 import (
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -51,7 +52,7 @@ func NewJsonlWriter(path string, projectRoot string) *JsonlWriter {
 // at mode 0755 if absent; the file itself is opened with O_APPEND|O_CREATE
 // |O_WRONLY at mode 0644.
 func (w *JsonlWriter) Deliver(_ context.Context, e Event) error {
-	line, err := json.Marshal(e)
+	line, err := jsonv2.Marshal(e, jsonv1.DefaultOptionsV1())
 	if err != nil {
 		return fmt.Errorf("marshal event: %w", err)
 	}

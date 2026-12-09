@@ -3,7 +3,8 @@ package cli
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"path/filepath"
 	"time"
@@ -21,7 +22,7 @@ func marshalLessonIntentFacts(facts map[string]any) ([]byte, error) {
 	if facts == nil {
 		return []byte("{}"), nil
 	}
-	return json.Marshal(facts)
+	return jsonv2.Marshal(facts, jsonv1.DefaultOptionsV1())
 }
 
 type preparedLessonEvent struct {
@@ -74,7 +75,7 @@ func prepareLessonIntentEvent(root, name, slug string, payload, intentFacts map[
 }
 
 func resumePreparedLessonEvent(root, name, slug string, payload, intentFacts map[string]any) (*preparedLessonEvent, error) {
-	body, err := json.Marshal(payload)
+	body, err := jsonv2.Marshal(payload, jsonv1.DefaultOptionsV1())
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +111,7 @@ func prepareLessonEventWithID(root, name, slug string, payload map[string]any, a
 }
 
 func prepareLessonEventWithIntentID(root, name, slug string, payload, intentFacts map[string]any, at time.Time, id string) (*preparedLessonEvent, error) {
-	b, err := json.Marshal(payload)
+	b, err := jsonv2.Marshal(payload, jsonv1.DefaultOptionsV1())
 	if err != nil {
 		return nil, err
 	}

@@ -3,7 +3,9 @@ package runner
 // Feature: cli/rehearse/evidence (REQ: report-out, REQ: report-provenance)
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -192,7 +194,7 @@ var NowFn = func() time.Time { return time.Now() }
 // jsonMarshalIndentFn is the test seam for json.MarshalIndent, used to cover
 // the encoding-error path in WriteReport.
 var jsonMarshalIndentFn = func(v any, prefix, indent string) ([]byte, error) {
-	return json.MarshalIndent(v, prefix, indent)
+	return jsonv2.Marshal(v, jsonv1.DefaultOptionsV1(), jsontext.WithIndentPrefix(prefix), jsontext.WithIndent(indent))
 }
 
 // osMkdirAllFn is the test seam for os.MkdirAll.

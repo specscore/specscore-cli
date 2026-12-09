@@ -9,7 +9,10 @@ package hurl
 
 import (
 	"bytes"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -187,9 +190,18 @@ func parseCaptures(data []byte) ([]blocks.Capture, error) {
 // decodeJSON unmarshals with number fidelity: JSON numbers stay json.Number
 // so an integer capture round-trips as "42", not "4.2e+01".
 func decodeJSON(data []byte, v any) error {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	return dec.Decode(v)
+	return jsonv2.UnmarshalDecode(jsontext.NewDecoder(bytes.NewReader(data)), v, jsonv1.DefaultOptionsV1(), jsonv2.WithUnmarshalers(
+		jsonv2.UnmarshalFromFunc(func(d *jsontext.Decoder, val *any) error {
+			if d.PeekKind() != '0' {
+				return errors.ErrUnsupported
+			}
+			tok, err := d.ReadToken()
+			if err == nil {
+				*val = jsonv1.Number(tok.String())
+			}
+			return err
+		}),
+	))
 }
 
 // captureValue renders one captured value as the bag's string form: strings
@@ -199,11 +211,11 @@ func captureValue(v any) string {
 	switch t := v.(type) {
 	case string:
 		return t
-	case json.Number:
+	case jsonv1.Number:
 		return t.String()
 	default:
 		// The value was decoded from JSON, so re-marshalling cannot fail.
-		data, _ := json.Marshal(t)
+		data, _ := jsonv2.Marshal(t, jsonv1.DefaultOptionsV1())
 		return string(data)
 	}
 }

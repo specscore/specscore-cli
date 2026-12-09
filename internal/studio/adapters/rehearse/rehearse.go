@@ -14,7 +14,8 @@
 package rehearse
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -87,7 +88,7 @@ func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 	}
 
 	var report runReport
-	if err := json.Unmarshal(data, &report); err != nil {
+	if err := jsonv2.Unmarshal(data, &report, jsonv1.DefaultOptionsV1()); err != nil {
 		return nil, []fact.Warning{{Message: fmt.Sprintf("parsing %s: %v", relPath, err)}}
 	}
 

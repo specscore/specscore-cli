@@ -2,7 +2,7 @@ package event
 
 import (
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
 	"time"
 )
 
@@ -27,13 +27,13 @@ type Subscriber interface {
 // the cross-repo event contract; see REQ:envelope-validation in
 // spec/features/cli/event/README.md.
 type Event struct {
-	Name      string          `json:"name"`
-	Version   int             `json:"version"`
-	UUID      string          `json:"uuid"`
-	Timestamp time.Time       `json:"timestamp"`
-	Actor     Actor           `json:"actor"`
-	Artifact  Artifact        `json:"artifact"`
-	Payload   json.RawMessage `json:"payload"`
+	Name      string            `json:"name"`
+	Version   int               `json:"version"`
+	UUID      string            `json:"uuid"`
+	Timestamp time.Time         `json:"timestamp"`
+	Actor     Actor             `json:"actor"`
+	Artifact  Artifact          `json:"artifact"`
+	Payload   jsonv1.RawMessage `json:"payload"`
 }
 
 // Actor identifies the originator of an event.

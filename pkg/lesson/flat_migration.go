@@ -6,7 +6,9 @@ package lesson
 
 import (
 	"bytes"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -943,7 +945,7 @@ func validateCompletedFlatMigrationProofWithFS(lessonsDir, canonicalPath, slug s
 }
 
 func marshalSafeJSON(field string, value any) ([]byte, error) {
-	b, err := json.MarshalIndent(value, "", "  ")
+	b, err := jsonv2.Marshal(value, jsonv1.DefaultOptionsV1(), jsontext.WithIndent("  "))
 	if err != nil {
 		return nil, err
 	}
@@ -955,13 +957,12 @@ func marshalSafeJSON(field string, value any) ([]byte, error) {
 }
 
 func decodeStrictJSON(data []byte, out any) error {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(out); err != nil {
+	dec := jsontext.NewDecoder(bytes.NewReader(data))
+	if err := jsonv2.UnmarshalDecode(dec, out, jsonv1.DefaultOptionsV1(), jsonv2.RejectUnknownMembers(true)); err != nil {
 		return err
 	}
 	var trailing any
-	if err := dec.Decode(&trailing); err == nil {
+	if err := jsonv2.UnmarshalDecode(dec, &trailing, jsonv1.DefaultOptionsV1()); err == nil {
 		return fmt.Errorf("trailing JSON")
 	} else if err != io.EOF {
 		return err

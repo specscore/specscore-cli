@@ -3,7 +3,9 @@ package cli
 // Features implemented: cli/entity
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -122,9 +124,7 @@ func writeEntityListYAML(w io.Writer, items []entityListItem) error {
 }
 
 func writeEntityListJSON(w io.Writer, items []entityListItem) error {
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(items); err != nil {
+	if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), items, jsonv1.DefaultOptionsV1()); err != nil {
 		return exitcode.UnexpectedErrorf("encoding json: %v", err)
 	}
 	return nil
@@ -246,9 +246,7 @@ func runEntityRefs(cmd *cobra.Command, args []string) error {
 		}
 		return enc.Close()
 	case "json":
-		enc := json.NewEncoder(w)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(entityRefsOutput{Consumers: consumers}); err != nil {
+		if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), entityRefsOutput{Consumers: consumers}, jsonv1.DefaultOptionsV1()); err != nil {
 			return exitcode.UnexpectedErrorf("encoding json: %v", err)
 		}
 		return nil

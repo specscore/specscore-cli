@@ -16,7 +16,8 @@
 package ingr
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -79,7 +80,7 @@ func encode(facts []fact.Fact) []byte {
 			f.Adapter.ID, f.Adapter.Version,
 			f.ObservedAt, f.Ecosystem,
 		} {
-			line, _ := json.Marshal(v) // marshaling a string never fails
+			line, _ := jsonv2.Marshal(v, jsonv1.DefaultOptionsV1()) // marshaling a string never fails
 			b.Write(line)
 			b.WriteByte('\n')
 		}

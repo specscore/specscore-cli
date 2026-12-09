@@ -10,7 +10,9 @@ package cli
 // REQ: filter-output-labels, REQ: filter-no-matches)
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -208,9 +210,7 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
 
 	w := cmd.OutOrStdout()
 	if format == "json" {
-		enc := json.NewEncoder(w)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(reports); err != nil {
+		if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), reports, jsonv1.DefaultOptionsV1()); err != nil {
 			return exitcode.UnexpectedErrorf("output error: %v", err)
 		}
 	} else {

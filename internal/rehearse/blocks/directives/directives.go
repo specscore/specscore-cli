@@ -6,7 +6,8 @@
 package directives
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -83,7 +84,7 @@ func ParseAsserts(dirs []Directive) (Asserts, error) {
 			a.Rows = &n
 		case "assert-row-json":
 			obj := map[string]any{}
-			if err := json.Unmarshal([]byte(d.Value), &obj); err != nil {
+			if err := jsonv2.Unmarshal([]byte(d.Value), &obj, jsonv1.DefaultOptionsV1()); err != nil {
 				return Asserts{}, fmt.Errorf("-- assert-row-json: %q is not a JSON object: %v", d.Value, err)
 			}
 			a.RowJSON = obj
@@ -141,19 +142,19 @@ func Apply(a Asserts, rows []Row) ([]blocks.Capture, error) {
 // types (int64, float64, []byte) compare equal to the JSON object literal of
 // an `-- assert-row-json:` directive.
 func normalizeRow(row Row) (map[string]any, error) {
-	data, err := json.Marshal(row)
+	data, err := jsonv2.Marshal(row, jsonv1.DefaultOptionsV1())
 	if err != nil {
 		return nil, fmt.Errorf("assert-row-json: first row is not JSON-representable: %v", err)
 	}
 	out := map[string]any{}
 	// Unmarshal of a marshalled map[string]any into map[string]any cannot fail.
-	_ = json.Unmarshal(data, &out)
+	_ = jsonv2.Unmarshal(data, &out, jsonv1.DefaultOptionsV1())
 	return out, nil
 }
 
 // mustJSON renders a value for assertion diagnostics; the input is always a
 // plain JSON-shaped map, so marshalling cannot fail.
 func mustJSON(v map[string]any) string {
-	data, _ := json.Marshal(v)
+	data, _ := jsonv2.Marshal(v, jsonv1.DefaultOptionsV1())
 	return string(data)
 }

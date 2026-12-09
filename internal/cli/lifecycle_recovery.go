@@ -1,7 +1,8 @@
 package cli
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,7 +19,7 @@ var (
 	lifecycleRecoverySnapshot     = snapshotStagedSpecTreeNoFollow
 	lifecycleRecoveryDiffSnapshot = snapshotStagedSpecTreeNoFollow
 	lifecycleRecoveryValidate     = validateLifecycleReceiptSnapshots
-	lifecycleRecoveryMarshal      = json.MarshalIndent
+	lifecycleRecoveryMarshal      = marshalIndentV1
 )
 
 type lifecycleRecoveryHandle struct {
@@ -253,7 +254,7 @@ func readAndValidateLifecycleReceiptWithHandle(
 		return LifecycleTransactionReceipt{}, specTreeSnapshot{}, specTreeSnapshot{}, exitcode.UnexpectedErrorf("reading lifecycle transaction receipt: %v", err)
 	}
 	var receipt LifecycleTransactionReceipt
-	if err := json.Unmarshal(data, &receipt); err != nil {
+	if err := jsonv2.Unmarshal(data, &receipt, jsonv1.DefaultOptionsV1()); err != nil {
 		return LifecycleTransactionReceipt{}, specTreeSnapshot{}, specTreeSnapshot{}, exitcode.UnexpectedErrorf("parsing lifecycle transaction receipt: %v", err)
 	}
 	if receipt.ID != id {
@@ -322,7 +323,7 @@ func readLifecyclePublishingIntentIdentityWithHandle(handle *lifecycleRecoveryHa
 		return nil, exitcode.UnexpectedErrorf("reading lifecycle publishing intent: %v", err)
 	}
 	var intent LifecycleTransactionReceipt
-	if err := json.Unmarshal(data, &intent); err != nil {
+	if err := jsonv2.Unmarshal(data, &intent, jsonv1.DefaultOptionsV1()); err != nil {
 		return nil, exitcode.UnexpectedErrorf("parsing lifecycle publishing intent: %v", err)
 	}
 	if (receipt.State != "publishing" && receipt.State != "committed") ||

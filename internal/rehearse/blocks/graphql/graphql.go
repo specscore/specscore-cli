@@ -11,7 +11,9 @@ package graphql
 
 import (
 	"bytes"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"strconv"
@@ -133,7 +135,7 @@ func parseDirectives(dirs []directives.Directive) (blockSpec, error) {
 		switch d.Key {
 		case "variables":
 			obj := map[string]any{}
-			if err := json.Unmarshal([]byte(d.Value), &obj); err != nil {
+			if err := jsonv2.Unmarshal([]byte(d.Value), &obj, jsonv1.DefaultOptionsV1()); err != nil {
 				return blockSpec{}, fmt.Errorf("-- variables: %q is not a JSON object: %v", d.Value, err)
 			}
 			spec.Variables = obj
@@ -168,9 +170,7 @@ func parseDirectives(dirs []directives.Directive) (blockSpec, error) {
 // variables object), so encoding cannot fail.
 func encodeBody(payload map[string]any) string {
 	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	_ = enc.Encode(payload)
+	_ = jsonv2.MarshalEncode(jsontext.NewEncoder(&buf), payload, jsonv1.DefaultOptionsV1(), jsontext.EscapeForHTML(false))
 	return strings.TrimRight(buf.String(), "\n")
 }
 
@@ -178,15 +178,24 @@ func encodeBody(payload map[string]any) string {
 // JSON scalars — Hurl's jsonpath equality predicates take scalar values.
 func hurlLiteral(jsonValue string) (string, error) {
 	var v any
-	dec := json.NewDecoder(strings.NewReader(jsonValue))
-	dec.UseNumber()
-	if err := dec.Decode(&v); err != nil {
+	if err := jsonv2.UnmarshalDecode(jsontext.NewDecoder(strings.NewReader(jsonValue)), &v, jsonv1.DefaultOptionsV1(), jsonv2.WithUnmarshalers(
+		jsonv2.UnmarshalFromFunc(func(d *jsontext.Decoder, val *any) error {
+			if d.PeekKind() != '0' {
+				return errors.ErrUnsupported
+			}
+			tok, err := d.ReadToken()
+			if err == nil {
+				*val = jsonv1.Number(tok.String())
+			}
+			return err
+		}),
+	)); err != nil {
 		return "", fmt.Errorf("assert-jsonpath value %q is not valid JSON: %v", jsonValue, err)
 	}
 	switch t := v.(type) {
 	case string:
 		return hurlString(t), nil
-	case json.Number:
+	case jsonv1.Number:
 		return t.String(), nil
 	case bool:
 		return strconv.FormatBool(t), nil
@@ -201,6 +210,6 @@ func hurlLiteral(jsonValue string) (string, error) {
 // match JSON's, so the JSON encoding of the string is valid Hurl.
 func hurlString(s string) string {
 	// Marshalling a plain string cannot fail.
-	data, _ := json.Marshal(s)
+	data, _ := jsonv2.Marshal(s, jsonv1.DefaultOptionsV1())
 	return string(data)
 }

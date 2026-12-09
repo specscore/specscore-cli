@@ -3,6 +3,7 @@ package lesson
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"os"
@@ -272,7 +273,7 @@ func TestFlatMigrationStageAndProofRejectMalformedCompleteArtifacts(t *testing.T
 	if err := decodeStrictJSON([]byte(`{"schema_version":1} x`), &marker); err == nil {
 		t.Fatal("malformed trailing JSON accepted")
 	}
-	if err := requireOccurrenceJSONEOF(json.NewDecoder(strings.NewReader(`{}`))); err == nil {
+	if err := requireOccurrenceJSONEOF(jsontext.NewDecoder(strings.NewReader(`{}`))); err == nil {
 		t.Fatal("extra occurrence JSON accepted")
 	}
 
@@ -682,8 +683,8 @@ func TestOccurrenceResidualFilesystemAndParsingFailures(t *testing.T) {
 	if err := os.WriteFile(validPath, b, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := validateOccurrenceFileWithRuntime(validPath, osLessonFS{}, func(string) *json.Decoder {
-		return json.NewDecoder(strings.NewReader(string(b) + ` {}`))
+	if _, err := validateOccurrenceFileWithRuntime(validPath, osLessonFS{}, func(string) *jsontext.Decoder {
+		return jsontext.NewDecoder(strings.NewReader(string(b) + ` {}`))
 	}); err == nil {
 		t.Fatal("extra typed occurrence JSON accepted")
 	}
