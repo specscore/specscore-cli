@@ -27,7 +27,8 @@
 package registries
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"os"
 	"path"
@@ -235,7 +236,7 @@ func ingestDomains(repoPath, rel string, curated map[string]bool, warnf func(str
 		return nil
 	}
 	var df domainsFile
-	if err := json.Unmarshal(data, &df); err != nil {
+	if err := jsonv2.Unmarshal(data, &df, jsonv1.DefaultOptionsV1()); err != nil {
 		warnf("parsing %s: %v", rel, errOneLine(err))
 		return nil
 	}

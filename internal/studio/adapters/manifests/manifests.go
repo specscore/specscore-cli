@@ -19,7 +19,8 @@
 package manifests
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -160,7 +161,7 @@ func ingestPackageJSON(repoPath, dir string, warnf func(string, ...any)) []fact.
 		return nil
 	}
 	var pkg packageJSON
-	if err := json.Unmarshal(data, &pkg); err != nil {
+	if err := jsonv2.Unmarshal(data, &pkg, jsonv1.DefaultOptionsV1()); err != nil {
 		warnf("parsing %s: %v", rel, err)
 		return nil
 	}

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -66,7 +65,7 @@ var (
 	lifecycleTransactionRandomRead        = cryptorand.Read
 	lifecycleTransactionWriteReceipt      = writeLifecycleReceipt
 	lifecycleTransactionRetainIntent      = retainLifecyclePublishingIntent
-	lifecycleReceiptMarshal               = json.MarshalIndent
+	lifecycleReceiptMarshal               = marshalIndentV1
 	lifecycleTransactionReadDir           = func(file *os.File) ([]os.DirEntry, error) { return file.ReadDir(-1) }
 	lifecycleProjectAbs                   = filepath.Abs
 	lifecycleProjectEvalSymlinks          = filepath.EvalSymlinks

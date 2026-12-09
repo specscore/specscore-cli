@@ -8,7 +8,9 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -69,8 +71,10 @@ func defaultRelationDeps() relationDeps {
 		abs:          filepath.Abs,
 		evalSymlinks: filepath.EvalSymlinks,
 		newLock:      func(path string) relationLocker { return flock.New(path) },
-		marshal:      json.MarshalIndent,
-		rewrite:      rewriteRelationFields,
+		marshal: func(v any, prefix, indent string) ([]byte, error) {
+			return jsonv2.Marshal(v, jsonv1.DefaultOptionsV1(), jsontext.WithIndentPrefix(prefix), jsontext.WithIndent(indent))
+		},
+		rewrite: rewriteRelationFields,
 	}
 }
 
@@ -561,13 +565,12 @@ func readRelatedRelationsWithFS(lessonsDir string, fs lessonFS) ([]Relation, err
 
 func decodeRelatedRelations(lessonsDir string, b []byte) ([]Relation, error) {
 	var r []Relation
-	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&r); err != nil {
+	dec := jsontext.NewDecoder(bytes.NewReader(b))
+	if err := jsonv2.UnmarshalDecode(dec, &r, jsonv1.DefaultOptionsV1(), jsonv2.RejectUnknownMembers(true)); err != nil {
 		return nil, fmt.Errorf("invalid %s: %w", relatedRelationsFile, err)
 	}
 	var trailing any
-	if err := dec.Decode(&trailing); err != io.EOF {
+	if err := jsonv2.UnmarshalDecode(dec, &trailing, jsonv1.DefaultOptionsV1()); err != io.EOF {
 		return nil, fmt.Errorf("invalid %s: trailing JSON", relatedRelationsFile)
 	}
 	for _, edge := range r {

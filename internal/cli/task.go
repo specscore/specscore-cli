@@ -3,7 +3,8 @@ package cli
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -34,7 +35,7 @@ type taskNewPrepared struct {
 }
 
 func (p taskNewPrepared) bytes() []byte {
-	b, _ := json.Marshal(p)
+	b, _ := jsonv2.Marshal(p, jsonv1.DefaultOptionsV1())
 	return append(b, '\n')
 }
 
@@ -1249,7 +1250,7 @@ func runTaskNew(cmd *cobra.Command, _ []string, mutationDeps taskMutationDeps) e
 				return fmt.Errorf("publishing prepared task marker: %w", err)
 			}
 		} else {
-			if err := json.Unmarshal(existingMarker, &marker); err != nil || marker.SchemaVersion != 2 || marker.TaskID != taskFlag || marker.TaskPath != filepath.ToSlash(filepath.Join(taskFlag, "README.md")) || marker.ContentSHA256 != taskNewDigest(taskBytes) {
+			if err := jsonv2.Unmarshal(existingMarker, &marker, jsonv1.DefaultOptionsV1()); err != nil || marker.SchemaVersion != 2 || marker.TaskID != taskFlag || marker.TaskPath != filepath.ToSlash(filepath.Join(taskFlag, "README.md")) || marker.ContentSHA256 != taskNewDigest(taskBytes) {
 				return exitcode.ConflictErrorf("task creation recovery marker belongs to a different intent: %s", taskFlag)
 			}
 			markerBytes = existingMarker

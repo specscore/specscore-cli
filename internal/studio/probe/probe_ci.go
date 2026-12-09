@@ -15,7 +15,8 @@ package probe
 // mirroring rehearse's missing-binary skip.
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -227,7 +228,7 @@ type ghRunsResponse struct {
 // unreadable conclusion is "not probed", not a fact.
 func firstRunConclusion(body []byte) (string, bool) {
 	var resp ghRunsResponse
-	if err := json.Unmarshal(body, &resp); err != nil {
+	if err := jsonv2.Unmarshal(body, &resp, jsonv1.DefaultOptionsV1()); err != nil {
 		return "", false
 	}
 	if len(resp.WorkflowRuns) == 0 {

@@ -12,7 +12,9 @@ package cli
 // sync with the ones enforced at mutation time.
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"strings"
@@ -129,7 +131,7 @@ func statusListOrPlaceholder(ss []lifecycle.Status, placeholder string) string {
 }
 
 func printJSON(w io.Writer, v any) error {
-	b, err := json.MarshalIndent(v, "", "  ")
+	b, err := jsonv2.Marshal(v, jsonv1.DefaultOptionsV1(), jsontext.WithIndent("  "))
 	if err != nil {
 		return exitcode.UnexpectedErrorf("marshaling json: %v", err)
 	}

@@ -17,7 +17,9 @@ package cli
 //   empty question / bad --format / missing store → 2
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"strings"
 
@@ -170,9 +172,7 @@ func renderAskAnswer(cmd *cobra.Command, format, question, templateID, param str
 			Answer:    answer.Answer,
 			Citations: answer.Citations,
 		}
-		enc := json.NewEncoder(w)
-		enc.SetIndent("", "  ")
-		return enc.Encode(resp)
+		return jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), resp, jsonv1.DefaultOptionsV1())
 	}
 	_, _ = fmt.Fprintln(w, answer.Answer)
 	_, _ = fmt.Fprintln(w, "Evidence:")

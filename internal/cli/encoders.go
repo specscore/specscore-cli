@@ -1,7 +1,9 @@
 package cli
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"io"
 
 	"gopkg.in/yaml.v3"
@@ -25,8 +27,18 @@ var newYAMLEnc = func(w io.Writer) yamlEnc {
 	return enc
 }
 
+type v2JSONEncoder struct {
+	enc *jsontext.Encoder
+}
+
+func (e v2JSONEncoder) Encode(v any) error {
+	return jsonv2.MarshalEncode(e.enc, v, jsonv1.DefaultOptionsV1())
+}
+
 var newJSONEnc = func(w io.Writer) jsonEnc {
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	return enc
+	return v2JSONEncoder{enc: jsontext.NewEncoder(w, jsontext.WithIndent("  "))}
+}
+
+func marshalIndentV1(v any, prefix, indent string) ([]byte, error) {
+	return jsonv2.Marshal(v, jsonv1.DefaultOptionsV1(), jsontext.WithIndentPrefix(prefix), jsontext.WithIndent(indent))
 }

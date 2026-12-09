@@ -24,7 +24,8 @@
 package codegraph
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -305,7 +306,7 @@ func (rs *recordset) records() int { return len(rs.lines) / rs.n }
 // unresolvable rather than the whole file malformed).
 func (rs *recordset) stringField(rec int, name string) (string, bool) {
 	var s string
-	if err := json.Unmarshal([]byte(rs.lines[rec*rs.n+rs.index[name]]), &s); err != nil {
+	if err := jsonv2.Unmarshal([]byte(rs.lines[rec*rs.n+rs.index[name]]), &s, jsonv1.DefaultOptionsV1()); err != nil {
 		return "", false
 	}
 	return s, true

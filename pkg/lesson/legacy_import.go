@@ -8,7 +8,9 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"os"
 	"os/exec"
@@ -274,7 +276,7 @@ func legacyEntryProjectionSHA256(entries []LegacyEntry) string {
 }
 
 func mustMarshalLegacyProjection(value any) []byte {
-	b, err := json.Marshal(value)
+	b, err := jsonv2.Marshal(value, jsonv1.DefaultOptionsV1())
 	if err != nil {
 		panic("fixed legacy inventory projection cannot fail JSON encoding: " + err.Error())
 	}
@@ -1207,7 +1209,7 @@ func legacyManifestBytes(inv LegacyInventory, mapping LegacyMapping) ([]byte, er
 }
 
 func marshalLegacyManifest(value any) ([]byte, error) {
-	b, err := json.MarshalIndent(value, "", "  ")
+	b, err := jsonv2.Marshal(value, jsonv1.DefaultOptionsV1(), jsontext.WithIndent("  "))
 	if err != nil {
 		return nil, err
 	}

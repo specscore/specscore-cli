@@ -15,7 +15,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -178,7 +179,7 @@ func readLessonAgentsProjection(path string) (lessonAgentsProjection, error) {
 	if err != nil {
 		return projection, err
 	}
-	if err := json.Unmarshal(b, &projection); err != nil {
+	if err := jsonv2.Unmarshal(b, &projection, jsonv1.DefaultOptionsV1()); err != nil {
 		return projection, fmt.Errorf("invalid JSON: %w", err)
 	}
 	if projection.Version != "1" {
@@ -234,7 +235,7 @@ func invokeLessonAgentsHookWithRunner(cmd *cobra.Command, action, root, path, ag
 	req.ExternalResource.Ref = filepath.ToSlash(filepath.Clean(resourceRef))
 	sum := sha256.Sum256(b)
 	req.ExternalResource.Revision = fmt.Sprintf("sha256:%x", sum[:])
-	payload, _ := json.Marshal(req) // request contains strings only; encoding cannot fail.
+	payload, _ := jsonv2.Marshal(req, jsonv1.DefaultOptionsV1()) // request contains strings only; encoding cannot fail.
 	// The selected project, not the caller's ambient CWD, is the hook's
 	// canonical anchor. This makes --project deterministic for native adapters
 	// that locate their configuration and durable state relative to a repo.

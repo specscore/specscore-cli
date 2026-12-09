@@ -2,7 +2,7 @@ package event
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"regexp"
 	"strings"
@@ -150,7 +150,7 @@ func Validate(e Event) error {
 			Rule:  "must parse as a JSON object",
 		}
 	}
-	if !json.Valid(e.Payload) {
+	if !jsontext.Value(e.Payload).IsValid(jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)) {
 		return &ValidationError{
 			Field: "payload",
 			Rule:  "must parse as a JSON object",

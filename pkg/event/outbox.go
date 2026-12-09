@@ -10,7 +10,9 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -89,22 +91,11 @@ type outboxLedgerCodec interface {
 type jsonOutboxLedgerCodec struct{}
 
 func (jsonOutboxLedgerCodec) Marshal(record ledgerRecord) ([]byte, error) {
-	return json.Marshal(record)
+	return jsonv2.Marshal(record, jsonv1.DefaultOptionsV1())
 }
 
 func (jsonOutboxLedgerCodec) Unmarshal(data []byte, record *ledgerRecord) error {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(record); err != nil {
-		return err
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); err == nil {
-		return fmt.Errorf("trailing JSON")
-	} else if err != io.EOF {
-		return err
-	}
-	return nil
+	return jsonv2.Unmarshal(data, record, jsonv1.DefaultOptionsV1(), jsonv2.RejectUnknownMembers(true))
 }
 
 func (o outboxOperations) ledgerCodec() outboxLedgerCodec {
@@ -138,11 +129,11 @@ func (o Outbox) ackPath(name, id string) string {
 func (o Outbox) statePath(id string) string { return filepath.Join(o.Root, "state", id) }
 
 type ledgerRecord struct {
-	Event             Event           `json:"event"`
-	Subscribers       []string        `json:"subscribers"`
-	State             string          `json:"state"`
-	IntentFacts       json.RawMessage `json:"intent_facts,omitempty"`
-	IntentFingerprint string          `json:"intent_fingerprint,omitempty"`
+	Event             Event             `json:"event"`
+	Subscribers       []string          `json:"subscribers"`
+	State             string            `json:"state"`
+	IntentFacts       jsonv1.RawMessage `json:"intent_facts,omitempty"`
+	IntentFingerprint string            `json:"intent_fingerprint,omitempty"`
 }
 
 const preparedState = "prepared"
@@ -163,11 +154,11 @@ func (o outboxOperations) prepare(e Event, subscribers []Subscriber) error {
 // PrepareIntent records private, non-secret mutation facts alongside the
 // immutable event envelope. The facts and their fingerprint never enter the
 // subscriber Event or public Prepared reconciliation projection.
-func (o Outbox) PrepareIntent(e Event, subscribers []Subscriber, facts json.RawMessage) error {
+func (o Outbox) PrepareIntent(e Event, subscribers []Subscriber, facts jsonv1.RawMessage) error {
 	return o.operation().prepareIntent(e, subscribers, facts)
 }
 
-func (o outboxOperations) prepareIntent(e Event, subscribers []Subscriber, facts json.RawMessage) error {
+func (o outboxOperations) prepareIntent(e Event, subscribers []Subscriber, facts jsonv1.RawMessage) error {
 	if err := Validate(e); err != nil {
 		return err
 	}
@@ -543,11 +534,11 @@ func (o outboxOperations) prepared() ([]PreparedRecord, error) {
 // stored only in the private ledger and used only as acceleration: a match is
 // accepted after comparing the complete canonical envelope and private facts.
 // A different intent in the same command/artifact scope fails closed.
-func (o Outbox) FindPreparedIntent(intent Event, facts json.RawMessage) (*Event, error) {
+func (o Outbox) FindPreparedIntent(intent Event, facts jsonv1.RawMessage) (*Event, error) {
 	return o.operation().findPreparedIntent(intent, facts)
 }
 
-func (o outboxOperations) findPreparedIntent(intent Event, facts json.RawMessage) (*Event, error) {
+func (o outboxOperations) findPreparedIntent(intent Event, facts jsonv1.RawMessage) (*Event, error) {
 	canonicalFacts, err := canonicalPreparedIntentFacts(facts)
 	if err != nil {
 		return nil, err
@@ -610,7 +601,7 @@ func (o outboxOperations) findPreparedIntent(intent Event, facts json.RawMessage
 
 const preparedIntentDomain = "specscore:event-prepared-intent:v1"
 
-func canonicalPreparedIntent(e Event, facts json.RawMessage) ([]byte, error) {
+func canonicalPreparedIntent(e Event, facts jsonv1.RawMessage) ([]byte, error) {
 	payload, err := canonicalJSON(e.Payload)
 	if err != nil {
 		return nil, fmt.Errorf("canonicalizing prepared event intent payload: %w", err)
@@ -636,16 +627,16 @@ func canonicalPreparedIntent(e Event, facts json.RawMessage) ([]byte, error) {
 	return encoded.Bytes(), nil
 }
 
-func canonicalPreparedIntentFacts(facts json.RawMessage) (json.RawMessage, error) {
+func canonicalPreparedIntentFacts(facts jsonv1.RawMessage) (jsonv1.RawMessage, error) {
 	if len(facts) == 0 {
-		facts = json.RawMessage(`{}`)
+		facts = jsonv1.RawMessage(`{}`)
 	}
 	canonical, err := canonicalJSON(facts)
 	if err != nil {
 		return nil, fmt.Errorf("canonicalizing private prepared event intent facts: %w", err)
 	}
 	var object map[string]any
-	if err := json.Unmarshal(canonical, &object); err != nil || object == nil {
+	if err := jsonv2.Unmarshal(canonical, &object, jsonv1.DefaultOptionsV1()); err != nil || object == nil {
 		return nil, fmt.Errorf("private prepared event intent facts must be a JSON object")
 	}
 	return canonical, nil
@@ -659,38 +650,35 @@ func samePreparedIntentScope(a, b Event) bool {
 	return a.Name == b.Name && a.Version == b.Version && a.Actor == b.Actor && a.Artifact == b.Artifact
 }
 
-func canonicalJSON(data json.RawMessage) ([]byte, error) {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
+func canonicalJSON(data jsonv1.RawMessage) ([]byte, error) {
+	dec := jsontext.NewDecoder(bytes.NewReader(data), jsontext.AllowDuplicateNames(true))
 	value, err := decodeUniqueJSONValue(dec)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := dec.Token(); err != io.EOF {
+	if _, err := dec.ReadToken(); err != io.EOF {
 		return nil, fmt.Errorf("trailing JSON")
 	}
-	return json.Marshal(value)
+	return jsonv2.Marshal(value, jsonv1.DefaultOptionsV1())
 }
 
-func decodeUniqueJSONValue(dec *json.Decoder) (any, error) {
-	token, err := dec.Token()
+func decodeUniqueJSONValue(dec *jsontext.Decoder) (any, error) {
+	tok, err := dec.ReadToken()
 	if err != nil {
 		return nil, err
 	}
-	delim, composite := token.(json.Delim)
-	if !composite {
-		return token, nil
-	}
-	switch delim {
+	switch tok.Kind() {
 	case '{':
 		object := map[string]any{}
-		for dec.More() {
-			keyToken, err := dec.Token()
+		for {
+			keyTok, err := dec.ReadToken()
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("closing JSON object: %w", err)
 			}
-			// encoding/json guarantees a string token at an object-key boundary.
-			key := keyToken.(string)
+			if keyTok.Kind() == '}' {
+				return object, nil
+			}
+			key := keyTok.String()
 			if _, duplicate := object[key]; duplicate {
 				return nil, fmt.Errorf("duplicate JSON object key %q", key)
 			}
@@ -700,23 +688,27 @@ func decodeUniqueJSONValue(dec *json.Decoder) (any, error) {
 			}
 			object[key] = value
 		}
-		if _, err := dec.Token(); err != nil {
-			return nil, fmt.Errorf("closing JSON object: %w", err)
-		}
-		return object, nil
-	default: // encoding/json exposes only '{' and '[' at a value boundary.
+	case '[':
 		array := make([]any, 0)
-		for dec.More() {
+		for k := dec.PeekKind(); k != ']' && k != '}' && k != 0; k = dec.PeekKind() {
 			value, err := decodeUniqueJSONValue(dec)
 			if err != nil {
 				return nil, err
 			}
 			array = append(array, value)
 		}
-		if _, err := dec.Token(); err != nil {
+		if _, err := dec.ReadToken(); err != nil {
 			return nil, fmt.Errorf("closing JSON array: %w", err)
 		}
 		return array, nil
+	case '"':
+		return tok.String(), nil
+	case 't', 'f':
+		return tok.Bool(), nil
+	case 'n':
+		return nil, nil
+	default: // '0' (JSON number)
+		return jsonv1.Number(tok.String()), nil
 	}
 }
 

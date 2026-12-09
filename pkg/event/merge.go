@@ -3,7 +3,9 @@ package event
 import (
 	"bufio"
 	"bytes"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -243,14 +245,13 @@ func parseLedger(data []byte, path string) ([]canonicalLedgerRecord, error) {
 func decodeLedgerEvent(raw []byte) (Event, []byte, error) {
 	// Decode into a presence map first: the distinction between an absent field
 	// and an empty/null field matters for the legacy alias ambiguity checks.
-	var fields map[string]json.RawMessage
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&fields); err != nil {
+	var fields map[string]jsonv1.RawMessage
+	decoder := jsontext.NewDecoder(bytes.NewReader(raw))
+	if err := jsonv2.UnmarshalDecode(decoder, &fields, jsonv1.DefaultOptionsV1(), jsonv2.RejectUnknownMembers(true)); err != nil {
 		return Event{}, nil, fmt.Errorf("malformed JSON or unknown field: %w", err)
 	}
 	var trailing any
-	if err := decoder.Decode(&trailing); err != io.EOF {
+	if err := jsonv2.UnmarshalDecode(decoder, &trailing, jsonv1.DefaultOptionsV1()); err != io.EOF {
 		if err == nil {
 			return Event{}, nil, errors.New("trailing JSON")
 		}
@@ -275,11 +276,11 @@ func decodeLedgerEvent(raw []byte) (Event, []byte, error) {
 	}
 
 	var e Event
-	if err := json.Unmarshal(raw, &e); err != nil {
+	if err := jsonv2.Unmarshal(raw, &e, jsonv1.DefaultOptionsV1()); err != nil {
 		return e, nil, fmt.Errorf("malformed JSON or unknown field: %w", err)
 	}
 	if legacyPresent {
-		if err := json.Unmarshal(fields["event"], &e.Name); err != nil {
+		if err := jsonv2.Unmarshal(fields["event"], &e.Name, jsonv1.DefaultOptionsV1()); err != nil {
 			return e, nil, fmt.Errorf("malformed JSON or unknown field: legacy event: %w", err)
 		}
 	}
@@ -300,7 +301,7 @@ func canonicalEvent(e Event) ([]byte, error) {
 	}
 	e.Payload = payload
 	e.Timestamp = e.Timestamp.UTC()
-	return json.Marshal(e)
+	return jsonv2.Marshal(e, jsonv1.DefaultOptionsV1())
 }
 
 func absoluteCleanPath(path string) (string, error) {

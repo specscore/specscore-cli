@@ -5,7 +5,9 @@ package lesson
 // state stays in the CLI adapter so library users never accidentally touch it.
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -120,14 +122,28 @@ func validateBounded(field, s string) error {
 }
 
 func validateContext(c map[string]any) error {
-	return validateContextWithRuntime(c, json.Marshal, decodeNormalizedContext)
+	return validateContextWithRuntime(c, func(v any) ([]byte, error) {
+		return jsonv2.Marshal(v, jsonv1.DefaultOptionsV1())
+	}, decodeNormalizedContext)
+}
+
+func unmarshalNumberAsV1(d *jsontext.Decoder, val *any) error {
+	if d.PeekKind() != '0' {
+		return errors.ErrUnsupported
+	}
+	tok, err := d.ReadToken()
+	if err == nil {
+		*val = jsonv1.Number(tok.String())
+	}
+	return err
 }
 
 func decodeNormalizedContext(b []byte) (map[string]any, error) {
-	decoder := json.NewDecoder(strings.NewReader(string(b)))
-	decoder.UseNumber()
+	dec := jsontext.NewDecoder(strings.NewReader(string(b)))
 	var normalized map[string]any
-	err := decoder.Decode(&normalized)
+	err := jsonv2.UnmarshalDecode(dec, &normalized, jsonv1.DefaultOptionsV1(), jsonv2.WithUnmarshalers(
+		jsonv2.UnmarshalFromFunc(unmarshalNumberAsV1),
+	))
 	return normalized, err
 }
 
@@ -177,7 +193,7 @@ func validateContextWithRuntime(c map[string]any, marshal func(any) ([]byte, err
 
 func validateOpaqueContextValue(field string, value any) error {
 	switch x := value.(type) {
-	case nil, bool, json.Number:
+	case nil, bool, jsonv1.Number:
 		return nil
 	case string:
 		return validateContextText(field, x)
@@ -321,7 +337,9 @@ func AddOccurrence(opts AddOccurrenceOptions) (Occurrence, error) {
 }
 
 func addOccurrenceWithFS(opts AddOccurrenceOptions, fs lessonFS) (Occurrence, error) {
-	return addOccurrenceWithRuntime(opts, fs, json.MarshalIndent)
+	return addOccurrenceWithRuntime(opts, fs, func(v any, prefix, indent string) ([]byte, error) {
+		return jsonv2.Marshal(v, jsonv1.DefaultOptionsV1(), jsontext.WithIndentPrefix(prefix), jsontext.WithIndent(indent))
+	})
 }
 
 func addOccurrenceWithRuntime(opts AddOccurrenceOptions, fs lessonFS, marshal func(any, string, string) ([]byte, error)) (Occurrence, error) {
@@ -488,14 +506,12 @@ func ValidateOccurrenceFile(path string) (Occurrence, error) {
 }
 
 func validateOccurrenceFileWithFS(path string, fs lessonFS) (Occurrence, error) {
-	return validateOccurrenceFileWithRuntime(path, fs, func(data string) *json.Decoder {
-		decoder := json.NewDecoder(strings.NewReader(data))
-		decoder.UseNumber()
-		return decoder
+	return validateOccurrenceFileWithRuntime(path, fs, func(data string) *jsontext.Decoder {
+		return jsontext.NewDecoder(strings.NewReader(data))
 	})
 }
 
-func validateOccurrenceFileWithRuntime(path string, fs lessonFS, newDecoder func(string) *json.Decoder) (Occurrence, error) {
+func validateOccurrenceFileWithRuntime(path string, fs lessonFS, newDecoder func(string) *jsontext.Decoder) (Occurrence, error) {
 	data, err := fs.ReadFile(path)
 	if err != nil {
 		return Occurrence{}, err
@@ -505,8 +521,9 @@ func validateOccurrenceFileWithRuntime(path string, fs lessonFS, newDecoder func
 		return Occurrence{}, fmt.Errorf("invalid occurrence %s: %w", path, err)
 	}
 	dec := newDecoder(string(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&o); err != nil {
+	if err := jsonv2.UnmarshalDecode(dec, &o, jsonv1.DefaultOptionsV1(), jsonv2.RejectUnknownMembers(true), jsonv2.WithUnmarshalers(
+		jsonv2.UnmarshalFromFunc(unmarshalNumberAsV1),
+	)); err != nil {
 		return Occurrence{}, fmt.Errorf("invalid occurrence %s: %w", path, err)
 	}
 	if err := requireOccurrenceJSONEOF(dec); err != nil {
@@ -522,9 +539,9 @@ func validateOccurrenceFileWithRuntime(path string, fs lessonFS, newDecoder func
 	return o, nil
 }
 
-func requireOccurrenceJSONEOF(dec *json.Decoder) error {
+func requireOccurrenceJSONEOF(dec *jsontext.Decoder) error {
 	var extra any
-	if err := dec.Decode(&extra); err != io.EOF {
+	if err := jsonv2.UnmarshalDecode(dec, &extra, jsonv1.DefaultOptionsV1()); err != io.EOF {
 		return fmt.Errorf("trailing JSON")
 	}
 	return nil
@@ -532,14 +549,14 @@ func requireOccurrenceJSONEOF(dec *json.Decoder) error {
 
 func validateOccurrenceRaw(data []byte) error {
 	var document any
-	if err := json.Unmarshal(data, &document); err != nil {
+	if err := jsonv2.Unmarshal(data, &document, jsonv1.DefaultOptionsV1()); err != nil {
 		return err
 	}
 	if err := scanOccurrenceJSON(document); err != nil {
 		return err
 	}
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(data, &raw); err != nil {
+	var raw map[string]jsonv1.RawMessage
+	if err := jsonv2.Unmarshal(data, &raw, jsonv1.DefaultOptionsV1()); err != nil {
 		return err
 	}
 	timestamp, ok := raw["occurred_at"]
@@ -547,7 +564,7 @@ func validateOccurrenceRaw(data []byte) error {
 		return fmt.Errorf("occurred_at is required")
 	}
 	var text string
-	if err := json.Unmarshal(timestamp, &text); err != nil {
+	if err := jsonv2.Unmarshal(timestamp, &text, jsonv1.DefaultOptionsV1()); err != nil {
 		return fmt.Errorf("occurred_at must be a string")
 	}
 	if len(text) > 40 {

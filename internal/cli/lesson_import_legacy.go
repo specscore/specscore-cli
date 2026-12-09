@@ -2,7 +2,9 @@ package cli
 
 import (
 	"bytes"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -82,13 +84,12 @@ func runLessonImportLegacyWithDeps(cmd *cobra.Command, deps lessonCLIDeps) error
 		return exitcode.InvalidArgsErrorf("reading mapping: %v", err)
 	}
 	var mapping lesson.LegacyMapping
-	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&mapping); err != nil {
+	dec := jsontext.NewDecoder(bytes.NewReader(b))
+	if err := jsonv2.UnmarshalDecode(dec, &mapping, jsonv1.DefaultOptionsV1(), jsonv2.RejectUnknownMembers(true)); err != nil {
 		return exitcode.InvalidArgsErrorf("parsing mapping JSON: %v", err)
 	}
 	var trailing any
-	if err := dec.Decode(&trailing); err != io.EOF {
+	if err := jsonv2.UnmarshalDecode(dec, &trailing, jsonv1.DefaultOptionsV1()); err != io.EOF {
 		return exitcode.InvalidArgsError("parsing mapping JSON: trailing JSON")
 	}
 	cfg, err := deps.readConfig(root)
@@ -118,7 +119,7 @@ func runLessonImportLegacyWithDeps(cmd *cobra.Command, deps lessonCLIDeps) error
 		// LegacyMapping contains only JSON-native values. Typed re-encoding makes
 		// object ordering deterministic while retaining the mutation-significant
 		// entry and classification order.
-		normalizedMapping, _ := json.Marshal(mapping)
+		normalizedMapping, _ := jsonv2.Marshal(mapping, jsonv1.DefaultOptionsV1())
 		intentFacts := map[string]any{"mapping_sha256": lessonIntentDigest(normalizedMapping)}
 		prepared, err := deps.resumeEvent(root, "lesson.legacy-import-applied", "legacy-import", eventPayload, intentFacts)
 		if err != nil {
@@ -207,7 +208,7 @@ func writeLegacyOutput(cmd *cobra.Command, format string, v any) error {
 		}
 		return enc.Close()
 	default:
-		b, _ := json.MarshalIndent(v, "", "  ")
+		b, _ := jsonv2.Marshal(v, jsonv1.DefaultOptionsV1(), jsontext.WithIndent("  "))
 		_, err := fmt.Fprintln(cmd.OutOrStdout(), string(b))
 		return err
 	}

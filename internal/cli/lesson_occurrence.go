@@ -3,7 +3,10 @@ package cli
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -245,13 +248,23 @@ func occurrenceContextInput(cmd *cobra.Command) (map[string]any, bool, error) {
 		raw = string(b)
 	}
 	var context map[string]any
-	decoder := json.NewDecoder(strings.NewReader(raw))
-	decoder.UseNumber()
-	if err := decoder.Decode(&context); err != nil || context == nil {
+	dec := jsontext.NewDecoder(strings.NewReader(raw))
+	if err := jsonv2.UnmarshalDecode(dec, &context, jsonv1.DefaultOptionsV1(), jsonv2.WithUnmarshalers(
+		jsonv2.UnmarshalFromFunc(func(d *jsontext.Decoder, val *any) error {
+			if d.PeekKind() != '0' {
+				return errors.ErrUnsupported
+			}
+			tok, err := d.ReadToken()
+			if err == nil {
+				*val = jsonv1.Number(tok.String())
+			}
+			return err
+		}),
+	)); err != nil || context == nil {
 		return nil, false, exitcode.InvalidArgsError("context must be a JSON object")
 	}
 	var trailing any
-	if err := decoder.Decode(&trailing); err != io.EOF {
+	if err := jsonv2.UnmarshalDecode(dec, &trailing, jsonv1.DefaultOptionsV1()); err != io.EOF {
 		return nil, false, exitcode.InvalidArgsError("context must be a JSON object")
 	}
 	return context, true, nil

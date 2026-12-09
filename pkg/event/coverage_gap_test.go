@@ -11,7 +11,7 @@ package event
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"os"
 	"path/filepath"
@@ -64,13 +64,13 @@ func TestDecodeUniqueJSONValueClosingTokenErrors(t *testing.T) {
 	// once decodeUniqueJSONValue consumes what it assumed was the matching
 	// closing delimiter.
 	t.Run("object closed with mismatched bracket", func(t *testing.T) {
-		dec := json.NewDecoder(bytes.NewReader([]byte(`{"a":"x"]`)))
+		dec := jsontext.NewDecoder(bytes.NewReader([]byte(`{"a":"x"]`)))
 		if _, err := decodeUniqueJSONValue(dec); err == nil || !strings.Contains(err.Error(), "closing JSON object") {
 			t.Fatalf("err = %v, want a wrapped closing-JSON-object error", err)
 		}
 	})
 	t.Run("array closed with mismatched bracket", func(t *testing.T) {
-		dec := json.NewDecoder(bytes.NewReader([]byte(`["x"}`)))
+		dec := jsontext.NewDecoder(bytes.NewReader([]byte(`["x"}`)))
 		if _, err := decodeUniqueJSONValue(dec); err == nil || !strings.Contains(err.Error(), "closing JSON array") {
 			t.Fatalf("err = %v, want a wrapped closing-JSON-array error", err)
 		}

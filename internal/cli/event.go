@@ -2,7 +2,8 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -535,9 +536,9 @@ Docs: https://specscore.md/event-emit
 //
 // File-path resolution: relative --payload-file paths join against
 // projectRoot; absolute paths are used verbatim.
-func resolvePayload(payloadJSON, payloadFile string, stdin io.Reader, projectRoot string) (json.RawMessage, error) {
+func resolvePayload(payloadJSON, payloadFile string, stdin io.Reader, projectRoot string) (jsonv1.RawMessage, error) {
 	if payloadJSON != "" {
-		return json.RawMessage(payloadJSON), nil
+		return jsonv1.RawMessage(payloadJSON), nil
 	}
 	if payloadFile != "" {
 		path := payloadFile
@@ -548,13 +549,13 @@ func resolvePayload(payloadJSON, payloadFile string, stdin io.Reader, projectRoo
 		if err != nil {
 			return nil, err
 		}
-		return json.RawMessage(b), nil
+		return jsonv1.RawMessage(b), nil
 	}
 	b, err := io.ReadAll(stdin)
 	if err != nil {
 		return nil, err
 	}
-	return json.RawMessage(b), nil
+	return jsonv1.RawMessage(b), nil
 }
 
 // payloadModesHint is the canonical human-readable enumeration of the
@@ -591,12 +592,12 @@ func arbitratePayloadMode(payloadJSON, payloadFile string, stdinIsTTY bool, stdi
 // `--payload-json`, `--payload-file /tmp/p.json`, or `stdin`) is woven
 // into the error so the user knows which source produced the bad bytes.
 // Covers cli/event/emit#ac:payload-bad-json-fails-2.
-func validatePayloadJSON(payload json.RawMessage, inputMode string) error {
+func validatePayloadJSON(payload jsonv1.RawMessage, inputMode string) error {
 	// Decode as the most permissive type (interface{}) first so the error
 	// message carries Go's standard json parse description; then assert
 	// the top-level value is a JSON object (map).
 	var v any
-	if err := json.Unmarshal(payload, &v); err != nil {
+	if err := jsonv2.Unmarshal(payload, &v, jsonv1.DefaultOptionsV1()); err != nil {
 		return exitcode.InvalidArgsErrorf(
 			"payload from %s is not valid JSON: %v",
 			inputMode, err)

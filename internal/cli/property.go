@@ -4,7 +4,9 @@ package cli
 
 import (
 	"bufio"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -140,9 +142,7 @@ func writePropertyListYAML(w io.Writer, entries []propertyListEntry) error {
 }
 
 func writePropertyListJSON(w io.Writer, entries []propertyListEntry) error {
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(entries); err != nil {
+	if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), entries, jsonv1.DefaultOptionsV1()); err != nil {
 		return exitcode.UnexpectedErrorf("encoding json: %v", err)
 	}
 	return nil
@@ -314,9 +314,7 @@ func writePropertyRefsJSON(w io.Writer, consumers []string) error {
 	if consumers == nil {
 		consumers = []string{}
 	}
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(propertyRefsOutput{Consumers: consumers}); err != nil {
+	if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), propertyRefsOutput{Consumers: consumers}, jsonv1.DefaultOptionsV1()); err != nil {
 		return exitcode.UnexpectedErrorf("encoding json: %v", err)
 	}
 	return nil
