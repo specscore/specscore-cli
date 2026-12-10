@@ -197,7 +197,7 @@ func RunWithCCI(reg blocks.Registry, files []string, opts RunOptions, cfg CCICon
 		}
 
 		fileOpts := opts
-		fileOpts.Dir = fileDir
+		fileOpts.Dir = repoRoot
 		fileOpts.GitSHA = gitSHA
 		fileOpts.GitDirty = gitDirty
 		fileOpts.ProvenanceResolved = true
