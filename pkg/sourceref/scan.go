@@ -18,6 +18,10 @@ type ScanResult struct {
 	// parsed. Listing mode remains backward-compatible; validation mode reports
 	// these deterministic file/line diagnostics instead of silently dropping them.
 	ParseErrors map[string][]ParseError
+	// OpenFlangeDirectives maps file path to parsed openflange: directives found in that file.
+	OpenFlangeDirectives map[string][]*OpenFlangeDirective
+	// OpenFlangeParseErrors records malformed or relation-invalid openflange: directives.
+	OpenFlangeParseErrors map[string][]ParseError
 }
 
 type ParseError struct {
@@ -26,17 +30,20 @@ type ParseError struct {
 	Err   error
 }
 
-// ScanFiles scans a list of files for source references.
+// ScanFiles scans a list of files for source references and OpenFlange directives.
 // Returns a ScanResult with all references grouped by file.
 // The result may be partial if some files fail; errors are accumulated
 // and returned alongside whatever refs were successfully scanned.
 func ScanFiles(filePaths []string) (*ScanResult, error) {
 	result := &ScanResult{
-		FileRefs: make(map[string][]*Reference), ParseErrors: make(map[string][]ParseError),
+		FileRefs:              make(map[string][]*Reference),
+		ParseErrors:           make(map[string][]ParseError),
+		OpenFlangeDirectives:  make(map[string][]*OpenFlangeDirective),
+		OpenFlangeParseErrors: make(map[string][]ParseError),
 	}
 	var errs []string
 	for _, filePath := range filePaths {
-		refs, parseErrors, err := scanFileDetailed(filePath)
+		refs, parseErrors, ofDirs, ofErrs, err := scanFileDetailed(filePath)
 		if err != nil {
 			errs = append(errs, fmt.Sprintf("%s: %v", filePath, err))
 			continue
@@ -47,6 +54,12 @@ func ScanFiles(filePaths []string) (*ScanResult, error) {
 		if len(parseErrors) > 0 {
 			result.ParseErrors[filePath] = parseErrors
 		}
+		if len(ofDirs) > 0 {
+			result.OpenFlangeDirectives[filePath] = ofDirs
+		}
+		if len(ofErrs) > 0 {
+			result.OpenFlangeParseErrors[filePath] = ofErrs
+		}
 	}
 	if len(errs) > 0 {
 		return result, fmt.Errorf("scan errors: %s", strings.Join(errs, "; "))
@@ -54,56 +67,84 @@ func ScanFiles(filePaths []string) (*ScanResult, error) {
 	return result, nil
 }
 
+// ScanOpenFlangeFiles scans filePaths for openflange: source directives and
+// returns a ScanResult populated with OpenFlangeDirectives and OpenFlangeParseErrors.
+func ScanOpenFlangeFiles(filePaths []string) (*ScanResult, error) {
+	return ScanFiles(filePaths)
+}
+
 func scanFile(filePath string) ([]*Reference, error) {
-	refs, _, err := scanFileDetailed(filePath)
+	refs, _, _, _, err := scanFileDetailed(filePath)
 	return refs, err
 }
 
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:offline-typed-source-link-check
-func scanFileDetailed(filePath string) ([]*Reference, []ParseError, error) {
+func scanFileDetailed(filePath string) ([]*Reference, []ParseError, []*OpenFlangeDirective, []ParseError, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	defer func() { _ = file.Close() }()
 
 	seen := make(map[string]bool)
+	seenOF := make(map[string]bool)
 	var refs []*Reference
 	var parseErrors []ParseError
+	var ofDirectives []*OpenFlangeDirective
+	var ofErrors []ParseError
 
 	scanner := bufio.NewScanner(file)
 	lineNumber := 0
 	for scanner.Scan() {
 		lineNumber++
 		line := scanner.Text()
-		if !DetectReference(line) {
-			continue
+		if DetectReference(line) {
+			token := ExtractReference(line)
+			directive, parseErr := ParseDirective(line)
+			if parseErr != nil {
+				parseErrors = append(parseErrors, ParseError{Line: lineNumber, Token: token, Err: parseErr})
+			} else {
+				ref := directive.Target
+				if validateErr := ValidateDirective(directive); validateErr != nil {
+					parseErrors = append(parseErrors, ParseError{Line: lineNumber, Token: directive.Canonical(), Err: validateErr})
+				}
+				if ref != nil {
+					key := ref.Canonical()
+					if !seen[key] {
+						seen[key] = true
+						refs = append(refs, ref)
+					}
+				}
+			}
 		}
-		token := ExtractReference(line)
-		directive, parseErr := ParseDirective(line)
-		if parseErr != nil {
-			parseErrors = append(parseErrors, ParseError{Line: lineNumber, Token: token, Err: parseErr})
-			continue
-		}
-		ref := directive.Target
-		if validateErr := ValidateDirective(directive); validateErr != nil {
-			parseErrors = append(parseErrors, ParseError{Line: lineNumber, Token: directive.Canonical(), Err: validateErr})
-		}
-		if ref != nil {
-			key := ref.Canonical()
-			if !seen[key] {
-				seen[key] = true
-				refs = append(refs, ref)
+		if DetectOpenFlangeDirective(line) {
+			ofDir, parseErr := ParseOpenFlangeDirective(line)
+			if parseErr != nil {
+				ofErrors = append(ofErrors, ParseError{Line: lineNumber, Token: strings.TrimSpace(line), Err: parseErr})
+				continue
+			}
+			ofDir.Line = lineNumber
+			if validateErr := ValidateOpenFlangeDirective(ofDir); validateErr != nil {
+				ofErrors = append(ofErrors, ParseError{Line: lineNumber, Token: ofDir.Canonical(), Err: validateErr})
+				continue
+			}
+			key := ofDir.Canonical()
+			if !seenOF[key] {
+				seenOF[key] = true
+				ofDirectives = append(ofDirectives, ofDir)
 			}
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return refs, parseErrors, err
+		return refs, parseErrors, ofDirectives, ofErrors, err
 	}
 	sort.Slice(refs, func(i, j int) bool {
 		return refs[i].Canonical() < refs[j].Canonical()
 	})
-	return refs, parseErrors, nil
+	sort.Slice(ofDirectives, func(i, j int) bool {
+		return ofDirectives[i].Canonical() < ofDirectives[j].Canonical()
+	})
+	return refs, parseErrors, ofDirectives, ofErrors, nil
 }
 
 // ExpandGlobPattern expands a glob pattern to a list of file paths.

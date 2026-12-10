@@ -447,3 +447,63 @@ func TestIsValidRole(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenFlangeAndMeaningGraphPinsRoundTripAndValidation(t *testing.T) {
+	dir := t.TempDir()
+	body := SchemaHeader + `
+openflange:
+  pins:
+    - repo: github.com/acme/banking-flows
+      ref: 3b5f1ab0123456789abcdef0123456789abcdef0
+meaninggraph:
+  pins:
+    - repo: github.com/meaninggraph/core
+      ref: 1111111111111111111111111111111111111111
+`
+	writeRaw(t, dir, body)
+	cfg, err := ReadSpecConfig(dir)
+	if err != nil {
+		t.Fatalf("ReadSpecConfig: %v", err)
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	if cfg.OpenFlange == nil || len(cfg.OpenFlange.Pins) != 1 || cfg.OpenFlange.Pins[0].Repo != "github.com/acme/banking-flows" {
+		t.Fatalf("openflange pins lost: %+v", cfg.OpenFlange)
+	}
+	if cfg.MeaningGraph == nil || len(cfg.MeaningGraph.Pins) != 1 || cfg.MeaningGraph.Pins[0].Repo != "github.com/meaninggraph/core" {
+		t.Fatalf("meaninggraph pins lost: %+v", cfg.MeaningGraph)
+	}
+
+	badConfigs := []struct {
+		name string
+		cfg  SpecConfig
+	}{
+		{
+			name: "openflange-missing-repo",
+			cfg:  SpecConfig{OpenFlange: &PinsConfig{Pins: []RepoPin{{Ref: "abc"}}}},
+		},
+		{
+			name: "openflange-duplicate-repo",
+			cfg: SpecConfig{OpenFlange: &PinsConfig{Pins: []RepoPin{
+				{Repo: "github.com/acme/flows", Ref: "1111111111111111111111111111111111111111"},
+				{Repo: "github.com/acme/flows", Ref: "2222222222222222222222222222222222222222"},
+			}}},
+		},
+		{
+			name: "meaninggraph-empty-ref",
+			cfg:  SpecConfig{MeaningGraph: &PinsConfig{Pins: []RepoPin{{Repo: "github.com/meaninggraph/core"}}}},
+		},
+		{
+			name: "meaninggraph-head-ref",
+			cfg:  SpecConfig{MeaningGraph: &PinsConfig{Pins: []RepoPin{{Repo: "github.com/meaninggraph/core", Ref: "head"}}}},
+		},
+	}
+	for _, tc := range badConfigs {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := tc.cfg.Validate(); err == nil {
+				t.Fatalf("expected Validate error for %s", tc.name)
+			}
+		})
+	}
+}

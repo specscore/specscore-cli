@@ -217,6 +217,14 @@
               "modes": []
             },
             {
+              "path": "specscore cci report",
+              "flags": [
+                "--format",
+                "--ledger"
+              ],
+              "modes": []
+            },
+            {
               "path": "specscore code deps",
               "flags": [
                 "--check",
@@ -1105,6 +1113,7 @@
                 "--fix",
                 "--format",
                 "--ignore",
+                "--offline",
                 "--project",
                 "--rules",
                 "--severity"
@@ -2641,6 +2650,7 @@
                 "--fix",
                 "--format",
                 "--ignore",
+                "--offline",
                 "--project",
                 "--rules",
                 "--severity"

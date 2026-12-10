@@ -75,6 +75,10 @@ type Options struct {
 	// rule to detect stale pins in .github/workflows/*.yml. Empty, "dev",
 	// or any non-semver value disables the comparison silently.
 	CLIVersion string
+	// Offline downgrades unresolved cross-repository OpenFlange and MeaningGraph
+	// references whose local checkout or pinned commit is unavailable from error
+	// to warning (still never silently skipped).
+	Offline bool
 }
 
 func (o Options) effectiveProjectRoot() string {

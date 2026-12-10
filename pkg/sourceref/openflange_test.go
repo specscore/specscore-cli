@@ -215,4 +215,34 @@ func TestOpenFlangeValidationAndCanonicalFallbacks(t *testing.T) {
 	if err := ValidateOpenFlangeRelationTargetString(OpenFlangeProduces, "openflange:///feed#guarantee:zero-included"); err != nil {
 		t.Fatalf("valid produces guarantee failed: %v", err)
 	}
+	if _, err := ParseOpenFlangeTarget("openflange://github.com/acme/repo/feed?ref=HEAD"); err == nil {
+		t.Fatal("symbolic ?ref=HEAD must be rejected")
+	}
+	if err := ValidateOpenFlangeTarget(&OpenFlangeTarget{Host: "github.com", Org: "acme", Repo: "repo", ID: "feed", Ref: "head"}); err == nil {
+		t.Fatal("symbolic ?ref=head in struct must be rejected")
+	}
+}
+
+func TestExtractOpenFlangeURLs(t *testing.T) {
+	md := "# Feature: Demo\n\n" +
+		"**Flows:** openflange:///local-flow, [ext](openflange://github.com/acme/flows/ext-flow#port:sys.outputs.out)\n\n" +
+		"Inline example `openflange:///{id}` and `openflange:///ignored`.\n\n" +
+		"<!-- openflange:///in-comment -->\n" +
+		"<!--\nopenflange:///in-multiline-comment\n-->\n\n" +
+		"```yaml\nurl: openflange:///in-fence\n```\n\n" +
+		"Bad ref: openflange:///BadID.\n"
+
+	refs := ExtractOpenFlangeURLs(md)
+	if len(refs) != 3 {
+		t.Fatalf("extracted %d refs, want 3: %+v", len(refs), refs)
+	}
+	if refs[0].Target == nil || refs[0].Target.ID != "local-flow" || refs[0].Line != 3 {
+		t.Fatalf("ref[0] = %+v", refs[0])
+	}
+	if refs[1].Target == nil || refs[1].Target.ID != "ext-flow" || refs[1].Target.FragmentID != "sys.outputs.out" {
+		t.Fatalf("ref[1] = %+v", refs[1])
+	}
+	if refs[2].Err == nil || refs[2].Raw != "openflange:///BadID" {
+		t.Fatalf("ref[2] should fail parse: %+v", refs[2])
+	}
 }

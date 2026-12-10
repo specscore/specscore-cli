@@ -120,6 +120,9 @@ func ParseOpenFlangeTarget(raw string) (*OpenFlangeTarget, error) {
 	if err != nil {
 		return nil, err
 	}
+	if strings.EqualFold(strings.TrimSpace(gitRef), "HEAD") {
+		return nil, fmt.Errorf("symbolic ?ref=%s is not allowed in %q; pin an immutable commit", gitRef, raw)
+	}
 	kind, fragID, err := parseOpenFlangeFragment(fragment)
 	if err != nil {
 		return nil, err
@@ -238,6 +241,9 @@ func validateOpenFlangeTarget(t *OpenFlangeTarget) (OpenFlangeFragmentKind, erro
 	} else if t.Ref != "" {
 		return OpenFlangeFragmentNone, fmt.Errorf("same-repository openflange reference must not carry ?ref=")
 	}
+	if strings.EqualFold(strings.TrimSpace(t.Ref), "HEAD") {
+		return OpenFlangeFragmentNone, fmt.Errorf("symbolic ?ref=%s is not allowed; pin an immutable commit", t.Ref)
+	}
 	if !openFlangeIDRe.MatchString(t.ID) {
 		return OpenFlangeFragmentNone, fmt.Errorf("invalid openflange target id %q", t.ID)
 	}
@@ -347,4 +353,73 @@ func canonicalOpenFlangeFragment(kind OpenFlangeFragmentKind, id, raw string) st
 		return string(parsedKind) + ":" + encodeFragment(parsedID)
 	}
 	return encodeFragment(raw)
+}
+
+// LocatedOpenFlangeRef records one openflange:// URL found in Markdown text.
+type LocatedOpenFlangeRef struct {
+	Raw    string            `json:"raw"`
+	Line   int               `json:"line"`
+	Target *OpenFlangeTarget `json:"target,omitempty"`
+	Err    error             `json:"-"`
+}
+
+var (
+	openFlangeURLRe = regexp.MustCompile(`openflange:(?://|/)[^\s<>"'` + "`" + `()\[\]]*`)
+	inlineCodeRe    = regexp.MustCompile("`+[^`]*`+")
+)
+
+// ExtractOpenFlangeURLs scans Markdown for openflange: URLs (bare or inside
+// Markdown links), skipping fenced code blocks, HTML comments, and inline code spans.
+func ExtractOpenFlangeURLs(markdown string) []LocatedOpenFlangeRef {
+	var out []LocatedOpenFlangeRef
+	scanMarkdownLinesSkippingCodeAndComments(markdown, func(lineNo int, cleanedLine string) {
+		for _, raw := range openFlangeURLRe.FindAllString(cleanedLine, -1) {
+			tok := strings.TrimRight(raw, ".,;:")
+			target, err := ParseOpenFlangeTarget(tok)
+			out = append(out, LocatedOpenFlangeRef{
+				Raw:    tok,
+				Line:   lineNo,
+				Target: target,
+				Err:    err,
+			})
+		}
+	})
+	return out
+}
+
+// scanMarkdownLinesSkippingCodeAndComments invokes fn(lineNo, cleanedLine) for
+// every Markdown line outside fenced code blocks and HTML comments, with inline
+// code spans stripped.
+func scanMarkdownLinesSkippingCodeAndComments(markdown string, fn func(lineNo int, cleanedLine string)) {
+	inComment := false
+	var fence byte
+	fenceLength := 0
+	for i, line := range strings.Split(markdown, "\n") {
+		lineNo := i + 1
+		trimmed := strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+		if fence != 0 {
+			if marker, length := fenceMarker(trimmed); marker == fence && length >= fenceLength && strings.TrimSpace(trimmed[length:]) == "" {
+				fence, fenceLength = 0, 0
+			}
+			continue
+		}
+		if inComment {
+			if strings.Contains(trimmed, "-->") {
+				inComment = false
+			}
+			continue
+		}
+		if strings.Contains(trimmed, "<!--") {
+			if !strings.Contains(trimmed[strings.Index(trimmed, "<!--")+4:], "-->") {
+				inComment = true
+			}
+			continue
+		}
+		if marker, length := fenceMarker(trimmed); marker != 0 {
+			fence, fenceLength = marker, length
+			continue
+		}
+		cleaned := inlineCodeRe.ReplaceAllString(strings.TrimSuffix(line, "\r"), "")
+		fn(lineNo, cleaned)
+	}
 }

@@ -95,6 +95,7 @@ invalid arguments, 10+ = unexpected error.`,
 	cmd.Flags().String("fix", "", "explicitly apply standard autofixes, including `Outstanding Questions` → `Open Questions`; create/scaffold commands never perform this repository-wide migration. `--fix=<targets>` additionally enables opt-in targets such as `no-source` and `feature-storage-layout`")
 	// NoOptDefVal lets bare `--fix` (no `=value`) mean "standard fixers only".
 	cmd.Flags().Lookup("fix").NoOptDefVal = fixStandardOnly
+	cmd.Flags().Bool("offline", false, "downgrade unresolved external OpenFlange/MeaningGraph references to warnings when local checkouts or commits are unavailable")
 	return cmd
 }
 
@@ -204,6 +205,7 @@ func runSpecLint(cmd *cobra.Command, args []string) error {
 	}
 
 	fixRaw, _ := cmd.Flags().GetString("fix")
+	offline, _ := cmd.Flags().GetBool("offline")
 	fix := fixRaw != ""
 	fixTargets := parseFixTargets(fixRaw)
 	if err := lint.ValidateFixTargets(fixTargets); err != nil {
@@ -285,6 +287,7 @@ func runSpecLint(cmd *cobra.Command, args []string) error {
 		Fix:            fix,
 		FixTargets:     fixTargets,
 		CLIVersion:     buildInfo.Version,
+		Offline:        offline,
 	}
 
 	res, err := lint.LintWithResult(opts)

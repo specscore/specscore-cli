@@ -140,7 +140,7 @@ func checkGradeInFile(rel, content string, valSet map[string]bool, values []stri
 			Line:     gi + 1,
 			Severity: "error",
 			Rule:     "grade-placement",
-			Message:  "**Grade:** must be the last header-block line, after **Status:** and any **Source Ideas:**/**Supersedes:** (canonical-grade-metadata-field#req:grade-placement)",
+			Message:  "**Grade:** must be the last header-block line, after **Status:** and any **Source Ideas:**/**Supersedes:**/**Meanings:**/**Flows:** (canonical-grade-metadata-field#req:grade-placement)",
 		})
 	}
 
