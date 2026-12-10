@@ -103,6 +103,9 @@ func TestScanAndDetectOpenFlangeDirective(t *testing.T) {
 	if got := ScanOpenFlangeDirective("// openflange:unknown openflange:///feed"); got != nil {
 		t.Fatalf("invalid directive unexpectedly scanned: %+v", got)
 	}
+	if got := ScanOpenFlangeDirective("// openflange:produces openflange:///feed#expectation:req-zero"); got != nil {
+		t.Fatalf("incompatible produces->expectation directive unexpectedly scanned: %+v", got)
+	}
 	if got := ScanOpenFlangeDirective("% openflange:produces openflange:///feed#port:out"); got == nil || got.Relation != OpenFlangeProduces {
 		t.Fatalf("valid comment directive not scanned: %+v", got)
 	}

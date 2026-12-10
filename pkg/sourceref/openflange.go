@@ -66,13 +66,16 @@ func DetectOpenFlangeDirective(line string) bool {
 }
 
 // ScanOpenFlangeDirective scans one source line and returns nil when it has no
-// valid comment-prefixed OpenFlange directive.
+// valid comment-prefixed OpenFlange directive or fails relation/target validation.
 func ScanOpenFlangeDirective(line string) *OpenFlangeDirective {
 	if !DetectOpenFlangeDirective(line) {
 		return nil
 	}
 	d, err := ParseOpenFlangeDirective(line)
 	if err != nil {
+		return nil
+	}
+	if err := ValidateOpenFlangeDirective(d); err != nil {
 		return nil
 	}
 	return d
