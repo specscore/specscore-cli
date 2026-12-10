@@ -83,6 +83,7 @@ func TestIngest_ReadErrorWarns(t *testing.T) {
 // ACs: adapter-emits-verified-by, fail-status-fact, skipped-scenario-no-facts,
 // observed-at-run-time.
 func TestIngest_GoodRepo(t *testing.T) {
+	stubGitProvenance(t, "abc123", false)
 	facts, warnings := New().Ingest(goodRepo)
 	if len(warnings) != 0 {
 		t.Fatalf("unexpected warnings: %+v", warnings)
@@ -121,6 +122,7 @@ func TestIngest_GoodRepo(t *testing.T) {
 // ObservedAt is the report's started_at, not any other timestamp.
 // AC: observed-at-run-time.
 func TestIngest_ObservedAtFromReport(t *testing.T) {
+	stubGitProvenance(t, "abc123", false)
 	facts, _ := New().Ingest(goodRepo)
 	for _, f := range facts {
 		if f.ObservedAt != "2026-01-02T03:04:05Z" {
@@ -168,5 +170,177 @@ func verifiedFact(subject, predicate, object, pointer, observedAt string) fact.F
 		Object:     object,
 		Evidence:   fact.Evidence{Class: fact.VerifiedBehavior, Pointer: pointer},
 		ObservedAt: observedAt,
+	}
+}
+
+func stubGitProvenance(t *testing.T, sha string, dirty bool) {
+	t.Helper()
+	old := gitProvenanceFn
+	gitProvenanceFn = func(string) (string, bool) { return sha, dirty }
+	t.Cleanup(func() { gitProvenanceFn = old })
+}
+
+func TestIngest_RejectsStaleAndDirtyReports(t *testing.T) {
+	cases := []struct {
+		name        string
+		reportJSON  string
+		curSHA      string
+		curDirty    bool
+		wantWarning string
+	}{
+		{
+			name:        "recorded from dirty worktree with empty sha",
+			reportJSON:  `{"git_sha":"","git_dirty":true,"started_at":"2026-01-02T03:04:05Z","scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`,
+			wantWarning: "recorded_from_dirty_worktree",
+		},
+		{
+			name:        "unknown current git state",
+			reportJSON:  `{"git_sha":"abc123","git_dirty":false,"started_at":"2026-01-02T03:04:05Z","scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`,
+			curSHA:      "",
+			wantWarning: "unknown current git state",
+		},
+		{
+			name:        "head advanced",
+			reportJSON:  `{"git_sha":"abc123","git_dirty":false,"started_at":"2026-01-02T03:04:05Z","scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`,
+			curSHA:      "def456",
+			wantWarning: "head_advanced",
+		},
+		{
+			name:        "worktree dirty",
+			reportJSON:  `{"git_sha":"abc123","git_dirty":false,"started_at":"2026-01-02T03:04:05Z","scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`,
+			curSHA:      "abc123",
+			curDirty:    true,
+			wantWarning: "worktree_dirty",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			oldRead := osReadFileFn
+			osReadFileFn = func(string) ([]byte, error) { return []byte(tc.reportJSON), nil }
+			t.Cleanup(func() { osReadFileFn = oldRead })
+
+			stubGitProvenance(t, tc.curSHA, tc.curDirty)
+			facts, warnings := New().Ingest(goodRepo)
+			if len(facts) != 0 {
+				t.Fatalf("expected 0 facts for stale/dirty report, got %+v", facts)
+			}
+			if len(warnings) != 1 || !strings.Contains(warnings[0].Message, tc.wantWarning) {
+				t.Fatalf("warnings = %+v, want warning containing %q", warnings, tc.wantWarning)
+			}
+		})
+	}
+}
+
+func TestIngest_RejectsUnapprovedAndInvalidEvidenceClass(t *testing.T) {
+	stubGitProvenance(t, "abc123", false)
+
+	t.Run("report level invalid evidence_class", func(t *testing.T) {
+		old := osReadFileFn
+		osReadFileFn = func(string) ([]byte, error) {
+			return []byte(`{"git_sha":"abc123","evidence_class":"bogus","started_at":"2026-01-02T03:04:05Z","scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`), nil
+		}
+		t.Cleanup(func() { osReadFileFn = old })
+		facts, warnings := New().Ingest(goodRepo)
+		if len(facts) != 0 || len(warnings) != 1 || !strings.Contains(warnings[0].Message, "invalid evidence_class") {
+			t.Fatalf("got facts=%+v warnings=%+v", facts, warnings)
+		}
+	})
+
+	t.Run("report level ai_inferred rejected", func(t *testing.T) {
+		old := osReadFileFn
+		osReadFileFn = func(string) ([]byte, error) {
+			return []byte(`{"git_sha":"abc123","evidence_class":"ai_inferred","started_at":"2026-01-02T03:04:05Z","scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`), nil
+		}
+		t.Cleanup(func() { osReadFileFn = old })
+		facts, warnings := New().Ingest(goodRepo)
+		if len(facts) != 0 || len(warnings) != 1 || !strings.Contains(warnings[0].Message, "ai_inferred") {
+			t.Fatalf("got facts=%+v warnings=%+v", facts, warnings)
+		}
+	})
+
+	t.Run("report level proposed_unapproved authority rejected", func(t *testing.T) {
+		old := osReadFileFn
+		osReadFileFn = func(string) ([]byte, error) {
+			return []byte(`{"git_sha":"abc123","evidence_authority":"proposed_unapproved","started_at":"2026-01-02T03:04:05Z","scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`), nil
+		}
+		t.Cleanup(func() { osReadFileFn = old })
+		facts, warnings := New().Ingest(goodRepo)
+		if len(facts) != 0 || len(warnings) != 1 || !strings.Contains(warnings[0].Message, "proposed_unapproved") {
+			t.Fatalf("got facts=%+v warnings=%+v", facts, warnings)
+		}
+	})
+
+	t.Run("scenario level unapproved skipped with warning while valid emits", func(t *testing.T) {
+		old := osReadFileFn
+		osReadFileFn = func(string) ([]byte, error) {
+			return []byte(`{
+  "git_sha": "abc123",
+  "evidence_class": "verification_evidence",
+  "started_at": "2026-01-02T03:04:05Z",
+  "scenarios": [
+    {"file": "cand.md", "status": "pass", "verifies": ["x#ac:cand"], "evidence_authority": "discovered_candidate"},
+    {"file": "ok.md", "status": "pass", "verifies": ["x#ac:ok"], "evidence_class": "deterministic_fact"}
+  ]
+}`), nil
+		}
+		t.Cleanup(func() { osReadFileFn = old })
+		facts, warnings := New().Ingest(goodRepo)
+		if len(facts) != 2 || len(warnings) != 1 || !strings.Contains(warnings[0].Message, "cand.md") {
+			t.Fatalf("got facts=%+v warnings=%+v", facts, warnings)
+		}
+	})
+
+	for _, c := range []string{"authoritative_spec", "observed_runtime"} {
+		if !isValidEvidenceClass(c) {
+			t.Errorf("isValidEvidenceClass(%q) = false, want true", c)
+		}
+	}
+}
+
+func TestDefaultGitProvenanceAndExecGitOutput(t *testing.T) {
+	old := execGitFn
+	t.Cleanup(func() { execGitFn = old })
+
+	execGitFn = func(_ string, args ...string) ([]byte, error) {
+		return nil, errors.New("not git")
+	}
+	if sha, dirty := defaultGitProvenance(t.TempDir()); sha != "" || dirty {
+		t.Fatalf("expected empty on rev-parse error, got %q %v", sha, dirty)
+	}
+
+	execGitFn = func(_ string, args ...string) ([]byte, error) {
+		if args[0] == "rev-parse" {
+			return []byte("   \n"), nil
+		}
+		return nil, errors.New("unexpected")
+	}
+	if sha, dirty := defaultGitProvenance(t.TempDir()); sha != "" || dirty {
+		t.Fatalf("expected empty on blank sha, got %q %v", sha, dirty)
+	}
+
+	execGitFn = func(_ string, args ...string) ([]byte, error) {
+		if args[0] == "rev-parse" {
+			return []byte("deadbeef\n"), nil
+		}
+		return nil, errors.New("status fail")
+	}
+	if sha, dirty := defaultGitProvenance(t.TempDir()); sha != "" || dirty {
+		t.Fatalf("expected fail-closed empty sha on status error, got %q %v", sha, dirty)
+	}
+
+	execGitFn = func(_ string, args ...string) ([]byte, error) {
+		if args[0] == "rev-parse" {
+			return []byte("deadbeef\n"), nil
+		}
+		return []byte(" M dirty.go\n"), nil
+	}
+	if sha, dirty := defaultGitProvenance(t.TempDir()); sha != "deadbeef" || !dirty {
+		t.Fatalf("got (%q, %v), want (deadbeef, true)", sha, dirty)
+	}
+
+	// Cover real execGitOutput against a non-git temp dir (returns error cleanly).
+	if _, err := execGitOutput(t.TempDir(), "rev-parse", "HEAD"); err == nil {
+		t.Fatal("expected error running git rev-parse in non-git temp dir")
 	}
 }

@@ -48,6 +48,17 @@ type Scenario struct {
 	// is expected to fail, "pass" otherwise (the default, and the value for any
 	// unrecognized directive). Feature: cli/rehearse/expected-fail.
 	Expect string
+	// EvidenceClass is the optional `**Evidence-Class:**` body metadata value.
+	EvidenceClass string
+	// EvidenceAuthority is the optional `**Authority:**` or
+	// `**Evidence-Authority:**` body metadata value.
+	EvidenceAuthority string
+	// HumanApproved is true when `**Human-Approved:**` or `**Approved:**` is
+	// explicitly set to a truthy value ("true" or "yes").
+	HumanApproved bool
+	// ExpectedDiff lists AC IDs (or "*"/"all") declared via `**Expected-Diff:**`
+	// as intentionally differing in differential verification.
+	ExpectedDiff []string
 	// Blocks are all fenced blocks in document order.
 	Blocks []Block
 	// FileAssertions are all `### Assert: file` headings in document order.
@@ -137,6 +148,24 @@ func ParseBytes(path string, data []byte) (*Scenario, error) {
 			if strings.EqualFold(strings.TrimSpace(v), "fail") {
 				sc.Expect = "fail"
 			}
+		}
+		if v, ok := metaValue(trimmed, "Evidence-Class"); ok && sc.EvidenceClass == "" {
+			sc.EvidenceClass = v
+		}
+		if v, ok := metaValue(trimmed, "Evidence-Authority"); ok && sc.EvidenceAuthority == "" {
+			sc.EvidenceAuthority = v
+		}
+		if v, ok := metaValue(trimmed, "Authority"); ok && sc.EvidenceAuthority == "" {
+			sc.EvidenceAuthority = v
+		}
+		if v, ok := metaValue(trimmed, "Human-Approved"); ok {
+			sc.HumanApproved = isTruthyMeta(v)
+		}
+		if v, ok := metaValue(trimmed, "Approved"); ok {
+			sc.HumanApproved = sc.HumanApproved || isTruthyMeta(v)
+		}
+		if v, ok := metaValue(trimmed, "Expected-Diff"); ok {
+			sc.ExpectedDiff = append(sc.ExpectedDiff, parseVerifies(v)...)
 		}
 		if v, ok := metaValue(trimmed, "Use"); ok {
 			use, uerr := parseUse(v)
@@ -236,6 +265,15 @@ func metaValue(line, key string) (string, bool) {
 		return "", false
 	}
 	return strings.TrimSpace(line[len(prefix):]), true
+}
+
+func isTruthyMeta(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "true", "yes", "1":
+		return true
+	default:
+		return false
+	}
 }
 
 // parseVerifies parses the Verifies metadata value: parenthetical

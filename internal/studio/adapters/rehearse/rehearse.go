@@ -20,7 +20,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/specscore/specscore-cli/internal/studio/fact"
 )
@@ -37,7 +39,11 @@ const (
 
 // Test seams — package-level vars wrapping external functions.
 // Production code calls these vars; tests replace them via t.Cleanup.
-var osReadFileFn = os.ReadFile
+var (
+	osReadFileFn    = os.ReadFile
+	gitProvenanceFn = defaultGitProvenance
+	execGitFn       = execGitOutput
+)
 
 // Adapter is the rehearse-report ingestion adapter. The zero value is ready
 // to use.
@@ -56,15 +62,21 @@ func (Adapter) Version() string { return adapterVersion }
 // Field names match the JSON produced by internal/rehearse/runner/provenance.go.
 // This package does NOT import the runner package; the JSON file is the contract.
 type runReport struct {
-	StartedAt string           `json:"started_at"`
-	Scenarios []scenarioReport `json:"scenarios"`
+	GitSHA            string           `json:"git_sha"`
+	GitDirty          bool             `json:"git_dirty"`
+	EvidenceClass     string           `json:"evidence_class,omitempty"`
+	EvidenceAuthority string           `json:"evidence_authority,omitempty"`
+	StartedAt         string           `json:"started_at"`
+	Scenarios         []scenarioReport `json:"scenarios"`
 }
 
 // scenarioReport is the per-scenario entry in the report.
 type scenarioReport struct {
-	File     string   `json:"file"`
-	Status   string   `json:"status"`
-	Verifies []string `json:"verifies"`
+	File              string   `json:"file"`
+	Status            string   `json:"status"`
+	Verifies          []string `json:"verifies"`
+	EvidenceClass     string   `json:"evidence_class,omitempty"`
+	EvidenceAuthority string   `json:"evidence_authority,omitempty"`
 }
 
 // Ingest reads the rehearse report at <repoPath>/.specscore/rehearse/latest.json
@@ -73,8 +85,9 @@ type scenarioReport struct {
 //  1. subject `#<verifies-entry>`, predicate `verified-by`, object = scenario file
 //  2. subject `#<verifies-entry>`, predicate `has-verification-status`, object = status
 //
-// A missing report is silently ignored. An unreadable or unparsable report
-// produces one warning and no facts (REQ: partial-tolerance).
+// A missing report is silently ignored. An unreadable, unparsable, stale, dirty,
+// or unapproved report produces a warning and refuses to emit verified-behavior
+// facts (REQ: partial-tolerance).
 func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 	relPath := reportPath
 	absPath := filepath.Join(repoPath, filepath.FromSlash(relPath))
@@ -92,11 +105,20 @@ func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 		return nil, []fact.Warning{{Message: fmt.Sprintf("parsing %s: %v", relPath, err)}}
 	}
 
+	if msg := checkReportProvenance(relPath, repoPath, report); msg != "" {
+		return nil, []fact.Warning{{Message: msg}}
+	}
+
 	var facts []fact.Fact
+	var warnings []fact.Warning
 	ev := fact.Evidence{Class: fact.VerifiedBehavior, Pointer: relPath}
 	for _, sc := range report.Scenarios {
 		if sc.Status != "pass" && sc.Status != "fail" {
-			continue // skipped / no-steps → no evidence
+			continue // skipped / no-steps / inconclusive → no evidence
+		}
+		if msg := checkEvidenceAuthority(sc.EvidenceClass, sc.EvidenceAuthority); msg != "" {
+			warnings = append(warnings, fact.Warning{Message: fmt.Sprintf("rejecting scenario %s in %s: %s", sc.File, relPath, msg)})
+			continue
 		}
 		for _, ref := range sc.Verifies {
 			subject := "#" + ref
@@ -118,5 +140,73 @@ func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 			)
 		}
 	}
-	return facts, nil
+	return facts, warnings
+}
+
+func checkReportProvenance(relPath, repoPath string, report runReport) string {
+	if report.GitDirty {
+		return fmt.Sprintf("rejecting %s: stale/inconclusive (recorded_from_dirty_worktree)", relPath)
+	}
+	if report.GitSHA != "" {
+		curSHA, curDirty := gitProvenanceFn(repoPath)
+		if curSHA == "" {
+			return fmt.Sprintf("rejecting %s: inconclusive git provenance (unknown current git state for report sha %s)", relPath, report.GitSHA)
+		}
+		if curSHA != report.GitSHA {
+			return fmt.Sprintf("rejecting %s: stale report (head_advanced: report=%s current=%s)", relPath, report.GitSHA, curSHA)
+		}
+		if curDirty {
+			return fmt.Sprintf("rejecting %s: stale report (worktree_dirty at %s)", relPath, curSHA)
+		}
+	}
+	if msg := checkEvidenceAuthority(report.EvidenceClass, report.EvidenceAuthority); msg != "" {
+		return fmt.Sprintf("rejecting %s: %s", relPath, msg)
+	}
+	return ""
+}
+
+func checkEvidenceAuthority(evidenceClass, evidenceAuthority string) string {
+	if evidenceClass != "" {
+		if !isValidEvidenceClass(evidenceClass) {
+			return fmt.Sprintf("invalid evidence_class %q", evidenceClass)
+		}
+		if evidenceClass == "ai_inferred" {
+			return "unapproved ai_inferred evidence cannot emit verified-behavior facts"
+		}
+	}
+	if evidenceAuthority == "discovered_candidate" || evidenceAuthority == "proposed_unapproved" {
+		return fmt.Sprintf("unapproved %s evidence cannot emit verified-behavior facts", evidenceAuthority)
+	}
+	return ""
+}
+
+func isValidEvidenceClass(c string) bool {
+	switch c {
+	case "authoritative_spec", "deterministic_fact", "ai_inferred", "observed_runtime", "verification_evidence":
+		return true
+	default:
+		return false
+	}
+}
+
+func defaultGitProvenance(dir string) (string, bool) {
+	shaOut, err := execGitFn(dir, "rev-parse", "HEAD")
+	if err != nil {
+		return "", false
+	}
+	sha := strings.TrimSpace(string(shaOut))
+	if sha == "" {
+		return "", false
+	}
+	statusOut, err := execGitFn(dir, "status", "--porcelain")
+	if err != nil {
+		return "", false
+	}
+	return sha, len(strings.TrimSpace(string(statusOut))) > 0
+}
+
+func execGitOutput(dir string, args ...string) ([]byte, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	return cmd.Output()
 }
