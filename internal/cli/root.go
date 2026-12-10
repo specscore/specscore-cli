@@ -62,6 +62,7 @@ func newRootCommand() (*cobra.Command, []fang.Option) {
 
 	rootCmd.AddCommand(
 		agentCommand(),
+		cciCommand(),
 		codeCommand(),
 		entityCommand(),
 		featureCommand(),

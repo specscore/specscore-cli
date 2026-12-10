@@ -19,6 +19,7 @@ type LocalResolver struct {
 	repoRoot     string
 	selfIdentity string
 	repos        map[string][]string
+	projectPaths []string
 }
 
 // NewLocalResolver builds an offline resolver for a project's spec directory.
@@ -37,6 +38,8 @@ func NewLocalResolver(specRoot string) *LocalResolver {
 		if !filepath.IsAbs(dir) {
 			dir = filepath.Join(repoRoot, entry)
 		}
+		dir = filepath.Clean(dir)
+		r.projectPaths = append(r.projectPaths, dir)
 		if identity, ok := configuredProjectIdentity(dir); ok {
 			r.repos[identity] = append(r.repos[identity], dir)
 		}

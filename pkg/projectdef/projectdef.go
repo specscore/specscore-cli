@@ -65,7 +65,11 @@ type SpecConfig struct {
 	// the opt-in feature-ac-test-coverage lint rule
 	// (cli/spec/lint/ac-test-coverage#req:opt-in).
 	ACTestCoverage *ACTestCoverageConfig `yaml:"ac_test_coverage,omitempty"`
-	Extras         map[string]any        `yaml:",inline"`
+	// OpenFlange holds optional cross-repository flow pins under `openflange:`.
+	OpenFlange *PinsConfig `yaml:"openflange,omitempty"`
+	// MeaningGraph holds optional cross-repository concept pins under `meaninggraph:`.
+	MeaningGraph *PinsConfig    `yaml:"meaninggraph,omitempty"`
+	Extras       map[string]any `yaml:",inline"`
 
 	// studioExplicitNull is set to true when YAML contains
 	// `studio: null` (or `~`, or an empty value) — the opt-out form
@@ -154,6 +158,44 @@ func (r *RepositoryConfig) UnmarshalYAML(node *yaml.Node) error {
 type StudioConfig struct {
 	Name string `yaml:"name"`
 	URL  string `yaml:"url"`
+}
+
+// RepoPin pins one external OpenFlange or MeaningGraph repository to an
+// immutable Git commit ref in specscore.yaml.
+type RepoPin struct {
+	Repo string `yaml:"repo"`
+	Ref  string `yaml:"ref"`
+}
+
+// PinsConfig holds pinned external repositories for `openflange:` or
+// `meaninggraph:` blocks in specscore.yaml.
+type PinsConfig struct {
+	Pins   []RepoPin      `yaml:"pins,omitempty"`
+	Extras map[string]any `yaml:",inline"`
+}
+
+// ValidateRepoPins verifies that every pin has a unique non-empty repo and a
+// non-empty ref that is not symbolic HEAD (case-insensitive).
+func ValidateRepoPins(blockName string, pins []RepoPin) error {
+	seen := make(map[string]int, len(pins))
+	for i, p := range pins {
+		repo := strings.TrimSpace(p.Repo)
+		ref := strings.TrimSpace(p.Ref)
+		if repo == "" {
+			return fmt.Errorf("%s.pins[%d]: missing `repo`", blockName, i)
+		}
+		if prev, dup := seen[repo]; dup {
+			return fmt.Errorf("%s.pins[%d]: duplicate repo %q (already pinned at pins[%d])", blockName, i, repo, prev)
+		}
+		seen[repo] = i
+		if ref == "" {
+			return fmt.Errorf("%s.pins[%d] (%s): missing `ref`", blockName, i, repo)
+		}
+		if strings.EqualFold(ref, "HEAD") {
+			return fmt.Errorf("%s.pins[%d] (%s): symbolic ref %q is not allowed; pin an immutable commit", blockName, i, repo, p.Ref)
+		}
+	}
+	return nil
 }
 
 // PromoteConfig is the optional `promote:` block. It configures the
@@ -548,6 +590,16 @@ func (c SpecConfig) Validate() error {
 	}
 	if c.Project != nil {
 		if err := validateRepositories(c.Project.Repositories); err != nil {
+			return err
+		}
+	}
+	if c.OpenFlange != nil {
+		if err := ValidateRepoPins("openflange", c.OpenFlange.Pins); err != nil {
+			return err
+		}
+	}
+	if c.MeaningGraph != nil {
+		if err := ValidateRepoPins("meaninggraph", c.MeaningGraph.Pins); err != nil {
 			return err
 		}
 	}

@@ -308,3 +308,26 @@ func TestGrade_WalkErrorPropagates(t *testing.T) {
 		t.Fatal("expected a walk error from the unreadable directory")
 	}
 }
+
+func TestGrade_AllowsMeaningsAndFlowsBeforeGrade(t *testing.T) {
+	sr := gradeSpecRoot(t, "project:\n  title: T\n")
+	writeMD(t, sr, "features/ok/README.md", featHdr+
+		"**Status:** Draft\n"+
+		"**Source Ideas:** —\n"+
+		"**Meanings:** meaning:///posted-transaction\n"+
+		"**Flows:** openflange:///banking-transaction-feed\n"+
+		"**Grade:** A\n\n## Summary\n\nx\n")
+	if vs := gradeViolations(t, sr); len(vs) != 0 {
+		t.Fatalf("expected clean lint with Meanings and Flows before Grade, got %v", vs)
+	}
+
+	writeMD(t, sr, "features/bad/README.md", featHdr+
+		"**Status:** Draft\n"+
+		"**Grade:** A\n"+
+		"**Meanings:** meaning:///posted-transaction\n"+
+		"**Flows:** openflange:///banking-transaction-feed\n\n## Summary\n\nx\n")
+	vs := gradeViolations(t, sr)
+	if len(vs) != 1 || vs[0].Rule != "grade-placement" {
+		t.Fatalf("expected grade-placement when Grade precedes Meanings/Flows, got %v", vs)
+	}
+}

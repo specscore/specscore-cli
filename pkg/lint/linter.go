@@ -218,6 +218,10 @@ func newLinter(opts Options) *linter {
 	// Register the AC-heading-format checker.
 	l.registerChecker(newACHeadingFormatChecker())
 
+	// Register OpenFlange and MeaningGraph reference checkers.
+	l.registerChecker(newOpenFlangeReferencesChecker(projectRoot, opts.Offline))
+	l.registerChecker(newMeaningReferencesChecker(projectRoot, opts.Offline))
+
 	// Register decision-rules checker under all D-* rule IDs.
 	dc := newDecisionRulesChecker()
 	dc.fixLegacy = opts.fixRequested("D-status-values")
