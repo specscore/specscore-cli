@@ -110,8 +110,9 @@ func GitProvenance(dir string) (sha string, dirty bool) {
 	// Dirty flag: "git status --porcelain" is empty when clean.
 	statusOut, err := ExecCommandFn(dir, "git", "status", "--porcelain")
 	if err != nil {
-		// git is available (rev-parse succeeded) but status failed — treat as clean.
-		return sha, false
+		// Fail closed: working-tree cleanliness is unknown, so clear SHA to yield
+		// StalenessInconclusive (missing_git_sha) rather than falsely claiming clean.
+		return "", false
 	}
 	dirty = len(strings.TrimSpace(string(statusOut))) > 0
 	return sha, dirty
