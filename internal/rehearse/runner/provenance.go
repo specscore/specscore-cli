@@ -46,11 +46,24 @@ type Staleness struct {
 
 // EnvironmentProvenance reads optional, explicit environment and build
 // identifiers from process environment variables without inventing values.
+// Unauthenticated GITHUB_RUN_ID fallbacks are explicitly prefixed
+// "self_reported:github:" with optional repo and attempt modifiers.
 func EnvironmentProvenance() (environment string, buildID string) {
 	environment = strings.TrimSpace(os.Getenv("SPECSCORE_REHEARSE_ENV"))
 	buildID = strings.TrimSpace(os.Getenv("SPECSCORE_REHEARSE_BUILD_ID"))
 	if buildID == "" {
-		buildID = strings.TrimSpace(os.Getenv("GITHUB_RUN_ID"))
+		if runID := strings.TrimSpace(os.Getenv("GITHUB_RUN_ID")); runID != "" {
+			repo := strings.TrimSpace(os.Getenv("GITHUB_REPOSITORY"))
+			attempt := strings.TrimSpace(os.Getenv("GITHUB_RUN_ATTEMPT"))
+			buildID = "self_reported:github:"
+			if repo != "" {
+				buildID += repo + ":"
+			}
+			buildID += runID
+			if attempt != "" {
+				buildID += "." + attempt
+			}
+		}
 	}
 	return environment, buildID
 }
@@ -110,8 +123,9 @@ func GitProvenance(dir string) (sha string, dirty bool) {
 	// Dirty flag: "git status --porcelain" is empty when clean.
 	statusOut, err := ExecCommandFn(dir, "git", "status", "--porcelain")
 	if err != nil {
-		// git is available (rev-parse succeeded) but status failed — treat as clean.
-		return sha, false
+		// Fail closed: working-tree cleanliness is unknown, so clear SHA to yield
+		// StalenessInconclusive (missing_git_sha) rather than falsely claiming clean.
+		return "", false
 	}
 	dirty = len(strings.TrimSpace(string(statusOut))) > 0
 	return sha, dirty

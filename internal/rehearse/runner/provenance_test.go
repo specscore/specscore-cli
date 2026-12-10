@@ -83,8 +83,8 @@ func TestGitProvenance_OutsideGitRepo(t *testing.T) {
 	}
 }
 
-// TestGitProvenance_StatusErrorAfterSHASucceeds: status fails but SHA was
-// obtained — treat as clean (not dirty).
+// TestGitProvenance_StatusErrorAfterSHASucceeds: status fails after SHA succeeds
+// — fail closed by clearing provenance so staleness stays inconclusive.
 func TestGitProvenance_StatusErrorAfterSHASucceeds(t *testing.T) {
 	restore := ExecCommandFn
 	ExecCommandFn = func(dir string, name string, args ...string) ([]byte, error) {
@@ -100,11 +100,15 @@ func TestGitProvenance_StatusErrorAfterSHASucceeds(t *testing.T) {
 	t.Cleanup(func() { ExecCommandFn = restore })
 
 	sha, dirty := GitProvenance(t.TempDir())
-	if sha != "deadbeef" {
-		t.Errorf("sha = %q, want deadbeef", sha)
+	if sha != "" {
+		t.Errorf("sha = %q, want empty (fail closed)", sha)
 	}
 	if dirty {
 		t.Error("dirty = true after status error, want false")
+	}
+	got := EvaluateStaleness(RunReport{GitSHA: sha, GitDirty: dirty}, "deadbeef", false)
+	if got.Status != StalenessInconclusive || got.Fresh {
+		t.Errorf("EvaluateStaleness = %+v, want inconclusive and not fresh", got)
 	}
 }
 
@@ -336,6 +340,8 @@ func TestEnvironmentProvenanceReadsExplicitEnvAndFallbackBuildID(t *testing.T) {
 	t.Setenv("SPECSCORE_REHEARSE_ENV", "staging")
 	t.Setenv("SPECSCORE_REHEARSE_BUILD_ID", "build-42")
 	t.Setenv("GITHUB_RUN_ID", "9999")
+	t.Setenv("GITHUB_REPOSITORY", "acme/app")
+	t.Setenv("GITHUB_RUN_ATTEMPT", "2")
 	env, buildID := EnvironmentProvenance()
 	if env != "staging" || buildID != "build-42" {
 		t.Fatalf("got (%q, %q), want (staging, build-42)", env, buildID)
@@ -343,12 +349,14 @@ func TestEnvironmentProvenanceReadsExplicitEnvAndFallbackBuildID(t *testing.T) {
 
 	t.Setenv("SPECSCORE_REHEARSE_BUILD_ID", "")
 	env, buildID = EnvironmentProvenance()
-	if env != "staging" || buildID != "9999" {
-		t.Fatalf("fallback got (%q, %q), want (staging, 9999)", env, buildID)
+	if env != "staging" || buildID != "self_reported:github:acme/app:9999.2" {
+		t.Fatalf("fallback got (%q, %q), want (staging, self_reported:github:acme/app:9999.2)", env, buildID)
 	}
 
 	t.Setenv("SPECSCORE_REHEARSE_ENV", "")
 	t.Setenv("GITHUB_RUN_ID", "")
+	t.Setenv("GITHUB_REPOSITORY", "")
+	t.Setenv("GITHUB_RUN_ATTEMPT", "")
 	env, buildID = EnvironmentProvenance()
 	if env != "" || buildID != "" {
 		t.Fatalf("unset got (%q, %q), want empty", env, buildID)
