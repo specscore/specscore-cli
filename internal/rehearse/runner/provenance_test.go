@@ -340,6 +340,8 @@ func TestEnvironmentProvenanceReadsExplicitEnvAndFallbackBuildID(t *testing.T) {
 	t.Setenv("SPECSCORE_REHEARSE_ENV", "staging")
 	t.Setenv("SPECSCORE_REHEARSE_BUILD_ID", "build-42")
 	t.Setenv("GITHUB_RUN_ID", "9999")
+	t.Setenv("GITHUB_REPOSITORY", "acme/app")
+	t.Setenv("GITHUB_RUN_ATTEMPT", "2")
 	env, buildID := EnvironmentProvenance()
 	if env != "staging" || buildID != "build-42" {
 		t.Fatalf("got (%q, %q), want (staging, build-42)", env, buildID)
@@ -347,12 +349,14 @@ func TestEnvironmentProvenanceReadsExplicitEnvAndFallbackBuildID(t *testing.T) {
 
 	t.Setenv("SPECSCORE_REHEARSE_BUILD_ID", "")
 	env, buildID = EnvironmentProvenance()
-	if env != "staging" || buildID != "9999" {
-		t.Fatalf("fallback got (%q, %q), want (staging, 9999)", env, buildID)
+	if env != "staging" || buildID != "self_reported:github:acme/app:9999.2" {
+		t.Fatalf("fallback got (%q, %q), want (staging, self_reported:github:acme/app:9999.2)", env, buildID)
 	}
 
 	t.Setenv("SPECSCORE_REHEARSE_ENV", "")
 	t.Setenv("GITHUB_RUN_ID", "")
+	t.Setenv("GITHUB_REPOSITORY", "")
+	t.Setenv("GITHUB_RUN_ATTEMPT", "")
 	env, buildID = EnvironmentProvenance()
 	if env != "" || buildID != "" {
 		t.Fatalf("unset got (%q, %q), want empty", env, buildID)

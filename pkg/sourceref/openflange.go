@@ -23,6 +23,7 @@ type OpenFlangeFragmentKind string
 
 const (
 	OpenFlangeFragmentNone        OpenFlangeFragmentKind = ""
+	OpenFlangeFragmentSystem      OpenFlangeFragmentKind = "system"
 	OpenFlangeFragmentPort        OpenFlangeFragmentKind = "port"
 	OpenFlangeFragmentGuarantee   OpenFlangeFragmentKind = "guarantee"
 	OpenFlangeFragmentExpectation OpenFlangeFragmentKind = "expectation"
@@ -262,7 +263,7 @@ func ValidateOpenFlangeRelationTarget(relation OpenFlangeRelation, target *OpenF
 		}
 	case OpenFlangeTransforms:
 		if kind == OpenFlangeFragmentGuarantee || kind == OpenFlangeFragmentExpectation {
-			return fmt.Errorf("openflange transforms target must be a flow or port")
+			return fmt.Errorf("openflange transforms target must be a flow, system, or port")
 		}
 	case OpenFlangeImplements:
 		return nil
@@ -305,25 +306,25 @@ func parseOpenFlangeFragment(fragment string) (OpenFlangeFragmentKind, string, e
 	}
 	colon := strings.IndexByte(fragment, ':')
 	if colon <= 0 {
-		return OpenFlangeFragmentNone, "", fmt.Errorf("unsupported openflange fragment %q; expected #port:<id>, #guarantee:<id>, #expectation:<id>, or #flow:<id>", fragment)
+		return OpenFlangeFragmentNone, "", fmt.Errorf("unsupported openflange fragment %q; expected #system:<id>, #port:<id>, #guarantee:<id>, #expectation:<id>, or #flow:<id>", fragment)
 	}
 	prefix := strings.ToLower(fragment[:colon])
 	id := fragment[colon+1:]
 	switch OpenFlangeFragmentKind(prefix) {
-	case OpenFlangeFragmentPort, OpenFlangeFragmentGuarantee, OpenFlangeFragmentExpectation, OpenFlangeFragmentFlow:
+	case OpenFlangeFragmentSystem, OpenFlangeFragmentPort, OpenFlangeFragmentGuarantee, OpenFlangeFragmentExpectation, OpenFlangeFragmentFlow:
 		if !openFlangeFragmentIDRe.MatchString(id) {
 			return OpenFlangeFragmentNone, "", fmt.Errorf("malformed openflange #%s fragment id %q", prefix, id)
 		}
 		return OpenFlangeFragmentKind(prefix), id, nil
 	default:
-		return OpenFlangeFragmentNone, "", fmt.Errorf("unsupported openflange fragment %q; expected #port:<id>, #guarantee:<id>, #expectation:<id>, or #flow:<id>", fragment)
+		return OpenFlangeFragmentNone, "", fmt.Errorf("unsupported openflange fragment %q; expected #system:<id>, #port:<id>, #guarantee:<id>, #expectation:<id>, or #flow:<id>", fragment)
 	}
 }
 
 func resolveOpenFlangeFragment(t *OpenFlangeTarget) (OpenFlangeFragmentKind, string, error) {
 	if t.FragmentKind != OpenFlangeFragmentNone || t.FragmentID != "" {
 		switch t.FragmentKind {
-		case OpenFlangeFragmentPort, OpenFlangeFragmentGuarantee, OpenFlangeFragmentExpectation, OpenFlangeFragmentFlow:
+		case OpenFlangeFragmentSystem, OpenFlangeFragmentPort, OpenFlangeFragmentGuarantee, OpenFlangeFragmentExpectation, OpenFlangeFragmentFlow:
 			if !openFlangeFragmentIDRe.MatchString(t.FragmentID) {
 				return OpenFlangeFragmentNone, "", fmt.Errorf("malformed openflange #%s fragment id %q", t.FragmentKind, t.FragmentID)
 			}
