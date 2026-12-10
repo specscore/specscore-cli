@@ -410,3 +410,38 @@ func TestParseCheck_MissingFile(t *testing.T) {
 		t.Fatal("want error for a missing check file")
 	}
 }
+
+func TestParse_EvidenceAndDiffMetadata(t *testing.T) {
+	sc, err := scenario.ParseBytes("ev.md", []byte(
+		"**Status:** proposed\n"+
+			"**Evidence-Class:** ai_inferred\n"+
+			"**Evidence-Authority:** proposed_unapproved\n"+
+			"**Human-Approved:** no\n"+
+			"**Approved:** yes\n"+
+			"**Expected-Diff:** demo#ac:one, demo#ac:two\n",
+	))
+	if err != nil {
+		t.Fatalf("ParseBytes: %v", err)
+	}
+	if sc.EvidenceClass != "ai_inferred" {
+		t.Errorf("EvidenceClass = %q, want ai_inferred", sc.EvidenceClass)
+	}
+	if sc.EvidenceAuthority != "proposed_unapproved" {
+		t.Errorf("EvidenceAuthority = %q, want proposed_unapproved", sc.EvidenceAuthority)
+	}
+	if !sc.HumanApproved {
+		t.Error("HumanApproved = false, want true")
+	}
+	wantDiff := []string{"demo#ac:one", "demo#ac:two"}
+	if !reflect.DeepEqual(sc.ExpectedDiff, wantDiff) {
+		t.Errorf("ExpectedDiff = %v, want %v", sc.ExpectedDiff, wantDiff)
+	}
+
+	sc2, err := scenario.ParseBytes("auth.md", []byte("**Authority:** deterministically_verified\n**Human-Approved:** false\n"))
+	if err != nil {
+		t.Fatalf("ParseBytes: %v", err)
+	}
+	if sc2.EvidenceAuthority != "deterministically_verified" || sc2.HumanApproved {
+		t.Errorf("got auth=%q approved=%v", sc2.EvidenceAuthority, sc2.HumanApproved)
+	}
+}

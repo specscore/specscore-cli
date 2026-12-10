@@ -898,7 +898,7 @@ func newRehearsedRepo(t *testing.T, dir, name string) string {
 	}
 	report := `{
   "runner_version": "0.3.0",
-  "git_sha": "abc",
+  "git_sha": "",
   "git_dirty": false,
   "started_at": "2026-01-02T03:04:05Z",
   "scenarios": [

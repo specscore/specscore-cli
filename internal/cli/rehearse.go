@@ -37,7 +37,11 @@ import (
 // writeReportFn is the test seam for runner.WriteReport so CLI-layer tests can
 // stub the write without touching the filesystem.
 // Feature: cli/rehearse/evidence (REQ: report-out)
-var writeReportFn = runner.WriteReport
+var (
+	writeReportFn     = runner.WriteReport
+	runWithCCIFn      = runner.RunWithCCI
+	compareRehearseFn = runner.Compare
+)
 
 // Test seams for rehearseNewCommand. Defaults to real OS/git implementations.
 // Feature: cli/rehearse/new (REQ: scaffold-new)
@@ -90,7 +94,10 @@ func rehearseRegistry() blocks.Registry {
 }
 
 func rehearseRunCommand() *cobra.Command {
-	var filters []string
+	var (
+		filters         []string
+		expectedDiffACs []string
+	)
 	cmd := &cobra.Command{
 		Use:   "run [paths...]",
 		Short: "Run markdown scenario files and report per-scenario pass/fail",
@@ -105,30 +112,45 @@ working dir; the first failing step fails the scenario and the remaining
 steps are skipped-after-failure. A scenario with zero step blocks is
 reported no-steps.
 
-Exit code: 0 when no scenario failed; 1 when any failed; 2 on usage or
-config errors — including when discovery matches zero scenario files.`,
+Exit code: 0 when no scenario failed; 1 when any failed or is inconclusive;
+2 on usage or config errors — including when discovery matches zero scenario files.`,
 		Args:         cobra.ArbitraryArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runRehearseRun(cmd, args, filters)
+			return runRehearseRun(cmd, args, filters, expectedDiffACs)
 		},
 	}
 	cmd.Flags().String("format", "human", "output format: human or json")
 	cmd.Flags().String("report-out", "", "persist the run report as a JSON envelope to this path (creates parent dirs; exit 2 if unwritable)")
 	// Feature: cli/rehearse/run-filter (REQ: filter-flag-syntax)
 	cmd.Flags().StringSliceVar(&filters, "filter", nil, "filter scenarios by AC reference (e.g., cli/studio/index#ac:index-two-repos); can be repeated")
+	cmd.Flags().String("compare", "", "compare baseline..proposed git refs for differential verification")
+	cmd.Flags().StringSliceVar(&expectedDiffACs, "expected-diff-ac", nil, "AC reference allowed to differ in --compare mode; can be repeated")
+	cmd.Flags().String("affected", "", "path to codegrapher intel impact --format json output to filter scenarios")
+	cmd.Flags().Bool("strict", false, "fail closed with inconclusive on missing binary, unknown/dirty git provenance, or unapproved proposals")
+	cmd.Flags().String("cci-dir", "", "CCI object cache directory (default: WB_CCI_DIR, CODEGRAPH_CCI_DIR, or ~/.cache/specscore/cci)")
+	cmd.Flags().String("cci-ledger", "", "CCI JSONL ledger path (default: WB_CCI_LEDGER or <cci-dir>/ledger.jsonl)")
+	cmd.Flags().Bool("no-cci", false, "disable Category F CCI verification cache")
+	cmd.Flags().String("principal", "", "acting principal ID for CCI ledger entries (default: WB_CCI_PRINCIPAL or resolved identity)")
 	return cmd
 }
 
-func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
+func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expectedDiffACs []string) error {
 	format, _ := cmd.Flags().GetString("format")
 	if format != "human" && format != "json" {
 		return exitcode.InvalidArgsErrorf("unknown --format %q: expected human or json", format)
 	}
 	reportOut, _ := cmd.Flags().GetString("report-out")
+	compareSpec, _ := cmd.Flags().GetString("compare")
+	affectedPath, _ := cmd.Flags().GetString("affected")
+	strict, _ := cmd.Flags().GetBool("strict")
+	cciDir, _ := cmd.Flags().GetString("cci-dir")
+	cciLedger, _ := cmd.Flags().GetString("cci-ledger")
+	noCCI, _ := cmd.Flags().GetBool("no-cci")
+	principal, _ := cmd.Flags().GetString("principal")
 
-	// Validate each filter format: must contain "#ac:" with non-empty parts
-	// on both sides. Feature: cli/rehearse/run-filter (REQ: filter-invalid-syntax)
+	// Validate each filter and expected-diff AC format: must contain "#ac:" with
+	// non-empty parts on both sides. Feature: cli/rehearse/run-filter (REQ: filter-invalid-syntax)
 	for _, f := range filters {
 		if !isValidACRef(f) {
 			return exitcode.InvalidArgsErrorf(
@@ -136,11 +158,27 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
 			)
 		}
 	}
+	for _, ac := range expectedDiffACs {
+		if !isValidACRef(ac) {
+			return exitcode.InvalidArgsErrorf(
+				"Invalid AC reference: %s (expected format: <feature-slug>#ac:<ac-slug>)", ac,
+			)
+		}
+	}
 
-	// The working directory is needed for default discovery (no args) and for
-	// git provenance when --report-out is set.
+	var impactPtr *runner.ChangeImpact
+	if affectedPath != "" {
+		impact, err := runner.LoadImpactFile(affectedPath)
+		if err != nil {
+			return err
+		}
+		impactPtr = &impact
+	}
+
+	// The working directory is needed for default discovery (no args), git
+	// provenance when --report-out is set, --compare, --affected, or --strict.
 	var cwd string
-	if len(args) == 0 || reportOut != "" {
+	if len(args) == 0 || reportOut != "" || compareSpec != "" || affectedPath != "" || strict {
 		var err error
 		cwd, err = osGetwdFn()
 		if err != nil {
@@ -148,11 +186,61 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
 		}
 	}
 
+	w := cmd.OutOrStdout()
+	if compareSpec != "" {
+		baseRef, propRef, err := runner.ParseCompareRange(compareSpec)
+		if err != nil {
+			return err
+		}
+		diffRep := compareRehearseFn(runner.CompareOptions{
+			RepoDir:         cwd,
+			BaselineRef:     baseRef,
+			ProposedRef:     propRef,
+			Paths:           args,
+			ExpectedDiffACs: expectedDiffACs,
+			Strict:          strict,
+			Impact:          impactPtr,
+			Registry:        rehearseRegistry(),
+		})
+		if format == "json" {
+			if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), diffRep, jsonv1.DefaultOptionsV1()); err != nil {
+				return exitcode.UnexpectedErrorf("output error: %v", err)
+			}
+		} else {
+			runner.RenderDiffHuman(w, diffRep)
+		}
+		if diffRep.HasFailure() {
+			return exitcode.ConflictErrorf("differential verification verdict: %s", diffRep.Verdict)
+		}
+		return nil
+	}
+
 	startedAt := runner.NowFn()
 
 	files, err := runner.Discover(args, cwd)
 	if err != nil {
 		return err
+	}
+
+	if impactPtr != nil {
+		files = runner.FilterAffectedScenarios(files, *impactPtr, cwd)
+		if len(files) == 0 {
+			if format == "json" {
+				_, _ = fmt.Fprintln(w, "[]")
+			} else {
+				_, _ = fmt.Fprintf(w, "No scenarios affected by %s\n", affectedPath)
+			}
+			return nil
+		}
+	}
+
+	runOpts := runner.RunOptions{Strict: strict, Dir: cwd}
+	cciCfg := runner.CCIConfig{
+		Enabled:       !noCCI,
+		Dir:           cciDir,
+		LedgerPath:    cciLedger,
+		Principal:     principal,
+		RunnerVersion: buildInfo.Version,
 	}
 
 	// When filters are active, parse each scenario file to check its Verifies
@@ -163,7 +251,10 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
 	if len(filters) == 0 {
 		// No filters: run all scenarios normally.
 		// Feature: cli/rehearse/run-filter (REQ: no-filter-default)
-		reports = runner.Run(rehearseRegistry(), files)
+		reports, err = runWithCCIFn(rehearseRegistry(), files, runOpts, cciCfg)
+		if err != nil {
+			return exitcode.UnexpectedErrorf("cci cache error: %v", err)
+		}
 	} else {
 		var matchedFiles []string
 		var skippedFiles []string
@@ -178,12 +269,15 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
 		// Handle zero-match case: exit 0 with an informative message.
 		// Feature: cli/rehearse/run-filter (REQ: filter-no-matches)
 		if len(matchedFiles) == 0 {
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "No scenarios matched filter(s): %s\n", strings.Join(filters, ", "))
+			_, _ = fmt.Fprintf(w, "No scenarios matched filter(s): %s\n", strings.Join(filters, ", "))
 			return nil
 		}
 
 		// Run only the matched scenarios.
-		reports = runner.Run(rehearseRegistry(), matchedFiles)
+		reports, err = runWithCCIFn(rehearseRegistry(), matchedFiles, runOpts, cciCfg)
+		if err != nil {
+			return exitcode.UnexpectedErrorf("cci cache error: %v", err)
+		}
 		// Label matched reports.
 		for i := range reports {
 			reports[i].FilterStatus = "match"
@@ -208,7 +302,6 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
 		}
 	}
 
-	w := cmd.OutOrStdout()
 	if format == "json" {
 		if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), reports, jsonv1.DefaultOptionsV1()); err != nil {
 			return exitcode.UnexpectedErrorf("output error: %v", err)
@@ -226,8 +319,13 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string) error {
 		}
 	}
 
-	if failed := runner.CountFailed(reports); failed > 0 {
+	failed := runner.CountFailed(reports)
+	inconclusive := runner.CountInconclusive(reports)
+	if failed > 0 && inconclusive == 0 {
 		return exitcode.ConflictErrorf("%d of %d scenario(s) failed", failed, len(reports))
+	}
+	if failed > 0 || inconclusive > 0 {
+		return exitcode.ConflictErrorf("%d of %d scenario(s) failed, %d inconclusive", failed, len(reports), inconclusive)
 	}
 	return nil
 }
@@ -279,7 +377,7 @@ func renderHumanWithFilter(w io.Writer, reports []runner.ScenarioReport, filterA
 		}
 		_, _ = fmt.Fprintf(w, "%s%-8s  %s  [%s]  %dms\n",
 			label, r.Status, r.File, strings.Join(r.Verifies, ", "), r.DurationMS)
-		if r.Status != runner.StatusFail && r.Status != runner.StatusSkipped {
+		if r.Status != runner.StatusFail && r.Status != runner.StatusSkipped && r.Status != runner.StatusInconclusive {
 			continue
 		}
 		if r.Detail != "" {
@@ -298,9 +396,13 @@ func renderHumanWithFilter(w io.Writer, reports []runner.ScenarioReport, filterA
 			writeFilterIndented(w, s.Output)
 		}
 	}
-	_, _ = fmt.Fprintf(w, "Total: %d scenario(s) — %d pass, %d fail, %d skipped, %d no-steps\n",
+	incSuffix := ""
+	if counts[runner.StatusInconclusive] > 0 {
+		incSuffix = fmt.Sprintf(", %d inconclusive", counts[runner.StatusInconclusive])
+	}
+	_, _ = fmt.Fprintf(w, "Total: %d scenario(s) — %d pass, %d fail, %d skipped, %d no-steps%s\n",
 		len(reports), counts[runner.StatusPass], counts[runner.StatusFail],
-		counts[runner.StatusSkipped], counts[runner.StatusNoSteps])
+		counts[runner.StatusSkipped], counts[runner.StatusNoSteps], incSuffix)
 }
 
 // writeFilterIndented writes each non-empty line indented by 4 spaces.

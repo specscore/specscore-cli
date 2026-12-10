@@ -21,10 +21,10 @@ func RenderHuman(w io.Writer, reports []ScenarioReport) {
 		}
 		_, _ = fmt.Fprintf(w, "%-8s  %s  [%s]  %dms\n",
 			r.Status, label, strings.Join(r.Verifies, ", "), r.DurationMS)
-		if r.Status != StatusFail && r.Status != StatusSkipped {
+		if r.Status != StatusFail && r.Status != StatusSkipped && r.Status != StatusInconclusive {
 			continue
 		}
-		// Failure detail, or the skipped scenario's missing-binary warning.
+		// Failure detail, skipped missing-binary warning, or inconclusive reason.
 		writeIndented(w, r.Detail)
 		if r.Status != StatusFail {
 			continue
@@ -37,8 +37,12 @@ func RenderHuman(w io.Writer, reports []ScenarioReport) {
 			writeIndented(w, s.Output)
 		}
 	}
-	_, _ = fmt.Fprintf(w, "Total: %d scenario(s) — %d pass, %d fail, %d skipped, %d no-steps\n",
-		len(reports), counts[StatusPass], counts[StatusFail], counts[StatusSkipped], counts[StatusNoSteps])
+	incSuffix := ""
+	if counts[StatusInconclusive] > 0 {
+		incSuffix = fmt.Sprintf(", %d inconclusive", counts[StatusInconclusive])
+	}
+	_, _ = fmt.Fprintf(w, "Total: %d scenario(s) — %d pass, %d fail, %d skipped, %d no-steps%s\n",
+		len(reports), counts[StatusPass], counts[StatusFail], counts[StatusSkipped], counts[StatusNoSteps], incSuffix)
 }
 
 // writeIndented writes each line of text indented as a diagnostic under a
@@ -62,4 +66,15 @@ func CountFailed(reports []ScenarioReport) int {
 		}
 	}
 	return failed
+}
+
+// CountInconclusive returns how many scenarios ended with StatusInconclusive.
+func CountInconclusive(reports []ScenarioReport) int {
+	inconclusive := 0
+	for _, r := range reports {
+		if r.Status == StatusInconclusive {
+			inconclusive++
+		}
+	}
+	return inconclusive
 }

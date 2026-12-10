@@ -1039,9 +1039,17 @@
             {
               "path": "specscore rehearse run",
               "flags": [
+                "--affected",
+                "--cci-dir",
+                "--cci-ledger",
+                "--compare",
+                "--expected-diff-ac",
                 "--filter",
                 "--format",
-                "--report-out"
+                "--no-cci",
+                "--principal",
+                "--report-out",
+                "--strict"
               ],
               "modes": []
             },

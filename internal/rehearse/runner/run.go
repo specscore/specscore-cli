@@ -57,14 +57,50 @@ type ScenarioReport struct {
 	// nested scenario suite; omitted for a flat scenario. Feature:
 	// cli/rehearse/nested-suites.
 	Case string `json:"case,omitempty"`
+	// EvidenceClass is one of the five canonical epistemic evidence classes.
+	EvidenceClass string `json:"evidence_class,omitempty"`
+	// EvidenceAuthority is the derived authority classification (e.g.
+	// deterministically_verified, proposed_unapproved, discovered_candidate).
+	EvidenceAuthority string `json:"evidence_authority,omitempty"`
+	// CacheHit is true when this report was reused from the Category F CCI cache.
+	CacheHit bool `json:"cache_hit,omitempty"`
+}
+
+// RunOptions controls strictness and provenance checks for RunStrict.
+type RunOptions struct {
+	Strict             bool
+	Dir                string
+	GitSHA             string
+	GitDirty           bool
+	ProvenanceResolved bool
 }
 
 // Run executes the scenario files in order and returns one report per
 // scenario. Failures never abort the run; they are reported per scenario.
 func Run(reg blocks.Registry, files []string) []ScenarioReport {
+	return runWithOptions(reg, files, RunOptions{})
+}
+
+// RunStrict executes scenario files with fail-closed strictness checks:
+// missing binaries, unknown git provenance, dirty worktrees, or unapproved
+// discovered/proposed artifacts yield StatusInconclusive instead of silent pass.
+func RunStrict(reg blocks.Registry, files []string, opts RunOptions) []ScenarioReport {
+	opts.Strict = true
+	if !opts.ProvenanceResolved {
+		dir := opts.Dir
+		if dir == "" && len(files) > 0 {
+			dir = filepath.Dir(files[0])
+		}
+		opts.GitSHA, opts.GitDirty = GitProvenance(dir)
+		opts.ProvenanceResolved = true
+	}
+	return runWithOptions(reg, files, opts)
+}
+
+func runWithOptions(reg blocks.Registry, files []string, opts RunOptions) []ScenarioReport {
 	reports := make([]ScenarioReport, 0, len(files))
 	for _, file := range files {
-		reports = append(reports, runScenarioFile(reg, file)...)
+		reports = append(reports, runScenarioFile(reg, file, opts)...)
 	}
 	return reports
 }
@@ -73,7 +109,7 @@ func Run(reg blocks.Registry, files []string) []ScenarioReport {
 // report; a nested *suite* (with `### When` branches) yields one report per
 // branch — each Given+When path executed as an isolated case in its own working
 // directory (Feature: cli/rehearse/nested-suites).
-func runScenarioFile(reg blocks.Registry, file string) []ScenarioReport {
+func runScenarioFile(reg blocks.Registry, file string, opts RunOptions) []ScenarioReport {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		return []ScenarioReport{{
@@ -86,12 +122,12 @@ func runScenarioFile(reg blocks.Registry, file string) []ScenarioReport {
 	}
 	given, whens, nested := scenario.SplitSuite(data)
 	if !nested {
-		return []ScenarioReport{runScenarioData(reg, file, "", data)}
+		return []ScenarioReport{runScenarioData(reg, file, "", data, opts)}
 	}
 	reports := make([]ScenarioReport, 0, len(whens))
 	for _, w := range whens {
 		caseData := []byte(given + "\n" + w.Content)
-		reports = append(reports, runScenarioData(reg, file, w.Label, caseData))
+		reports = append(reports, runScenarioData(reg, file, w.Label, caseData, opts))
 	}
 	return reports
 }
@@ -102,7 +138,7 @@ func runScenarioFile(reg blocks.Registry, file string) []ScenarioReport {
 // steps are skipped-after-failure; a scenario with zero step blocks is no-steps
 // (REQ: scenario-shape). caseLabel is the `### When` branch label for a suite
 // case, or "" for a flat scenario.
-func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte) ScenarioReport {
+func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, opts RunOptions) ScenarioReport {
 	start := time.Now()
 	bag := NewBag()
 	rep := ScenarioReport{
@@ -115,6 +151,7 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte) S
 	// parse says otherwise). finish inverts the terminal pass/fail outcome for
 	// expected-fail scenarios (Feature: cli/rehearse/expected-fail).
 	expect := "pass"
+	var parsedSc *scenario.Scenario
 	finish := func(status string) ScenarioReport {
 		if expect == "fail" {
 			switch status {
@@ -126,6 +163,20 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte) S
 				status = StatusFail
 				rep.Detail = "scenario was expected to fail (**Expect:** fail) but passed"
 			}
+		}
+		if opts.Strict && status == StatusPass {
+			if opts.GitSHA == "" {
+				status = StatusInconclusive
+				rep.Detail = "strict mode: unknown git provenance (missing git_sha)"
+			} else if opts.GitDirty {
+				status = StatusInconclusive
+				rep.Detail = "strict mode: dirty git worktree (git_dirty=true)"
+			}
+		}
+		if parsedSc != nil {
+			evClass, evAuth, _ := deriveScenarioEvidence(parsedSc, status)
+			rep.EvidenceClass = evClass
+			rep.EvidenceAuthority = evAuth
 		}
 		rep.Status = status
 		rep.Bag = bag.Map()
@@ -140,10 +191,21 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte) S
 		rep.Detail = err.Error()
 		return finish(StatusFail)
 	}
+	parsedSc = sc
 	rep.Verifies = sc.Verifies
 	if sc.Expect == "fail" {
 		expect = "fail"
 		rep.Expect = "fail"
+	}
+	if _, _, authErr := deriveScenarioEvidence(sc, StatusPass); authErr != nil {
+		rep.Detail = authErr.Error()
+		parsedSc = nil
+		rep.EvidenceClass = EvidenceClassAIInferred
+		return finish(StatusInconclusive)
+	}
+	if opts.Strict && isUnapprovedOriginStatus(sc.Status) && !sc.HumanApproved {
+		rep.Detail = fmt.Sprintf("strict mode: unapproved %q scenario requires human approval", sc.Status)
+		return finish(StatusInconclusive)
 	}
 
 	steps := stepBlocks(reg, sc.Blocks)
@@ -155,9 +217,13 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte) S
 
 	// Upfront missing-binary scan: a scenario containing any binary-dependent
 	// block (hurl-derived) whose binary is not on PATH is skipped before ANY
-	// of its steps run, with a warning naming the binary; the exit code is
-	// unaffected (REQ: hurl-block, REQ: graphql-block).
+	// of its steps run, with a warning naming the binary; in strict mode it
+	// yields StatusInconclusive so missing dependencies never pass silently.
 	if binary := missingBinary(reg, steps); binary != "" {
+		if opts.Strict {
+			rep.Detail = fmt.Sprintf("inconclusive: scenario needs the %q binary, which is not on PATH", binary)
+			return finish(StatusInconclusive)
+		}
 		rep.Detail = fmt.Sprintf("warning: scenario skipped — it needs the %q binary, which is not on PATH", binary)
 		return finish(StatusSkipped)
 	}

@@ -29,7 +29,7 @@ mkdir -p repo-a/.specscore/rehearse
 cat > repo-a/.specscore/rehearse/latest.json <<'JSON'
 {
   "runner_version": "0.4.0",
-  "git_sha": "abc123",
+  "git_sha": "",
   "git_dirty": false,
   "started_at": "2026-01-02T03:04:05Z",
   "scenarios": [

@@ -10,19 +10,23 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/specscore/specscore-cli/pkg/cci"
 )
 
 // RunReport is the persisted report envelope written by --report-out.
 // It carries run provenance alongside the scenario results.
 // Feature: cli/rehearse/evidence (REQ: report-provenance)
 type RunReport struct {
-	RunnerVersion string           `json:"runner_version"`
-	GitSHA        string           `json:"git_sha"`
-	GitDirty      bool             `json:"git_dirty"`
-	Environment   string           `json:"environment,omitempty"`
-	BuildID       string           `json:"build_id,omitempty"`
-	StartedAt     string           `json:"started_at"`
-	Scenarios     []ScenarioReport `json:"scenarios"`
+	RunnerVersion     string           `json:"runner_version"`
+	GitSHA            string           `json:"git_sha"`
+	GitDirty          bool             `json:"git_dirty"`
+	Environment       string           `json:"environment,omitempty"`
+	BuildID           string           `json:"build_id,omitempty"`
+	EvidenceClass     string           `json:"evidence_class,omitempty"`
+	EvidenceAuthority string           `json:"evidence_authority,omitempty"`
+	StartedAt         string           `json:"started_at"`
+	Scenarios         []ScenarioReport `json:"scenarios"`
 }
 
 // Staleness statuses returned by EvaluateStaleness (Effort 007 / IG-4).
@@ -169,14 +173,18 @@ func WriteReport(path string, runnerVersion string, startedAt time.Time, reports
 	repoRoot := repoRootForDir(dir)
 	scenarios := relativeScenarioPaths(reports, repoRoot)
 
+	evClass, evAuth := deriveRunEvidence(scenarios, sha, dirty)
+
 	envelope := RunReport{
-		RunnerVersion: runnerVersion,
-		GitSHA:        sha,
-		GitDirty:      dirty,
-		Environment:   environment,
-		BuildID:       buildID,
-		StartedAt:     startedAt.UTC().Format(time.RFC3339),
-		Scenarios:     scenarios,
+		RunnerVersion:     runnerVersion,
+		GitSHA:            sha,
+		GitDirty:          dirty,
+		Environment:       environment,
+		BuildID:           buildID,
+		EvidenceClass:     evClass,
+		EvidenceAuthority: evAuth,
+		StartedAt:         startedAt.UTC().Format(time.RFC3339),
+		Scenarios:         scenarios,
 	}
 
 	data, err := jsonMarshalIndentFn(envelope, "", "  ")
@@ -190,6 +198,32 @@ func WriteReport(path string, runnerVersion string, startedAt time.Time, reports
 		return err
 	}
 	return osWriteFileFn(path, data, 0o644)
+}
+
+func deriveRunEvidence(scenarios []ScenarioReport, sha string, dirty bool) (string, string) {
+	if len(scenarios) == 0 || sha == "" || dirty || CountInconclusive(scenarios) > 0 {
+		return "", ""
+	}
+	hasPass := false
+	hasFail := false
+	for _, s := range scenarios {
+		if s.EvidenceClass == EvidenceClassAIInferred {
+			return EvidenceClassAIInferred, ""
+		}
+		if s.Status == StatusFail {
+			hasFail = true
+		}
+		if s.Status == StatusPass {
+			hasPass = true
+		}
+	}
+	if hasFail {
+		return EvidenceClassVerificationEvidence, ""
+	}
+	if hasPass {
+		return EvidenceClassVerificationEvidence, cci.EvidenceDeterministicallyVerified
+	}
+	return "", ""
 }
 
 // execCommandOutput runs a command in dir and returns its combined stdout.
