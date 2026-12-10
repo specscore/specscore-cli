@@ -110,6 +110,17 @@ func TestNormalizeImpactPath_And_ExtractFeatureSlug(t *testing.T) {
 	if got := normalizeImpactPath("", "/repo"); got != "" {
 		t.Errorf("got %q, want empty", got)
 	}
+	// Symlinked path exercises EvalSymlinks fallback on all OSes (Linux & macOS).
+	base := t.TempDir()
+	realDir := filepath.Join(base, "real")
+	linkDir := filepath.Join(base, "link")
+	writeFile(t, filepath.Join(realDir, "spec", "a.md"), "ok")
+	if err := os.Symlink(realDir, linkDir); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+	if got := normalizeImpactPath(filepath.Join(linkDir, "spec", "a.md"), realDir); got != "spec/a.md" {
+		t.Errorf("symlink normalizeImpactPath = %q, want spec/a.md", got)
+	}
 	if got := extractFeatureSlug("pkg/foo/bar.go"); got != "" {
 		t.Errorf("got %q, want empty", got)
 	}
