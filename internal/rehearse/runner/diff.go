@@ -220,18 +220,13 @@ func runCheckoutScenarios(checkoutDir, repoRoot, sha string, opts CompareOptions
 		return checkoutRunResult{}, nil
 	}
 
-	var reports []ScenarioReport
-	if opts.Strict {
-		reports = RunStrict(opts.Registry, files, RunOptions{
-			Strict:             true,
-			Dir:                checkoutDir,
-			GitSHA:             sha,
-			GitDirty:           false,
-			ProvenanceResolved: true,
-		})
-	} else {
-		reports = Run(opts.Registry, files)
-	}
+	reports := runWithOptions(opts.Registry, files, RunOptions{
+		Strict:             opts.Strict,
+		Dir:                checkoutDir,
+		GitSHA:             sha,
+		GitDirty:           false,
+		ProvenanceResolved: true,
+	})
 
 	expectedDiff := map[string][]string{}
 	for i := range reports {

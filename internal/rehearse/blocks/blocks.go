@@ -19,6 +19,9 @@ type StepCtx struct {
 	// WorkDir is the scenario-scoped temp working directory shared by all
 	// steps of one scenario (REQ: scenario-shape).
 	WorkDir string
+	// RepoRoot is the optional repository or checkout root for the run,
+	// exposed to bash steps as $REHEARSE_REPO_ROOT (useful in --compare).
+	RepoRoot string
 	// Body is the fenced block's verbatim content.
 	Body string
 	// Params are the info-string key=value parameters (e.g. dsn=..., url=...).

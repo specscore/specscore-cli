@@ -45,7 +45,11 @@ func (*Executor) Run(ctx blocks.StepCtx) blocks.StepResult {
 
 	cmd := exec.Command("bash", "-euo", "pipefail", "-c", ctx.Body)
 	cmd.Dir = ctx.WorkDir
-	cmd.Env = append(os.Environ(), "REHEARSE_CAPTURES="+capturesPath)
+	env := append(os.Environ(), "REHEARSE_CAPTURES="+capturesPath)
+	if ctx.RepoRoot != "" {
+		env = append(env, "REHEARSE_REPO_ROOT="+ctx.RepoRoot)
+	}
+	cmd.Env = env
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out

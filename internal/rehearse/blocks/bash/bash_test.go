@@ -147,3 +147,15 @@ func TestRun_OutputTruncatedAt8KiB(t *testing.T) {
 		t.Errorf("kept %d bytes of payload, want %d", strings.Count(res.Output, "x"), blocks.MaxStepOutput)
 	}
 }
+
+func TestRun_RepoRootEnvVar(t *testing.T) {
+	resUnset := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: `test -z "${REHEARSE_REPO_ROOT:-}"`})
+	if resUnset.Status != blocks.StatusPass {
+		t.Fatalf("expected REHEARSE_REPO_ROOT unset when RepoRoot empty: %+v", resUnset)
+	}
+	repoRoot := t.TempDir()
+	resSet := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), RepoRoot: repoRoot, Body: `test "$REHEARSE_REPO_ROOT" = "` + repoRoot + `"`})
+	if resSet.Status != blocks.StatusPass {
+		t.Fatalf("expected REHEARSE_REPO_ROOT=%q: %+v", repoRoot, resSet)
+	}
+}
