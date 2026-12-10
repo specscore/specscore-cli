@@ -225,6 +225,23 @@ func TestCompare_RealGitWorktreesEndToEnd(t *testing.T) {
 		t.Fatalf("expected baseline=pass vs proposed=fail regression via REHEARSE_REPO_ROOT, got %+v", repCodeReg)
 	}
 
+	// Regression commit WITH proposed-only **Expected-Diff:** * MUST NOT waive itself!
+	writeFile(t, scen, "**Verifies:** x#ac:one\n**Expected-Diff:** *\n\n```bash\nexit 1\n```\n")
+	runGit("add", scen)
+	runGit("commit", "-m", "proposed self-waiver attempt")
+	selfWaiveSHA := runGit("rev-parse", "HEAD")
+
+	repSelfWaive := Compare(CompareOptions{
+		RepoDir:     repo,
+		BaselineRef: baseSHA,
+		ProposedRef: selfWaiveSHA,
+		Strict:      true,
+		Registry:    bashRegistry(),
+	})
+	if repSelfWaive.Verdict != DiffVerdictSemanticRegression || !repSelfWaive.HasFailure() {
+		t.Fatalf("expected B4b/B4c guard to reject proposed-only Expected-Diff self-waiver, got %+v", repSelfWaive)
+	}
+
 	// Regression commit (bag + exit status change).
 	writeFile(t, scen, "**Verifies:** x#ac:one\n\n```bash\necho \"v=2\" >> \"$REHEARSE_CAPTURES\"\nexit 1\n```\n")
 	runGit("add", ".")
@@ -307,7 +324,10 @@ func TestEvaluateDiffEntries_AllVerdictMatrix(t *testing.T) {
 			{File: "inc.md", Status: StatusInconclusive, Verifies: []string{"ac:inc"}},
 		},
 		ExpectedDiff: map[string][]string{
-			"removed.md": {"ac:rem-exp"},
+			"removed.md":  {"ac:rem-exp"},
+			"bag.md":      {"ac:bag-exp"},
+			"out.md":      {"ac:out-exp"},
+			"bothfail.md": {"ac:bf-exp"},
 		},
 	}
 	propRes := checkoutRunResult{
@@ -324,14 +344,12 @@ func TestEvaluateDiffEntries_AllVerdictMatrix(t *testing.T) {
 			{File: "inc.md", Status: StatusPass, Verifies: []string{"ac:inc"}},
 		},
 		ExpectedDiff: map[string][]string{
-			"bag.md":        {"ac:bag-exp"},
-			"out.md":        {"ac:out-exp"},
-			"added_fail.md": {"ac:add-exp"},
-			"bothfail.md":   {"ac:bf-exp"},
+			// Attempted self-waiver in proposed branch MUST be ignored:
+			"bag.md": {"ac:bag-reg"},
 		},
 	}
 
-	entries := evaluateDiffEntries(baseRes, propRes, nil, true)
+	entries := evaluateDiffEntries(baseRes, propRes, []string{"ac:add-exp"}, true)
 	byAC := map[string]DiffEntry{}
 	for _, e := range entries {
 		key := e.File + "|" + e.ACID

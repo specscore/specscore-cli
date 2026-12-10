@@ -297,10 +297,10 @@ func evaluateDiffEntries(baseRes, propRes checkoutRunResult, flagExpectedACs []s
 			acs = []string{""}
 		}
 
+		// B4b/B4c security guard: honor Expected-Diff annotations ONLY from the
+		// baseline revision or explicit caller --expected-diff-ac flags; never let
+		// a proposed revision edit a scenario file to waive its own regression.
 		fileExpected := map[string]bool{}
-		for _, ac := range propRes.ExpectedDiff[k.File] {
-			fileExpected[strings.TrimSpace(ac)] = true
-		}
 		for _, ac := range baseRes.ExpectedDiff[k.File] {
 			fileExpected[strings.TrimSpace(ac)] = true
 		}
