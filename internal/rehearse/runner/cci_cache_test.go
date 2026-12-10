@@ -328,3 +328,42 @@ func TestRunWithCCI_ErrorAndEdgeBranches(t *testing.T) {
 	}
 	_ = cciJSONUnmarshalFn
 }
+
+func TestRunWithCCI_SetsRepoRootToGitTopLevel(t *testing.T) {
+	root := t.TempDir()
+	scen := filepath.Join(root, "spec", "features", "x", "_tests", "s.md")
+	writeFile(t, scen, "**Verifies:** x#ac:repo-root\n\n```bash\ntest \"$REHEARSE_REPO_ROOT\" = \""+root+"\"\n```\n")
+
+	origExec := ExecCommandFn
+	ExecCommandFn = func(dir, name string, args ...string) ([]byte, error) {
+		if name == "git" && len(args) >= 2 && args[0] == "rev-parse" && args[1] == "--show-toplevel" {
+			return []byte(root + "\n"), nil
+		}
+		if name == "git" && len(args) >= 2 && args[0] == "rev-parse" && args[1] == "HEAD" {
+			return []byte(strings.Repeat("f", 40) + "\n"), nil
+		}
+		if name == "git" && len(args) >= 2 && args[0] == "status" {
+			return nil, nil
+		}
+		if name == "git" && len(args) >= 2 && args[0] == "config" {
+			return []byte("dev@example.com\n"), nil
+		}
+		return origExec(dir, name, args...)
+	}
+	t.Cleanup(func() { ExecCommandFn = origExec })
+
+	cfg := CCIConfig{
+		Enabled:       true,
+		Dir:           filepath.Join(root, "cci"),
+		LedgerPath:    filepath.Join(root, "cci", "ledger.jsonl"),
+		Principal:     "human:test",
+		RunnerVersion: "v0.65.0",
+	}
+	reps, err := RunWithCCI(bashRegistry(), []string{scen}, RunOptions{Strict: true}, cfg)
+	if err != nil {
+		t.Fatalf("RunWithCCI error: %v", err)
+	}
+	if len(reps) != 1 || reps[0].Status != StatusPass {
+		t.Fatalf("expected REHEARSE_REPO_ROOT=%q to pass under RunWithCCI, got %+v", root, reps)
+	}
+}
