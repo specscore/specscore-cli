@@ -241,7 +241,7 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 			rep.Steps = append(rep.Steps, StepReport{Kind: b.Kind, Status: StepStatusSkipped})
 			continue
 		}
-		stepCtx, err := stepContext(bag, workDir, b)
+		stepCtx, err := stepContext(bag, workDir, opts.Dir, b)
 		if err != nil {
 			// Interpolation failed: the step fails without dispatching.
 			rep.Steps = append(rep.Steps, StepReport{Kind: b.Kind, Status: blocks.StatusFail, Detail: err.Error()})
@@ -281,7 +281,7 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 	// the bash executor (Feature: cli/rehearse/reusable-checks).
 	scenarioDir := filepath.Dir(file)
 	for _, use := range sc.Uses {
-		if step := runCheck(bag, workDir, scenarioDir, use); step != nil {
+		if step := runCheck(bag, workDir, scenarioDir, opts.Dir, use); step != nil {
 			rep.Steps = append(rep.Steps, *step)
 			failed = true
 		}
@@ -297,7 +297,7 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 // when the check passes, or a failed StepReport (naming the check ref) on a
 // load/validation error or a non-zero verification (REQ: check-execution,
 // REQ: use-validation).
-func runCheck(bag *Bag, workDir, scenarioDir string, use scenario.CheckUse) *StepReport {
+func runCheck(bag *Bag, workDir, scenarioDir, repoRoot string, use scenario.CheckUse) *StepReport {
 	fail := func(detail, output string) *StepReport {
 		return &StepReport{Kind: "use", Status: blocks.StatusFail, Detail: detail, Output: output}
 	}
@@ -336,7 +336,7 @@ func runCheck(bag *Bag, workDir, scenarioDir string, use scenario.CheckUse) *Ste
 	if ierr != nil {
 		return fail(fmt.Sprintf("check %s: %v", use.Ref, ierr), "")
 	}
-	res := runStep(bash.New(), blocks.StepCtx{WorkDir: workDir, Body: body, Vars: pbag.Snapshot()})
+	res := runStep(bash.New(), blocks.StepCtx{WorkDir: workDir, RepoRoot: repoRoot, Body: body, Vars: pbag.Snapshot()})
 	if res.Status == blocks.StatusFail {
 		return fail(fmt.Sprintf("check %s failed: %s", use.Ref, res.Detail), res.Output)
 	}
@@ -354,8 +354,8 @@ var textInterpolatedKinds = map[string]bool{"bash": true, "sql": true, "tugql": 
 // gets the ordered bag snapshot in Vars; text-interpolated kinds additionally
 // get {{name}} resolved in the body and info-string param values. An unknown
 // variable is an error naming it — the step fails before dispatch.
-func stepContext(bag *Bag, workDir string, b scenario.Block) (blocks.StepCtx, error) {
-	ctx := blocks.StepCtx{WorkDir: workDir, Body: b.Body, Params: b.Params, Vars: bag.Snapshot()}
+func stepContext(bag *Bag, workDir, repoRoot string, b scenario.Block) (blocks.StepCtx, error) {
+	ctx := blocks.StepCtx{WorkDir: workDir, RepoRoot: repoRoot, Body: b.Body, Params: b.Params, Vars: bag.Snapshot()}
 	if !textInterpolatedKinds[b.Kind] {
 		return ctx, nil
 	}

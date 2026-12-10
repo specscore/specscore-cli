@@ -184,8 +184,9 @@ func TestCompare_RealGitWorktreesEndToEnd(t *testing.T) {
 
 	runGit("init")
 	writeFile(t, filepath.Join(repo, "specscore.yaml"), "project:\n  title: DiffFixture\n")
+	writeFile(t, filepath.Join(repo, "version.txt"), "baseline\n")
 	scen := filepath.Join(repo, "spec", "features", "x", "_tests", "s.md")
-	writeFile(t, scen, "**Verifies:** x#ac:one\n\n```bash\necho \"v=1\" >> \"$REHEARSE_CAPTURES\"\n```\n")
+	writeFile(t, scen, "**Verifies:** x#ac:one\n\n```bash\ntest -n \"${REHEARSE_REPO_ROOT:-}\"\ngrep -qx \"baseline\" \"$REHEARSE_REPO_ROOT/version.txt\"\necho \"v=1\" >> \"$REHEARSE_CAPTURES\"\n```\n")
 	runGit("add", ".")
 	runGit("commit", "-m", "baseline")
 	baseSHA := runGit("rev-parse", "HEAD")
@@ -205,6 +206,23 @@ func TestCompare_RealGitWorktreesEndToEnd(t *testing.T) {
 	})
 	if rep.Verdict != DiffVerdictZeroRegression || rep.HasFailure() || rep.Summary.ZeroRegression != 1 {
 		t.Fatalf("zero regression check failed: %+v", rep)
+	}
+
+	// Non-strict compare with code regression verified via $REHEARSE_REPO_ROOT.
+	writeFile(t, filepath.Join(repo, "version.txt"), "proposed-breaking\n")
+	runGit("add", "version.txt")
+	runGit("commit", "-m", "break version")
+	codeRegSHA := runGit("rev-parse", "HEAD")
+
+	repCodeReg := Compare(CompareOptions{
+		RepoDir:     repo,
+		BaselineRef: baseSHA,
+		ProposedRef: codeRegSHA,
+		Registry:    bashRegistry(),
+	})
+	if repCodeReg.Verdict != DiffVerdictSemanticRegression || !repCodeReg.HasFailure() ||
+		len(repCodeReg.Entries) != 1 || repCodeReg.Entries[0].BaselineStatus != StatusPass || repCodeReg.Entries[0].ProposedStatus != StatusFail {
+		t.Fatalf("expected baseline=pass vs proposed=fail regression via REHEARSE_REPO_ROOT, got %+v", repCodeReg)
 	}
 
 	// Regression commit (bag + exit status change).
