@@ -69,6 +69,7 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return exitcode.UnexpectedErrorf("scanning files: %v", err)
 	}
+	warnSkippedFiles(cmd, result.Skipped)
 	if check {
 		root, rootErr := feature.FindSpecRepoRoot(".")
 		if rootErr != nil {
@@ -123,4 +124,19 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	}
 
 	return nil
+}
+
+// warnSkippedFiles reports each file the scan skipped on stderr, in path
+// order. A skipped file is a warning: it changes neither stdout nor the exit
+// code (cli/code/deps#req:oversized-line-skipped).
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:oversized-line-skipped
+func warnSkippedFiles(cmd *cobra.Command, skipped map[string]string) {
+	paths := make([]string, 0, len(skipped))
+	for path := range skipped {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s: skipped: %s\n", path, skipped[path])
+	}
 }

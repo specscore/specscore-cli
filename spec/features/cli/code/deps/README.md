@@ -30,11 +30,19 @@ Authors and CI need to answer "what specs does this code claim to implement?" wi
 
 ### Inputs
 
-The command operates on the working tree under the project root. It reads files matching `--path` and extracts resource references from comments.
+The command operates on the working tree below the working directory. It reads files matching `--path` and extracts resource references from comments.
 
 #### REQ: path-glob
 
 `--path` MUST accept a double-star glob (e.g., `pkg/**/*.go`, `internal/cli/*.go`). The default value `**/*` matches every file in the tree.
+
+#### REQ: ignored-files-excluded
+
+Inside a git work tree, the files considered MUST be those git does not ignore: tracked files that exist in the working tree, plus untracked files that no `.gitignore`, `.git/info/exclude` or global excludes rule matches. Ignored files, such as build output, MUST NOT be opened. Outside a git work tree, every file below the working directory is considered. `--path` then filters this set.
+
+#### REQ: oversized-line-skipped
+
+A file containing a line longer than the scanner's 64 KiB line limit MUST be skipped as a whole: it contributes no references, and the command prints one warning to stderr naming the file. A skipped file MUST NOT abort the scan, change stdout, or change the exit code.
 
 #### REQ: type-filter
 
@@ -100,6 +108,26 @@ Standard CLI exit codes (see [parent](../../README.md#shared-exit-code-contract)
 **Requirements:** cli/code/deps#req:path-glob
 
 Supplying `--path pkg/**/*.go` restricts the scan to Go files under `pkg/`. Files outside the glob are not opened.
+
+### AC: ignored-build-output-not-scanned
+
+**Requirements:** cli/code/deps#req:ignored-files-excluded
+
+**Given** a git work tree whose `.gitignore` excludes `/.lake/`, with compiled output under `.lake/build/bin/`, plus a tracked file, an untracked file that is not ignored, and a tracked file deleted from the working tree
+
+**When** `specscore code deps` runs from the repository root or from a subdirectory
+
+**Then** it reads the tracked and the untracked files, and never the ignored output or the deleted file. Outside a git work tree the same command reads every file.
+
+### AC: oversized-file-skipped-with-warning
+
+**Requirements:** cli/code/deps#req:oversized-line-skipped
+
+**Given** a file that is not ignored and has a line longer than 64 KiB
+
+**When** `specscore code deps --check` runs
+
+**Then** stderr carries `warning: <file>: skipped: a line is longer than the 64 KiB scan limit`, the file contributes no references, the other files are still listed and checked, and the exit code is unchanged.
 
 ### AC: type-filter-works
 
