@@ -30,6 +30,11 @@ func TestResolveNestedProjectUsesItsOwnConfigAndPlans(t *testing.T) {
 	if _, err := Resolve(filepath.Join(nested, "go"), ReadOnly); !errors.Is(err, ErrNoRoute) {
 		t.Fatalf("a subdirectory of the nested project resolves as that project: %v", err)
 	}
+	// A relative source root names the same project.
+	t.Chdir(repo)
+	if _, err := Resolve(filepath.Join("examples", "w"), ReadOnly); !errors.Is(err, ErrNoRoute) {
+		t.Fatalf("a relative nested source root resolves as that project: %v", err)
+	}
 
 	write(t, filepath.Join(nested, RepoConfigFile), "project:\n  title: W\nplans_repo: acme/app\n")
 	got, err = Resolve(nested, Write)

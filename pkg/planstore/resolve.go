@@ -465,7 +465,8 @@ func repositoryIdentity(root string) (string, error) {
 // and its own spec/plans; it never inherits the enclosing project's.
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/plan#req:nested-project-routing
 func projectRoot(sourceRoot, root string) string {
-	dir, _ := filepath.EvalSymlinks(sourceRoot)
+	abs, _ := filepath.Abs(sourceRoot)
+	dir, _ := filepath.EvalSymlinks(abs)
 	for ; strings.HasPrefix(dir, root+string(filepath.Separator)); dir = filepath.Dir(dir) {
 		if _, err := os.Stat(filepath.Join(dir, RepoConfigFile)); err == nil {
 			return dir

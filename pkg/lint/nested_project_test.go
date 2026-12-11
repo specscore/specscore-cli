@@ -73,15 +73,19 @@ func TestStudioToolbar_NestedProjectUsesRepositoryPath(t *testing.T) {
 // carries the project's directory: it names the nested project's AC, and a URL
 // without that directory names a root Feature, not this project's.
 // specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/spec/lint#ac:nested-project-lints-clean
+// The identity is the declared one or, when none is declared (the Lean
+// wallet's shape), the git origin's.
 func TestACTestCoverage_NestedProjectURLCounts(t *testing.T) {
-	_, nested := nestedLintRepo(t, "project:\n  title: W\n  host: github.com\n  org: acme\n  repo: mono\nac_test_coverage:\n  required: true\n")
-	specRoot := filepath.Join(nested, "spec")
-	writeMD(t, specRoot, "features/orders/README.md", acFeatureDoc("Stable", "a", "b", "c"))
-	writeRootFile(t, specRoot, "a_test.go",
-		"// "+"specscore:verifies https://specscore.org/github.com/acme/mono/examples/w/spec/features/orders#ac:a\n"+
-			"// "+"specscore:verifies https://specscore.org/github.com/acme/mono/spec/features/orders#ac:b\n"+
-			"// "+"specscore:verifies feature/orders#ac:c\n")
-	acWant(t, acCheck(t, specRoot, false), "orders#ac:b")
+	for _, identity := range []string{"  host: github.com\n  org: acme\n  repo: mono\n", ""} {
+		_, nested := nestedLintRepo(t, "project:\n  title: W\n"+identity+"ac_test_coverage:\n  required: true\n")
+		specRoot := filepath.Join(nested, "spec")
+		writeMD(t, specRoot, "features/orders/README.md", acFeatureDoc("Stable", "a", "b", "c"))
+		writeRootFile(t, specRoot, "a_test.go",
+			"// "+"specscore:verifies https://specscore.org/github.com/acme/mono/examples/w/spec/features/orders#ac:a\n"+
+				"// "+"specscore:verifies https://specscore.org/github.com/acme/mono/spec/features/orders#ac:b\n"+
+				"// "+"specscore:verifies feature/orders#ac:c\n")
+		acWant(t, acCheck(t, specRoot, false), "orders#ac:b")
+	}
 }
 
 // A route that resolves a project to its own spec/plans/ before that

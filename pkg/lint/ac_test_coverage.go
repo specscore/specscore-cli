@@ -126,7 +126,13 @@ func (c *acTestCoverageChecker) check(specRoot string) ([]Violation, error) {
 		return nil, nil
 	}
 
-	self, _ := cfg.ProjectIdentity()
+	// The project's identity is the declared one, field by field falling back
+	// to the git origin's (source-references git-remote-default), as the
+	// Studio toolbar and code deps --check resolve it.
+	self := ""
+	if host, org, repo, ok := resolveProjectIdentity(cfg, root); ok {
+		self = host + "/" + org + "/" + repo
+	}
 	_, prefix := sourceref.RepositoryLocation(root)
 	named, err := acNamedByTests(root, cfg.ACTestCoverageTestFiles(), self, prefix)
 	if err != nil {
@@ -233,8 +239,8 @@ func parseACFeature(content string) *acFeature {
 // `specscore code` parser (sourceref.ScanDirective); only valid directives
 // count, so `specscore:implements` (which must target a REQ) never covers an
 // AC. A reference counts when it targets this project: no authority (a
-// project-relative short form), or the authority equals self (`host/org/repo`
-// from specscore.yaml) and the repository-relative path lies in this
+// project-relative short form), or the authority equals self (`host/org/repo`,
+// declared or from the git origin) and the repository-relative path lies in this
 // project, which sits at prefix in its repository (sourceref.RepositoryLocation).
 //
 // root is resolved first: filepath.WalkDir does not descend into a root that
