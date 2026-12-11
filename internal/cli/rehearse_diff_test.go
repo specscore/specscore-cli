@@ -74,6 +74,7 @@ func TestRehearseRun_CompareAndExpectedDiffAC(t *testing.T) {
 	}
 
 	// JSON encode failure exits 10.
+	isolateRehearseCCIEnv(t)
 	cmd := rehearseCommand()
 	cmd.SetOut(failWriter{})
 	cmd.SetErr(&bytes.Buffer{})
