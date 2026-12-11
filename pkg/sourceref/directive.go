@@ -29,7 +29,11 @@ type Directive struct {
 }
 
 var (
-	directiveRe        = regexp.MustCompile(`\bspecscore:(implements|verifies|formalizes|references)\s+([^\s]+)`)
+	directiveRe = regexp.MustCompile(`\bspecscore:(implements|verifies|references)\s+([^\s]+)`)
+	// formalizesRe matches a formalizes directive only directly after a comment
+	// prefix, so prose that mentions the relation after another citation never
+	// reads as one. The group captures the target ("" when it is missing).
+	formalizesRe       = regexp.MustCompile(`^\s*(?://|#|--|/\*|\*|%|;)\s*specscore:formalizes(?:\s+([^\s]+))?(?:\s|$)`)
 	unknownDirectiveRe = regexp.MustCompile(`\bspecscore:([A-Za-z][A-Za-z-]*)\s+(?:(?:https://specscore\.org/)|(?:specscore:)|(?:feature|plan|doc)/)`)
 )
 
@@ -38,6 +42,16 @@ var (
 // a short reference, a specscore authority reference, or a canonical
 // https://specscore.org URL.
 func ParseDirective(line string) (*Directive, error) {
+	if m := formalizesRe.FindStringSubmatch(line); m != nil {
+		if m[1] == "" {
+			return nil, fmt.Errorf("malformed specscore directive: expected relation and target")
+		}
+		target, err := parseDirectiveTarget(m[1])
+		if err != nil {
+			return nil, err
+		}
+		return &Directive{Relation: RelationFormalizes, Target: target}, nil
+	}
 	if m := directiveRe.FindStringSubmatch(line); m != nil {
 		target, err := parseDirectiveTarget(m[2])
 		if err != nil {
@@ -45,10 +59,12 @@ func ParseDirective(line string) (*Directive, error) {
 		}
 		return &Directive{Relation: Relation(m[1]), Target: target}, nil
 	}
-	if strings.Contains(line, "specscore:implements") || strings.Contains(line, "specscore:verifies") || strings.Contains(line, "specscore:formalizes") || strings.Contains(line, "specscore:references") {
+	if strings.Contains(line, "specscore:implements") || strings.Contains(line, "specscore:verifies") || strings.Contains(line, "specscore:references") {
 		return nil, fmt.Errorf("malformed specscore directive: expected relation and target")
 	}
-	if m := unknownDirectiveRe.FindStringSubmatch(line); m != nil {
+	// formalizes is a known relation: a mention of it in prose after a legacy
+	// citation is not an unknown one.
+	if m := unknownDirectiveRe.FindStringSubmatch(line); m != nil && m[1] != string(RelationFormalizes) {
 		return nil, fmt.Errorf("unknown source relation %q", m[1])
 	}
 

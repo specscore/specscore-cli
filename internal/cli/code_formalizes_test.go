@@ -113,23 +113,24 @@ func TestCodeDeps_NoFormalizesOutputUnchanged(t *testing.T) {
 // specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formal-config-errors-fail-check
 func TestCodeDeps_CheckFailsOnMalformedFormalBlock(t *testing.T) {
 	lean := leanDoc("feature/credits#req:paid-first")
-	for name, block := range map[string]string{
-		"unknown provider": "formal:\n  lean5:\n    projects: [lean]\n",
-		"empty block":      "formal:\n",
-		"empty projects":   "formal:\n  lean4:\n    projects: []\n",
-		"missing dir":      "formal:\n  lean4:\n    projects: [nope]\n",
-		"dotdot":           "formal:\n  lean4:\n    projects: ['../x']\n",
+	for name, tc := range map[string]struct{ block, want string }{
+		"unknown provider": {"formal:\n  lean5:\n    projects: [lean]\n", "invalid formal block: formal.lean5: unknown formal provider"},
+		"empty block":      {"formal:\n", "invalid formal block: formal: is empty"},
+		"empty projects":   {"formal:\n  lean4:\n    projects: []\n", "invalid formal block: formal.lean4.projects: must be a non-empty list"},
+		"missing dir":      {"formal:\n  lean4:\n    projects: [nope]\n", `invalid formal block: formal.lean4.projects[0]: "nope" does not exist`},
+		"dotdot":           {"formal:\n  lean4:\n    projects: ['../x']\n", `invalid formal block: formal.lean4.projects[0]: "../x" contains a ` + "`..`" + ` segment`},
+		"null item":        {"formal:\n  lean4:\n    projects: [lean, null]\n", "invalid formal block: formal.lean4.projects[1]: must be a non-empty string path, not null"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			root := formalizesProject(t, lean, block)
+			root := formalizesProject(t, lean, tc.block)
 			withCwd(t, root)
 			_, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check")
 			var exitErr *exitcode.Error
 			if err == nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != exitcode.InvalidState {
 				t.Fatalf("malformed block must fail with exit 4: %v", err)
 			}
-			if !strings.Contains(err.Error(), "specscore.yaml: invalid formal block: formal") {
-				t.Fatalf("error does not name the formal entry: %v", err)
+			if !strings.Contains(err.Error(), "specscore.yaml: "+tc.want) {
+				t.Fatalf("error %q lacks %q", err, tc.want)
 			}
 		})
 	}
@@ -165,7 +166,92 @@ func TestCodeDeps_CheckFormalConfigIgnoresNonFormalProblems(t *testing.T) {
 		t.Fatal(err)
 	}
 	withCwd(t, root)
-	if err := checkFormalConfig(); err != nil {
+	if err := checkFormalConfigs(root, nil); err != nil {
 		t.Fatalf("a non-formal config error is not the formal check's to report: %v", err)
+	}
+}
+
+// A missing REQ is reported with the line of its own directive, even when
+// other citations in the file fail too (review finding 3).
+func TestCodeDeps_CheckMissingFormalizesTargetNamesItsLine(t *testing.T) {
+	root := formalizesProject(t, leanDoc("feature/credits#req:missing"), "")
+	withCwd(t, root)
+	_, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check")
+	if err == nil || !strings.Contains(err.Error(), "lean/Properties.lean:2: specscore:spec/features/credits#REQ:missing") && !strings.Contains(err.Error(), "lean/Properties.lean:2: ") {
+		t.Fatalf("diagnostic must carry the directive line: %v", err)
+	}
+}
+
+func writeFiles(t *testing.T, root string, files map[string]string) {
+	t.Helper()
+	for rel, body := range files {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A malformed formal: block in a project nested below the working directory
+// fails --check, from the repository root as from inside the project (review
+// finding 1).
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formal-config-errors-fail-check
+func TestCodeDeps_CheckFailsOnMalformedFormalBlockOfNestedProject(t *testing.T) {
+	root := writeNestedMonorepo(t)
+	writeFiles(t, root, map[string]string{
+		"examples/w/specscore.yaml":      projectdef.SchemaHeader + "\n\nproject:\n  title: W\nformal:\n  lean5:\n    projects: [lean]\n",
+		"examples/w/lean/lean-toolchain": "x\n",
+		"examples/w/lean/P.lean":         "theorem t : True := trivial\n",
+	})
+	withCwd(t, root)
+	_, _, err := runCode(t, "deps", "--check", "--path", "examples/w/lean/*.lean")
+	var exitErr *exitcode.Error
+	if err == nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != exitcode.InvalidState {
+		t.Fatalf("from the repository root: want exit 4, got %v", err)
+	}
+	for _, want := range []string{"examples/w/specscore.yaml", "invalid formal block: formal.lean5: unknown formal provider"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("diagnostic %q lacks %q", err, want)
+		}
+	}
+	withCwd(t, filepath.Join(root, "examples", "w"))
+	_, _, err = runCode(t, "deps", "--check")
+	if err == nil || !strings.Contains(err.Error(), "formal.lean5: unknown formal provider") {
+		t.Fatalf("from inside the project: %v", err)
+	}
+	// A well-formed block in the nested project passes from the root.
+	writeFiles(t, root, map[string]string{"examples/w/specscore.yaml": projectdef.SchemaHeader + "\n\nproject:\n  title: W\nformal:\n  lean4:\n    projects: [examples/w/lean]\n"})
+	withCwd(t, root)
+	if _, _, err := runCode(t, "deps", "--check", "--path", "examples/w/lean/*.lean"); err != nil {
+		t.Fatalf("well-formed nested block: %v", err)
+	}
+}
+
+// Links that name one REQ share one row however they are spelled; the same
+// spelling in two nested projects is two rows (review finding 5).
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
+func TestCodeDeps_FormalizesIndexGroupsByResolvedTarget(t *testing.T) {
+	root := writeNestedMonorepo(t)
+	line := func(target string) string { return "-- specscore:" + "formalizes " + target + "\n" }
+	writeFiles(t, root, map[string]string{
+		"examples/x/specscore.yaml":                 "project:\n  title: X\n",
+		"examples/x/spec/features/credit/README.md": "# Feature: Credit\n\n#### REQ: paid\n",
+		"examples/w/lean/A.lean":                    line("feature/credit#req:paid") + line("https://specscore.org/github.com/acme/mono/examples/w/spec/features/credit#req:paid"),
+		"examples/x/lean/A.lean":                    line("feature/credit#req:paid"),
+	})
+	withCwd(t, root)
+	out, _, err := runCode(t, "deps", "--check", "--path", "examples/**/*.lean")
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := out[strings.Index(out, "formalizes:"):]
+	if strings.Count(index, "#req:paid\n") != 2 {
+		t.Fatalf("want two rows (one per project), got:\n%s", index)
+	}
+	if !strings.Contains(index, "examples/w/lean/A.lean:1\n    examples/w/lean/A.lean:2\n") || !strings.Contains(index, "examples/x/lean/A.lean:1\n") {
+		t.Fatalf("the two spellings in w must share a row:\n%s", index)
 	}
 }

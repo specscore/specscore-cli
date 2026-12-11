@@ -59,15 +59,15 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 		return exitcode.InvalidArgsErrorf("invalid --type value: %s (must be feature, plan, or doc)", typeFilter)
 	}
 
-	if check {
-		if err := checkFormalConfig(); err != nil {
-			return err
-		}
-	}
-
 	files, err := sourceref.ExpandGlobPattern(pathPattern)
 	if err != nil {
 		return exitcode.InvalidArgsErrorf("invalid glob pattern %q: %v", pathPattern, err)
+	}
+	root, rootErr := feature.FindSpecRepoRoot(".")
+	if check && rootErr == nil {
+		if err := checkFormalConfigs(root, files); err != nil {
+			return err
+		}
 	}
 	if len(files) == 0 {
 		return nil
@@ -78,12 +78,14 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 		return exitcode.UnexpectedErrorf("scanning files: %v", err)
 	}
 	warnSkippedFiles(cmd, result.Skipped)
+	var resolverFor func(file string) *sourceref.LocalResolver
+	if rootErr == nil {
+		resolverFor = projectResolvers(root)
+	}
 	if check {
-		root, rootErr := feature.FindSpecRepoRoot(".")
 		if rootErr != nil {
 			return exitcode.UnexpectedErrorf("resolving project for --check: %v", rootErr)
 		}
-		resolverFor := projectResolvers(root)
 		files := make([]string, 0, len(result.FileRefs)+len(result.ParseErrors))
 		seenFiles := map[string]bool{}
 		for file := range result.FileRefs {
@@ -115,7 +117,7 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 					continue
 				}
 				if _, validateErr := resolver.ValidateFeatureCitation(ref); validateErr != nil {
-					failures = append(failures, fmt.Sprintf("%s: %s: %v", file, ref.Canonical(), validateErr))
+					failures = append(failures, fmt.Sprintf("%s: %s: %v", citationLocation(file, result.RefLines[file][ref.Canonical()]), ref.Canonical(), validateErr))
 				}
 			}
 		}
@@ -134,7 +136,11 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	// The formalizes reverse index follows the listing. It concerns Feature
 	// REQs and ACs only, so a --type of plan or doc leaves it out.
 	if typeFilter == "" || typeFilter == "feature" {
-		if index := sourceref.FormatFormalizesIndex(result); index != "" {
+		var keyOf func(file string, ref *sourceref.Reference) string
+		if resolverFor != nil {
+			keyOf = func(file string, ref *sourceref.Reference) string { return resolverFor(file).TargetKey(ref) }
+		}
+		if index := sourceref.FormatFormalizesIndex(result, keyOf); index != "" {
 			// A formalizes link is a Feature citation, so the listing above
 			// is never empty when the index exists.
 			_, _ = fmt.Fprintln(w)
@@ -145,20 +151,36 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	return nil
 }
 
-// checkFormalConfig fails when the project's specscore.yaml carries a malformed
-// `formal:` block (repo-config#req:formal-block-shape). A missing project or any
-// other config problem is left to the checks that already report it, and a
-// project with no `formal:` block is untouched
-// (repo-config#req:formal-block-optional).
+// citationLocation is "file:line" for the first line that cites a reference.
+// A citation always has a line, because the scanner records one for every
+// reference it keeps.
+func citationLocation(file string, lines []int) string {
+	return fmt.Sprintf("%s:%d", file, lines[0])
+}
+
+// checkFormalConfigs fails when the specscore.yaml of any project the scan
+// visits carries a malformed `formal:` block
+// (repo-config#req:formal-block-shape): the working directory's project and the
+// nearest project of every scanned file, nested ones included, whichever
+// directory the command runs from. Any other config problem is left to the
+// checks that already report it, and a project with no `formal:` block is
+// untouched (repo-config#req:formal-block-optional).
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:formal-config-checked
-func checkFormalConfig() error {
-	root, err := feature.FindSpecRepoRoot(".")
-	if err != nil {
-		return nil
+func checkFormalConfigs(root string, files []string) error {
+	rootOf := projectRootFinder(root)
+	roots := []string{root}
+	seen := map[string]bool{root: true}
+	for _, file := range files {
+		if r := rootOf(file); !seen[r] {
+			seen[r] = true
+			roots = append(roots, r)
+		}
 	}
-	_, err = projectdef.ReadSpecConfig(root)
-	if _, formal := projectdef.AsFormalConfigError(err); formal {
-		return exitcode.InvalidStateErrorf("%s: %v", projectdef.SpecConfigFile, err)
+	for _, r := range roots {
+		_, err := projectdef.ReadSpecConfig(r)
+		if _, formal := projectdef.AsFormalConfigError(err); formal {
+			return exitcode.InvalidStateErrorf("%s: %v", filepath.Join(r, projectdef.SpecConfigFile), err)
+		}
 	}
 	return nil
 }
@@ -171,9 +193,23 @@ func checkFormalConfig() error {
 // project, from wherever code deps runs.
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
 func projectResolvers(fallback string) func(file string) *sourceref.LocalResolver {
+	rootOf := projectRootFinder(fallback)
 	byRoot := map[string]*sourceref.LocalResolver{}
-	rootOf := map[string]string{} // a file's directory → its project's root
 	return func(file string) *sourceref.LocalResolver {
+		root := rootOf(file)
+		if byRoot[root] == nil {
+			byRoot[root] = sourceref.NewLocalResolver(filepath.Join(root, "spec"))
+		}
+		return byRoot[root]
+	}
+}
+
+// projectRootFinder returns, for a scanned file, the root of the nearest
+// project enclosing it: the closest directory between the file and the working
+// directory with a specscore.yaml, else fallback.
+func projectRootFinder(fallback string) func(file string) string {
+	rootOf := map[string]string{} // a file's directory → its project's root
+	return func(file string) string {
 		dir := filepath.Dir(file)
 		root, known := rootOf[dir]
 		if !known {
@@ -186,10 +222,7 @@ func projectResolvers(fallback string) func(file string) *sourceref.LocalResolve
 			}
 			rootOf[dir] = root
 		}
-		if byRoot[root] == nil {
-			byRoot[root] = sourceref.NewLocalResolver(filepath.Join(root, "spec"))
-		}
-		return byRoot[root]
+		return root
 	}
 }
 

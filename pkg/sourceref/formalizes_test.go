@@ -13,7 +13,6 @@ func formalizesLine(target string) string {
 	return "-- specscore:" + "formalizes " + target
 }
 
-// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
 func TestParseDirectiveFormalizes(t *testing.T) {
 	for _, line := range []string{
 		formalizesLine("feature/credits#req:no-overdraft"),
@@ -42,7 +41,6 @@ func TestParseDirectiveFormalizes(t *testing.T) {
 	}
 }
 
-// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
 func TestValidateFormalizesTargets(t *testing.T) {
 	for _, raw := range []string{"feature/credits", "feature/credits#other", "plan/credits#req:x", "doc/credits"} {
 		d, err := ParseDirective(formalizesLine(raw))
@@ -64,7 +62,6 @@ func writeScanFile(t *testing.T, dir, name, content string) string {
 	return path
 }
 
-// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
 func TestScanFilesRecordsEveryFormalizesLine(t *testing.T) {
 	dir := t.TempDir()
 	lean := writeScanFile(t, dir, "Properties.lean", strings.Join([]string{
@@ -103,7 +100,6 @@ func TestScanFilesRecordsEveryFormalizesLine(t *testing.T) {
 	}
 }
 
-// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
 func TestFormalizesIndexGroupsAndSorts(t *testing.T) {
 	dir := t.TempDir()
 	b := writeScanFile(t, dir, "B.lean", formalizesLine("feature/credits#req:z")+"\n"+formalizesLine("feature/credits#req:a")+"\n")
@@ -112,7 +108,7 @@ func TestFormalizesIndexGroupsAndSorts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := FormalizesIndex(result)
+	entries := FormalizesIndex(result, nil)
 	if len(entries) != 2 {
 		t.Fatalf("entries = %+v", entries)
 	}
@@ -126,7 +122,7 @@ func TestFormalizesIndexGroupsAndSorts(t *testing.T) {
 			t.Fatalf("location %d = %+v, want %+v", i, first.Locations[i], loc)
 		}
 	}
-	out := FormatFormalizesIndex(result)
+	out := FormatFormalizesIndex(result, nil)
 	wantOut := "formalizes:\n  spec/features/credits#req:a\n    " + a + ":2\n    " + a + ":3\n    " + b + ":2\n  spec/features/credits#req:z\n    " + b + ":1\n"
 	if out != wantOut {
 		t.Fatalf("FormatFormalizesIndex =\n%s\nwant\n%s", out, wantOut)
@@ -135,7 +131,6 @@ func TestFormalizesIndexGroupsAndSorts(t *testing.T) {
 
 // A tree with no formalizes directive gets no index, so its output is what it
 // was before the relation existed (repo-config#req:formal-block-optional).
-// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
 func TestFormalizesIndexEmptyWithoutLinks(t *testing.T) {
 	dir := t.TempDir()
 	path := writeScanFile(t, dir, "a.go", "// specscore:"+"implements feature/credits#req:x\n")
@@ -143,10 +138,111 @@ func TestFormalizesIndexEmptyWithoutLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := FormatFormalizesIndex(result); got != "" {
+	if got := FormatFormalizesIndex(result, nil); got != "" {
 		t.Fatalf("index = %q, want empty", got)
 	}
-	if len(FormalizesIndex(result)) != 0 || len(result.Formalizes) != 0 {
+	if len(FormalizesIndex(result, nil)) != 0 || len(result.Formalizes) != 0 {
 		t.Fatal("no formalizes entries expected")
+	}
+}
+
+// Prose that merely mentions the relation never turns a legacy citation into a
+// formalizes directive or a malformed one (review finding 4).
+func TestFormalizesRecognizedOnlyAfterCommentPrefix(t *testing.T) {
+	legacy := "// specscore:feature/credits see specscore:" + "formalizes"
+	d, err := ParseDirective(legacy)
+	if err != nil || d.Relation != RelationReferences || d.Target.ResolvedPath != "spec/features/credits" {
+		t.Fatalf("legacy line with trailing prose: %+v %v", d, err)
+	}
+	withTarget := "// specscore:feature/credits see specscore:" + "formalizes feature/other#req:x"
+	d, err = ParseDirective(withTarget)
+	if err != nil || d.Relation != RelationReferences || d.Target.ResolvedPath != "spec/features/credits" {
+		t.Fatalf("a mention followed by a target must not be indexed: %+v %v", d, err)
+	}
+	for _, line := range []string{
+		"/* specscore:" + "formalizes feature/credits#req:x */",
+		"  # specscore:" + "formalizes feature/credits#req:x",
+		"; specscore:" + "formalizes feature/credits#req:x",
+	} {
+		if d, err := ParseDirective(line); err != nil || d.Relation != RelationFormalizes {
+			t.Fatalf("%q: %+v %v", line, d, err)
+		}
+	}
+}
+
+func TestFormalizesIndexKeyFunctionDecidesRows(t *testing.T) {
+	dir := t.TempDir()
+	a := writeScanFile(t, dir, "a.lean", formalizesLine("feature/credits#req:x")+"\n")
+	b := writeScanFile(t, dir, "b.lean", formalizesLine("https://specscore.org/github.com/acme/orders/spec/features/credits#REQ:x")+"\n")
+	result, err := ScanFiles([]string{a, b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One key for both spellings: one row, labelled by its least spelling
+	// whichever link is seen first.
+	same := func(string, *Reference) string { return "one" }
+	for i := 0; i < 20; i++ {
+		entries := FormalizesIndex(result, same)
+		if len(entries) != 1 || len(entries[0].Locations) != 2 || entries[0].Display != "spec/features/credits#req:x" {
+			t.Fatalf("one key must give one row: %+v", entries)
+		}
+	}
+	// Two keys for one spelling (two nested projects): two rows with the same
+	// label, in key order.
+	byFile := func(file string, _ *Reference) string { return filepath.Base(file) }
+	short := writeScanFile(t, dir, "c.lean", formalizesLine("feature/credits#req:x")+"\n")
+	result, err = ScanFiles([]string{short, a})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := FormalizesIndex(result, byFile)
+	if len(entries) != 2 || entries[0].Display != entries[1].Display || entries[0].Target != "a.lean" || entries[1].Target != "c.lean" {
+		t.Fatalf("rows = %+v", entries)
+	}
+}
+
+func TestParseDirectiveFormalizesRejectsUnparsableTarget(t *testing.T) {
+	if _, err := ParseDirective(formalizesLine("specscore://")); err == nil {
+		t.Fatal("a formalizes target that is not a reference must be rejected")
+	}
+}
+
+func TestLocalResolverTargetKey(t *testing.T) {
+	root := t.TempDir()
+	writeResolverConfig(t, root, "github.com", "acme", "orders")
+	writeResolverFeature(t, root, "credits", "#### REQ: x\n")
+	resolver := NewLocalResolver(filepath.Join(root, "spec"))
+	key := func(raw string) string {
+		t.Helper()
+		ref, err := ParseReference(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resolver.TargetKey(ref)
+	}
+	short := key("specscore:feature/credits#req:x")
+	url := key("https://specscore.org/github.com/acme/orders/spec/features/credits#REQ:x")
+	if short != url || !strings.HasSuffix(short, "/spec/features/credits#req:x") {
+		t.Fatalf("one REQ, two spellings: %q vs %q", short, url)
+	}
+	if other := key("specscore:feature/credits#req:y"); other == short {
+		t.Fatalf("different REQs must have different keys: %q", other)
+	}
+	// An unresolvable citation is keyed by its canonical spelling: an
+	// unconfigured repository, a path into a directory that is no project.
+	if got := key("https://specscore.org/github.com/other/repo/spec/features/credits#req:x"); !strings.Contains(got, "github.com/other/repo") {
+		t.Fatalf("unavailable repository key = %q", got)
+	}
+	if got := key("https://specscore.org/github.com/acme/orders/nowhere/spec/features/credits#req:x"); !strings.Contains(got, "nowhere") {
+		t.Fatalf("path with no project key = %q", got)
+	}
+	// A configured local mirror is keyed by its own directory.
+	mirror := t.TempDir()
+	writeResolverConfig(t, mirror, "github.com", "acme", "mirror")
+	writeResolverFeature(t, mirror, "credits", "#### REQ: x\n")
+	writeResolverConfig(t, root, "github.com", "acme", "orders", mirror)
+	resolver = NewLocalResolver(filepath.Join(root, "spec"))
+	if got := key("https://specscore.org/github.com/acme/mirror/spec/features/credits#req:x"); !strings.HasPrefix(got, filepath.ToSlash(mirror)) {
+		t.Fatalf("mirror key = %q, want it under %q", got, mirror)
 	}
 }

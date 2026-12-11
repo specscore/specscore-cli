@@ -62,11 +62,11 @@ A file containing a line longer than the scanner's 64 KiB line limit MUST be ski
 
 #### REQ: formalizes-reverse-index
 
-The listing MUST end with a `formalizes:` section when at least one valid `formalizes` directive was found: for each REQ or AC that a directive formalizes, the target followed by every directive location as `<file>:<line>`, sorted by target, then file, then line. The section is derived from the source on every run; a requirement file carries no hand-maintained copy ([source-references#req:formalizes-reverse-index](https://github.com/specscore/specscore/blob/main/spec/features/source-references/README.md)). It lists no declaration names, because the formal provider's check attaches them. A tree with no `formalizes` directive MUST print exactly what it printed before, and `--type plan` or `--type doc` leaves the section out.
+The listing MUST end with a `formalizes:` section when at least one valid `formalizes` directive was found: for each REQ or AC that a directive formalizes, the target followed by every directive location as `<file>:<line>`, sorted by target, then file, then line. Links that name the same REQ or AC share one row however they are spelled (a short form and a same-repository URL), and the same short form in two nested projects is two rows. The section is derived from the source on every run; a requirement file carries no hand-maintained copy ([source-references#req:formalizes-reverse-index](https://github.com/specscore/specscore/blob/main/spec/features/source-references/README.md)). It lists no declaration names, because the formal provider's check attaches them. A tree with no `formalizes` directive MUST print exactly what it printed before, and `--type plan` or `--type doc` leaves the section out.
 
 #### REQ: formal-config-checked
 
-`--check` MUST fail with exit `4` when the project's `specscore.yaml` carries a `formal:` block that breaks [repo-config#req:formal-block-shape](https://github.com/specscore/specscore/blob/main/spec/features/repo-config/README.md), naming the offending entry. A project with no `formal:` block MUST behave exactly as it did before, and no formal toolchain is needed.
+`--check` MUST fail with exit `4` when the project's `specscore.yaml` carries a `formal:` block that breaks [repo-config#req:formal-block-shape](https://github.com/specscore/specscore/blob/main/spec/features/repo-config/README.md), naming the offending entry. The check covers the working directory's project and every project that holds a scanned file, nested ones included, whichever directory the command runs from. A nested project that shares its checkout's origin identity resolves `formal.projects` paths from the checkout root; a standalone or independently identified project, from its own directory. A project with no `formal:` block MUST behave exactly as it did before, and no formal toolchain is needed.
 
 ### Sources matched
 
@@ -203,21 +203,21 @@ A comment `// specscore: feature/column-validation` (a space between the colon a
 
 **Requirements:** cli/code/deps#req:offline-typed-source-link-check, cli/code/deps#req:formalizes-reverse-index
 
-**Given** a Lean file whose proposition doc comments carry `-- specscore:formalizes <target>` lines for live Feature REQs, two propositions linking the same REQ, a Markdown file with one such line, a link to a missing REQ, a link to a plan, and a project with no `formalizes` directive
+**Given** a Lean file whose proposition doc comments carry `-- specscore:formalizes <target>` lines for live Feature REQs, two propositions linking the same REQ, a Markdown file with one such line, a short link and a full URL to one REQ, the same short link in two nested projects, a link to a missing REQ, a link to a plan, and a project with no `formalizes` directive
 
 **When** `specscore code deps --check` runs
 
-**Then** the live links are accepted and listed per REQ with each file and line, sorted; the missing REQ and the plan target exit `4` with a file-and-line diagnostic and no "unknown source relation"; a `formalizes` link does not satisfy `verifies` or `implements` coverage; and the project with no such directive prints what it printed before.
+**Then** the live links are accepted and listed per REQ with each file and line, sorted; a short link and a URL to one REQ share a row, and the two nested projects get separate rows; the missing REQ and the plan target exit `4` with a diagnostic naming the file and the directive's own line and no "unknown source relation"; a `formalizes` link does not satisfy `verifies` or `implements` coverage; and the project with no such directive prints what it printed before.
 
 ### AC: formal-config-errors-fail-check
 
 **Requirements:** cli/code/deps#req:formal-config-checked
 
-**Given** a project whose `specscore.yaml` has a malformed `formal:` block, and one whose `formal:` block is well formed or absent
+**Given** a project whose `specscore.yaml` has a malformed `formal:` block (including a project nested below the working directory), and one whose `formal:` block is well formed or absent
 
 **When** `specscore code deps --check` runs in each
 
-**Then** the malformed one exits `4` naming the offending entry; the others are unaffected.
+**Then** the malformed one exits `4` naming its `specscore.yaml` and the offending entry, from the repository root as from inside the project; the others are unaffected.
 
 ## Open Questions
 
