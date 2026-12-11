@@ -277,19 +277,29 @@ func TestCodeDeps_CheckNestedFormalBlockWithNoRootProject(t *testing.T) {
 	}
 }
 
-// Every directive that cites a missing target is named with its own line, also
-// when an earlier legacy citation names the same anchor (review round 3).
+// A missing target of formalizes directives is named with the line of each of
+// them; a legacy citation of the same anchor keeps the old one-per-file format,
+// so projects that never opt in see the output they always saw (review round 4).
 // specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
-func TestCodeDeps_CheckMissingTargetNamesEveryCitingLine(t *testing.T) {
-	root := formalizesProject(t, "-- specscore:feature/credits#req:missing\n"+leanDoc("feature/credits#req:missing"), "")
+func TestCodeDeps_CheckMissingTargetNamesFormalizesLines(t *testing.T) {
+	root := formalizesProject(t, "-- specscore:feature/credits#req:missing\n"+leanDoc("feature/credits#req:missing", "feature/credits#req:missing"), "")
 	withCwd(t, root)
 	_, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check")
-	if err == nil {
-		t.Fatal("missing target must fail")
+	if err == nil || !strings.Contains(err.Error(), "lean/Properties.lean:3,8: specscore:spec/features/credits#req:missing: ") {
+		t.Fatalf("the formalizes lines are listed in one diagnostic: %v", err)
 	}
-	for _, want := range []string{"lean/Properties.lean:1: ", "lean/Properties.lean:3: "} {
-		if !strings.Contains(err.Error(), want) {
-			t.Fatalf("diagnostic lacks %q: %v", want, err)
-		}
+	if strings.Count(err.Error(), "req:missing") != 1 {
+		t.Fatalf("one diagnostic per file and target: %v", err)
+	}
+}
+
+// Without a formalizes directive the diagnostic is the one it always was.
+func TestCodeDeps_CheckLegacyMissingTargetKeepsOldDiagnostic(t *testing.T) {
+	root := formalizesProject(t, "-- specscore:feature/credits#req:missing\n-- specscore:feature/credits#req:missing\n", "")
+	withCwd(t, root)
+	_, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check")
+	want := "source citation validation failed:\nlean/Properties.lean: specscore:spec/features/credits#req:missing: "
+	if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Count(err.Error(), "req:missing") != 1 {
+		t.Fatalf("legacy diagnostic changed: %v", err)
 	}
 }

@@ -297,3 +297,17 @@ func TestExtractReferenceURLNotAtLineStart(t *testing.T) {
 		t.Fatalf("URL after a comment prefix at line end = %q", got)
 	}
 }
+
+// A pinned anchor and an unpinned anchor whose fragment spells a pin are two
+// targets.
+func TestLocalResolverTargetKeyPinCannotBeForgedByFragment(t *testing.T) {
+	root := t.TempDir()
+	writeResolverConfig(t, root, "github.com", "acme", "orders")
+	writeResolverFeature(t, root, "credits", "#### REQ: x\n")
+	resolver := NewLocalResolver(filepath.Join(root, "spec"))
+	pinned, _ := ParseReference("specscore:feature/credits?ref=aaaa#req:x")
+	forged, _ := ParseReference("specscore:feature/credits#req:x%3Fref=aaaa")
+	if resolver.TargetKey(pinned) == resolver.TargetKey(forged) {
+		t.Fatal("a fragment must not be able to spell a revision pin")
+	}
+}

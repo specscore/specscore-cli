@@ -102,12 +102,14 @@ func (r *LocalResolver) TargetKey(ref *Reference) string {
 	// Abs fails only when the working directory is gone; the key then stays
 	// relative, which still tells two targets apart.
 	dir, _ := filepath.Abs(filepath.Join(root, filepath.FromSlash(path)))
-	key := filepath.ToSlash(dir) + "#" + normalizeTypedFragment(ref.Fragment)
+	// A revision pin reads other bytes than the working tree. It precedes the
+	// fragment, so no fragment can spell one: a key has its first `#` before
+	// any `?ref=` only when it is unpinned.
+	pin := ""
 	if ref.Ref != "" {
-		// A revision pin reads other bytes than the working tree.
-		key += "?ref=" + ref.Ref
+		pin = "?ref=" + ref.Ref
 	}
-	return key
+	return filepath.ToSlash(dir) + pin + "#" + normalizeTypedFragment(ref.Fragment)
 }
 
 func (r *LocalResolver) validateFeatureCitation(ref *Reference, validateAnchor func(string, string) error) ([]byte, error) {

@@ -66,7 +66,7 @@ The listing MUST end with a `formalizes:` section when at least one valid `forma
 
 #### REQ: formal-config-checked
 
-`--check` MUST fail with exit `4` when the project's `specscore.yaml` carries a `formal:` block that breaks [repo-config#req:formal-block-shape](https://github.com/specscore/specscore/blob/main/spec/features/repo-config/README.md), naming the offending entry. The check covers the working directory's project and every project that holds a scanned file, nested ones included, whichever directory the command runs from. A nested project that shares its checkout's origin identity resolves `formal.projects` paths from the checkout root; a standalone or independently identified project, from its own directory. A project with no `formal:` block MUST behave exactly as it did before, and no formal toolchain is needed.
+`--check` MUST fail with exit `4` when the project's `specscore.yaml` carries a `formal:` block that breaks [repo-config#req:formal-block-shape](https://github.com/specscore/specscore/blob/main/spec/features/repo-config/README.md), naming the offending entry. The check covers the working directory's project and every project that holds a scanned file, nested ones included, whichever directory the command runs from. A nested project that shares its checkout's origin identity resolves `formal.projects` paths from the checkout root; a standalone or independently identified project, from its own directory. The `formal.projects` boundary is stricter than the one source links use: a project with no repository identity (no origin and none declared) is bounded by its own directory there, while link resolution treats it as part of its checkout. A project with no `formal:` block MUST behave exactly as it did before, and no formal toolchain is needed.
 
 ### Sources matched
 
@@ -207,7 +207,7 @@ A comment `// specscore: feature/column-validation` (a space between the colon a
 
 **When** `specscore code deps --check` runs
 
-**Then** the live links are accepted and listed per REQ with each file and line, sorted; a short link and a URL to one REQ share a row, and the two nested projects get separate rows; the missing REQ and the plan target exit `4` with a diagnostic naming the file and the directive's own line and no "unknown source relation"; a `formalizes` link does not satisfy `verifies` or `implements` coverage; and the project with no such directive prints what it printed before.
+**Then** the live links are accepted and listed per REQ with each file and line, sorted; a short link and a URL to one REQ share a row, and the two nested projects get separate rows; the missing REQ and the plan target exit `4` with a diagnostic naming the file and, for a `formalizes` directive, its own line (`file:3,8:` when several name it), while a citation no `formalizes` directive names is reported by file alone, as before, and no "unknown source relation"; a `formalizes` link does not satisfy `verifies` or `implements` coverage; and the project with no such directive prints what it printed before.
 
 ### AC: formal-config-errors-fail-check
 

@@ -358,7 +358,7 @@ func formalBlockIsNull(data []byte) bool {
 	}
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		if root.Content[i].Value == "formal" {
-			return root.Content[i+1].Tag == "!!null"
+			return resolveAlias(root.Content[i+1]).Tag == "!!null"
 		}
 	}
 	return false

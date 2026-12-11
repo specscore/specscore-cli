@@ -141,7 +141,7 @@ func TestFormalAliasesAreResolved(t *testing.T) {
 	if _, err := ReadSpecConfig(root); err != nil {
 		t.Fatalf("an alias to a valid path: %v", err)
 	}
-	root = formalRoot(t, "formal:\n  lean4:\n    projects: &list [specs/credits/formal]\nother:\n  lean4: *list\n")
+	root = formalRoot(t, "shared: &list [specs/credits/formal]\nformal:\n  lean4:\n    projects: *list\n")
 	if _, err := ReadSpecConfig(root); err != nil {
 		t.Fatalf("a list alias: %v", err)
 	}
@@ -152,5 +152,14 @@ func TestFormalAliasesAreResolved(t *testing.T) {
 	root = formalRoot(t, "formal:\n  lean4:\n    projects: [&p null, *p]\n")
 	if _, err := ReadSpecConfig(root); err == nil || !strings.Contains(err.Error(), "must be a non-empty string path, not null") {
 		t.Fatalf("an alias to null is still null: %v", err)
+	}
+}
+
+// A top-level alias to null is an empty block, not an absent one.
+func TestFormalBlockAliasToNullIsEmpty(t *testing.T) {
+	root := formalRoot(t, "empty: &empty null\nformal: *empty\n")
+	_, err := ReadSpecConfig(root)
+	if fe, ok := AsFormalConfigError(err); !ok || fe.Entry != "formal" {
+		t.Fatalf("formal: *empty must be a hard error naming formal: %v", err)
 	}
 }

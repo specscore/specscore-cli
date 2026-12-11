@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/specscore/specscore-cli/pkg/exitcode"
@@ -123,11 +124,7 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 					continue
 				}
 				if _, validateErr := resolver.ValidateFeatureCitation(ref); validateErr != nil {
-					// Name every line that cites it: a legacy citation and a
-					// formalizes directive may share a target.
-					for _, line := range result.RefLines[file][ref.Canonical()] {
-						failures = append(failures, fmt.Sprintf("%s:%d: %s: %v", file, line, ref.Canonical(), validateErr))
-					}
+					failures = append(failures, fmt.Sprintf("%s: %s: %v", formalizesLocation(result, file, ref), ref.Canonical(), validateErr))
 				}
 			}
 		}
@@ -159,6 +156,23 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	}
 
 	return nil
+}
+
+// formalizesLocation is the file, followed by the lines of its formalizes
+// directives that name ref ("file:3,8"), so a missing REQ or AC is reported where
+// each formal proposition cites it. A reference no formalizes directive names is
+// reported by file alone, as every citation always was.
+func formalizesLocation(result *sourceref.ScanResult, file string, ref *sourceref.Reference) string {
+	var lines []string
+	for _, link := range result.Formalizes[file] {
+		if link.Target.Canonical() == ref.Canonical() {
+			lines = append(lines, strconv.Itoa(link.Line))
+		}
+	}
+	if len(lines) == 0 {
+		return file
+	}
+	return file + ":" + strings.Join(lines, ",")
 }
 
 // checkFormalConfigs fails when the specscore.yaml of any project the scan
