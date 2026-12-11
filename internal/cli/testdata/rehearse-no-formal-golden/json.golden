@@ -1,0 +1,66 @@
+[
+  {
+    "file": "pass.md",
+    "status": "pass",
+    "verifies": [
+      "demo#ac:pass"
+    ],
+    "duration_ms": 0,
+    "bag": {},
+    "steps": [
+      {
+        "kind": "bash",
+        "status": "pass",
+        "output": "ok\n"
+      }
+    ],
+    "evidence_class": "verification_evidence",
+    "evidence_authority": "deterministically_verified"
+  },
+  {
+    "file": "fail.md",
+    "status": "fail",
+    "verifies": [
+      "demo#ac:fail"
+    ],
+    "duration_ms": 0,
+    "bag": {},
+    "steps": [
+      {
+        "kind": "bash",
+        "status": "fail",
+        "detail": "bash step failed: exit status 3",
+        "output": "about to fail\n"
+      }
+    ],
+    "evidence_class": "verification_evidence"
+  },
+  {
+    "file": "needs-lake.md",
+    "status": "inconclusive",
+    "verifies": [
+      "demo#ac:needs-tool"
+    ],
+    "duration_ms": 0,
+    "bag": {},
+    "steps": [
+      {
+        "kind": "bash",
+        "status": "inconclusive",
+        "detail": "inconclusive: a command the step needs was not found (bash exit 127)",
+        "output": "lake is not installed\n"
+      }
+    ],
+    "detail": "inconclusive: a command the step needs was not found (bash exit 127)"
+  },
+  {
+    "file": "no-steps.md",
+    "status": "no-steps",
+    "verifies": [
+      "demo#ac:no-steps"
+    ],
+    "duration_ms": 0,
+    "bag": {},
+    "steps": []
+  }
+]
