@@ -90,8 +90,8 @@ func Invalidated(changes []string, fingerprintChanged bool) []string {
 // closed: a source change counts as both a statement and a model change, and
 // a toolchain change as a fingerprint change. A record's fingerprints are
 // compared declaration by declaration: one missing on the current side is
-// unknown. Requirement text is not among a Rehearse record's inputs: it
-// invalidates no dimension Rehearse records.
+// unknown. Requirement text is not compared here: EvaluateFormalStaleness
+// compares a model record's requirement digests (formal_requirements.go).
 func DetectChanges(recorded, current FormalInputs) (changes []string, fingerprintChanged bool) {
 	sourceChanged := recorded.SourceDigest != current.SourceDigest || recorded.SourceDigest == ""
 	toolchainChanged := recorded.ToolchainPin != current.ToolchainPin || recorded.ToolchainPin == "" ||
@@ -324,7 +324,7 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 	if ev.Formal == scenario.FormalConformance {
 		current.ImplementationDigest = implementationDigest(root, ev.ImplementationPaths, sha, dirty)
 	} else {
-		current.RequirementDigests = requirementDigests(root, declarationLinks(recorded.RequirementDigests))
+		current.RequirementDigests = requirementDigests(root, file, declarationLinks(recorded.RequirementDigests))
 	}
 	ev.Staleness = EvaluateFormalStaleness(ev.Formal, recorded, current)
 	switch {

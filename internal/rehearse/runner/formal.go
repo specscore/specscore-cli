@@ -282,7 +282,7 @@ func applyFormalEvidence(rep *ScenarioReport, sc *scenario.Scenario, fr formalRu
 	}
 	sha, dirty, root := fr.provenance()
 	if sc.Formal == scenario.FormalModel {
-		return applyModelEvidence(rep, data, stepStatus, sha, dirty, root)
+		return applyModelEvidence(rep, data, stepStatus, sha, dirty, root, fr.file)
 	}
 	return applyConformanceEvidence(rep, data, stepStatus, sha, dirty, root)
 }
@@ -290,7 +290,7 @@ func applyFormalEvidence(rep *ScenarioReport, sc *scenario.Scenario, fr formalRu
 // applyModelEvidence validates a provider check output and records the model
 // evidence. Output that supplies its own evidence class, or is malformed, is
 // rejected: the scenario is inconclusive and nothing is recorded.
-func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string, dirty bool, root string) string {
+func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string, dirty bool, root, file string) string {
 	out, err := parseProviderOutput(data)
 	if err != nil {
 		rep.Detail = "inconclusive: provider output rejected: " + err.Error()
@@ -315,7 +315,7 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		inputs.ModelDigests[d.Declaration] = d.Model
 		links[d.Declaration] = d.Formalizes
 	}
-	inputs.RequirementDigests = requirementDigests(root, links)
+	inputs.RequirementDigests = requirementDigests(root, file, links)
 	rec.Inputs = inputs
 	rec.DependencyManifestDigest = inputs.DependencyManifestDigest
 	if projErr != nil {

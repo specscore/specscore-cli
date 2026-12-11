@@ -34,8 +34,8 @@ func formalWalletRepo(t *testing.T) string {
 			"\n```\n",
 		"tests/plain.md": "# Rehearse: plain\n\n**Verifies:** wallet#ac:plain\n\n```bash\necho ok\n```\n",
 		// The Feature the fixture's declarations formalize, at the place its
-		// links name (examples/lean-wallet in github.com/specscore/specscore).
-		"specscore.yaml":                                             "project:\n  title: specscore\n",
+		// links name (examples/lean-wallet in github.com/specscore/specscore):
+		// a nested project in a repository whose root has no specscore.yaml.
 		"examples/lean-wallet/specscore.yaml":                        "project:\n  title: Lean wallet example\n",
 		"examples/lean-wallet/spec/features/credit-wallet/README.md": walletRequirements(),
 	}

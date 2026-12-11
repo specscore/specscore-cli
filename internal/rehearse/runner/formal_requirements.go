@@ -11,19 +11,26 @@ package runner
 // `-- specscore:formalizes` lines). The digest is defined over the section of
 // the Feature README the link resolves to:
 //
-//   - the section is the anchor's heading line (`#### REQ: <id>`, or an
-//     `### AC: <id>` heading as spec lint reads it) and every line after it
-//     up to, not including, the next Markdown ATX heading of any level
-//     outside fenced code and HTML comments, or the end of the file;
+//   - the section is the anchor's heading line (`#### REQ: <id>`, level 4,
+//     or an `### AC: <id>` heading as spec lint reads it, level 3) and every
+//     line after it up to, not including, the next Markdown ATX heading of
+//     the anchor's level or higher (level 4 or less for a REQ, 3 or less for
+//     an AC), or the end of the file; deeper sub-headings belong to the
+//     section. Fenced code and HTML comments are read by
+//     sourceref.ScanMarkdownLines, the scanner anchor validation uses, so a
+//     heading inside them neither starts nor ends a section;
 //   - it is normalized by removing a trailing carriage return and trailing
 //     spaces and tabs from each line, then the blank lines at its end (it
 //     starts with its heading), and joining the lines with "\n";
 //   - the digest is "sha256:" followed by the lowercase hex SHA-256 of the
 //     normalized text.
 //
-// A link Rehearse cannot resolve offline to exactly one such heading
-// (sourceref.LocalResolver, which never fetches) gets the empty digest, which
-// is unknown and never matches: the approval then needs re-confirmation.
+// Links resolve offline (sourceref.LocalResolver, which never fetches) as
+// `specscore code deps` resolves citations: against the nearest project
+// enclosing the scenario file (sourceref.ProjectResolvers), honouring its
+// specscore.yaml identity and projects: mirrors. A link that does not resolve
+// to exactly one such heading gets the empty digest, which is unknown and
+// never matches: the approval then needs re-confirmation.
 //
 // Fidelity review: the MVP keeps no fidelity-review record, so Rehearse has
 // nothing to mark invalid for that column; only statement approval is
@@ -36,25 +43,58 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/specscore/specscore-cli/pkg/feature"
 	"github.com/specscore/specscore-cli/pkg/sourceref"
 )
 
-// atxHeading matches a Markdown ATX heading line of any level.
-var atxHeading = regexp.MustCompile(`^ {0,3}#{1,6}(?:[ \t]|$)`)
+// atxHeading matches a Markdown ATX heading line; its group is the markers.
+var atxHeading = regexp.MustCompile(`^ {0,3}(#{1,6})(?:[ \t]|$)`)
 
 // requirementDigests returns, for each declaration, the digest of each REQ or
-// AC it formalizes, resolved from the repository at root.
-func requirementDigests(root string, links map[string][]string) map[string]map[string]string {
-	resolver := sourceref.NewLocalResolver(filepath.Join(root, "spec"))
+// AC it formalizes, resolved in the project nearest the scenario file in the
+// repository at root. Each link is resolved once per call; with no links no
+// resolver is built.
+func requirementDigests(root, file string, links map[string][]string) map[string]map[string]string {
 	out := make(map[string]map[string]string, len(links))
+	if len(links) == 0 {
+		return out
+	}
+	// Both paths are made absolute and symlink-free first: git reports the
+	// repository root resolved (/private/var for /var on macOS), while a
+	// scenario path may be relative or keep the symlink.
+	root = resolvedPath(root)
+	rel, err := filepath.Rel(root, resolvedPath(file))
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		rel = filepath.Base(file) // outside the repository: the root's project
+	}
+	resolver := sourceref.ProjectResolvers(root, root)(rel)
+	digests := map[string]string{}
 	for decl, ls := range links {
 		out[decl] = make(map[string]string, len(ls))
 		for _, link := range ls {
-			out[decl][link] = requirementDigest(resolver, link)
+			d, ok := digests[link]
+			if !ok {
+				d = requirementDigest(resolver, link)
+				digests[link] = d
+			}
+			out[decl][link] = d
 		}
 	}
 	return out
+}
+
+// resolvedPath returns path absolute, with the symbolic links of its longest
+// existing ancestor resolved: a scenario file need not exist for its project
+// to be found.
+func resolvedPath(path string) string {
+	path, _ = filepath.Abs(path)
+	if resolved, err := evalSymlinksFn(path); err == nil {
+		return resolved
+	}
+	parent := filepath.Dir(path)
+	if parent == path {
+		return path
+	}
+	return filepath.Join(resolvedPath(parent), filepath.Base(path))
 }
 
 // requirementDigest is the digest of the section link names, or "" when it
@@ -83,26 +123,21 @@ func requirementDigest(resolver *sourceref.LocalResolver, link string) string {
 // requirementSection returns the normalized section of content the fragment
 // (req:<id> or ac:<id>, any case) names.
 func requirementSection(content, fragment string) (string, bool) {
-	kind, id, found := strings.Cut(fragment, ":")
-	if !found {
-		return "", false
-	}
-	var isAnchor func(string) bool
-	switch strings.ToLower(kind) {
-	case "req":
-		isAnchor = func(line string) bool { return line == "#### REQ: "+id }
-	case "ac":
-		isAnchor = func(line string) bool { got, ok := feature.ACHeadingID(line); return ok && got == id }
-	default:
+	isAnchor, anchorLevel, ok := sourceref.FeatureAnchorHeading(fragment)
+	if !ok {
 		return "", false
 	}
 	var section []string
 	in := false
-	scanMarkdownHeadings(content, func(line string, heading bool) bool {
+	sourceref.ScanMarkdownLines(content, func(line string, live bool) bool {
+		level := 0
+		if m := atxHeading.FindStringSubmatch(line); live && m != nil {
+			level = len(m[1])
+		}
 		switch {
-		case !in && heading && isAnchor(line):
+		case !in && level > 0 && isAnchor(line):
 			in = true
-		case in && heading:
+		case in && level > 0 && level <= anchorLevel:
 			return false
 		}
 		if in {
@@ -114,36 +149,6 @@ func requirementSection(content, fragment string) (string, bool) {
 		return "", false
 	}
 	return normalizeSection(section), true
-}
-
-// scanMarkdownHeadings calls fn for each line of content, with whether the
-// line is an ATX heading outside fenced code and HTML comments, until fn
-// returns false.
-func scanMarkdownHeadings(content string, fn func(line string, heading bool) bool) {
-	var fence string
-	inComment := false
-	for _, line := range strings.Split(content, "\n") {
-		line = strings.TrimSuffix(line, "\r")
-		trimmed := strings.TrimSpace(line)
-		heading := false
-		switch {
-		case fence != "":
-			if strings.HasPrefix(trimmed, fence) && strings.Trim(trimmed, fence[:1]) == "" {
-				fence = ""
-			}
-		case inComment:
-			inComment = !strings.Contains(trimmed, "-->")
-		case strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~"):
-			fence = trimmed[:len(trimmed)-len(strings.TrimLeft(trimmed, trimmed[:1]))]
-		case strings.HasPrefix(trimmed, "<!--"):
-			inComment = !strings.Contains(trimmed[4:], "-->")
-		default:
-			heading = atxHeading.MatchString(line)
-		}
-		if !fn(line, heading) {
-			return
-		}
-	}
 }
 
 // normalizeSection removes trailing whitespace from each line and the blank
@@ -174,13 +179,16 @@ func declarationLinks(digests map[string]map[string]string) map[string][]string 
 
 // requirementTextChanged reports whether the text of a REQ or AC a record's
 // declarations formalize changed, is gone, or is unknown on either side. A
-// record without requirement digests (written before they existed) is
-// unknown, never current.
+// record without requirement digests (written before they existed), or with
+// a declaration holding none, is unknown, never current.
 func requirementTextChanged(recorded, current map[string]map[string]string) bool {
 	if len(recorded) == 0 {
 		return true
 	}
 	for decl, byLink := range recorded {
+		if len(byLink) == 0 {
+			return true
+		}
 		for link, digest := range byLink {
 			if digest == "" || current[decl][link] != digest {
 				return true

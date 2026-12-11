@@ -128,12 +128,15 @@ match. An implementation-only change never makes a model record stale.
 
 A model record also holds, per declaration, a digest of the text of each REQ or AC
 the declaration formalizes, read from the provider output's `formalizes` links and
-resolved offline in the repository. The text is the anchor's heading line and every
-line after it up to the next Markdown heading outside fenced code and comments; each
-line loses a trailing carriage return, spaces and tabs, the trailing blank lines are
-dropped, and the digest is `sha256:` plus the hex SHA-256 of the lines joined with
-`\n`. When a recorded digest differs from the current one, the REQ or AC is gone or
-does not resolve, or the record has no digests (written before this rule), the model
+resolved offline as `specscore code deps` resolves citations, in the project nearest
+the scenario file. The text is the anchor's heading line and every line after it up to
+the next Markdown heading, outside fenced code and comments, of the anchor's level or
+higher (level 4 or less for a REQ, level 3 or less for an AC); deeper sub-headings
+belong to the section. Each line loses a trailing carriage return, spaces and tabs,
+the trailing blank lines are dropped, and the digest is `sha256:` plus the hex SHA-256
+of the lines joined with `\n`. When a recorded digest differs from the current one,
+the REQ or AC is gone or does not resolve, or the record has no digests for a
+declaration (or none at all, written before this rule), the model
 record's `statement_approval` is `reconfirm`; its proof status and conformance
 records stay as the other inputs leave them. Any other row that the table marks for
 statement approval sets `reconfirm` too.

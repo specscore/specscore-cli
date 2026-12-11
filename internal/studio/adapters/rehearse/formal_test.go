@@ -161,3 +161,62 @@ func TestPreFormalReaderRejectsModelRecords(t *testing.T) {
 		t.Fatalf("older-format record: pre-formal %d facts %v rejected, current %d facts", len(oldFacts), oldRejected, len(newFacts))
 	}
 }
+
+// An older reader reads a report carrying requirement digests and a statement
+// approval exactly as it reads one without them: the new fields add no fact
+// and reject nothing more.
+func TestPreFormalReaderIgnoresRequirementText(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(formalRepo, reportPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	if err := jsonv1.Unmarshal(data, &raw); err != nil {
+		t.Fatal(err)
+	}
+	const link = "https://specscore.org/github.com/specscore/specscore/spec/features/credit-wallet#req:cash-out-forfeits-bonus"
+	digests := map[string]any{"Wallet.Credits.cashOut_forfeits_bonus": map[string]any{link: "sha256:" + strings.Repeat("0", 64)}}
+	for _, s := range raw["scenarios"].([]any) {
+		sc := s.(map[string]any)
+		if me, ok := sc["model_evidence"].(map[string]any); ok {
+			me["inputs"].(map[string]any)["requirement_digests"] = digests
+		}
+		if sc["status"] == "not-run" {
+			sc["prior_evidence"] = []any{map[string]any{
+				"formal": "model", "commit": formalReportSHA, "result": "pass", "evidence_class": "model_proved",
+				"staleness": map[string]any{"dimension": "model", "status": "current", "changes": []any{"requirement_text"}, "statement_approval": "reconfirm"},
+				"inputs":    map[string]any{"provider": "lean4", "requirement_digests": digests},
+			}}
+		}
+	}
+	carrying, err := jsonv1.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(carrying), `"requirement_digests"`) || !strings.Contains(string(carrying), `"statement_approval":"reconfirm"`) {
+		t.Fatal("the fixture does not carry the new fields")
+	}
+	var plain, withNew runReport
+	if err := jsonv1.Unmarshal(data, &plain); err != nil {
+		t.Fatal(err)
+	}
+	if err := jsonv1.Unmarshal(carrying, &withNew); err != nil {
+		t.Fatalf("an older reader fails on the new fields: %v", err)
+	}
+	plainFacts, plainRejected := preFormalIngest(plain)
+	facts, rejected := preFormalIngest(withNew)
+	if fmt.Sprint(facts) != fmt.Sprint(plainFacts) || fmt.Sprint(rejected) != fmt.Sprint(plainRejected) {
+		t.Fatalf("new fields changed what an older reader reads: %v %v, want %v %v", facts, rejected, plainFacts, plainRejected)
+	}
+
+	// The current reader, through its own decoding, reads them the same way.
+	stubGitProvenance(t, formalReportSHA, false)
+	wantFacts, wantWarnings := New().Ingest(formalRepo)
+	old := osReadFileFn
+	osReadFileFn = func(string) ([]byte, error) { return carrying, nil }
+	defer func() { osReadFileFn = old }()
+	gotFacts, gotWarnings := New().Ingest(formalRepo)
+	if len(gotWarnings) != 0 || fmt.Sprint(gotFacts) != fmt.Sprint(wantFacts) || fmt.Sprint(gotWarnings) != fmt.Sprint(wantWarnings) {
+		t.Fatalf("current reader: %v %v, want %v %v", gotFacts, gotWarnings, wantFacts, wantWarnings)
+	}
+}

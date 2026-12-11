@@ -43,7 +43,9 @@ func NewLocalResolver(specRoot string) *LocalResolver {
 	}
 	checkoutRoot, prefix := RepositoryLocation(projectDir)
 	r := &LocalResolver{specRoot: specRoot, repoRoot: repoRoot, checkoutRoot: checkoutRoot, projectPrefix: prefix, repos: map[string][]string{}}
-	r.selfIdentity, _ = ProjectIdentity(repoRoot)
+	// The identity is read from the project's directory, which exists even
+	// when its spec root does not (a monorepo whose root holds no spec/).
+	r.selfIdentity, _ = ProjectIdentity(projectDir)
 	cfg, err := projectdef.ReadSpecConfig(repoRoot)
 	if err != nil {
 		return r
@@ -301,20 +303,38 @@ func featureAnchorExists(content, fragment string) error {
 	if colon < 0 {
 		return fmt.Errorf("unsupported fragment %q; only #REQ:<id> and #AC:<id> are addressable Feature anchors", fragment)
 	}
-	id := fragment[colon+1:]
-	switch strings.ToLower(fragment[:colon]) {
-	case "req":
-		return exactAnchorHeadingExists(content, "#### REQ: "+id, id, "requirement", exactLine("#### REQ: "+id))
-	case "ac":
-		return exactAnchorHeadingExists(content, "### AC: "+id, id, "acceptance criterion", acHeadingDeclares(id))
-	default:
+	declares, _, ok := FeatureAnchorHeading(fragment)
+	if !ok {
 		return fmt.Errorf("unsupported fragment %q; only #REQ:<id> and #AC:<id> are addressable Feature anchors", fragment)
 	}
+	id := fragment[colon+1:]
+	if strings.EqualFold(fragment[:colon], "req") {
+		return exactAnchorHeadingExists(content, "#### REQ: "+id, id, "requirement", declares)
+	}
+	return exactAnchorHeadingExists(content, "### AC: "+id, id, "acceptance criterion", declares)
 }
 
 // exactLine matches a line that is exactly want (a REQ heading has one form).
 func exactLine(want string) func(string) bool {
 	return func(line string) bool { return line == want }
+}
+
+// FeatureAnchorHeading returns, for a Feature fragment (`req:<id>` or
+// `ac:<id>`, kind in any case), the predicate matching its heading line and
+// that heading's Markdown level: an exact `#### REQ: <id>` line (level 4),
+// or an Acceptance Criteria heading for id (level 3). ok is false for any
+// other fragment. Anchor validation and every reader of an anchor's section
+// share it, so they agree on which line is the anchor.
+func FeatureAnchorHeading(fragment string) (declares func(string) bool, level int, ok bool) {
+	kind, id, _ := strings.Cut(fragment, ":")
+	switch strings.ToLower(kind) {
+	case "req":
+		return exactLine("#### REQ: " + id), 4, true
+	case "ac":
+		return acHeadingDeclares(id), 3, true
+	default:
+		return nil, 0, false
+	}
 }
 
 // acHeadingDeclares matches a line that is an Acceptance Criteria heading for
@@ -332,37 +352,13 @@ func exactAnchorHeadingExists(content, want, id, kind string, declares func(stri
 	if !requirementAnchorID.MatchString(id) {
 		return fmt.Errorf("malformed %s anchor %q", kind, want)
 	}
-	count, inComment := 0, false
-	var fence byte
-	fenceLength := 0
-	for _, line := range strings.Split(content, "\n") {
-		trimmed := strings.TrimSpace(strings.TrimSuffix(line, "\r"))
-		if fence != 0 {
-			if marker, length := fenceMarker(trimmed); marker == fence && length >= fenceLength && strings.TrimSpace(trimmed[length:]) == "" {
-				fence, fenceLength = 0, 0
-			}
-			continue
-		}
-		if inComment {
-			if strings.Contains(trimmed, "-->") {
-				inComment = false
-			}
-			continue
-		}
-		if strings.Contains(trimmed, "<!--") {
-			if !strings.Contains(trimmed[strings.Index(trimmed, "<!--")+4:], "-->") {
-				inComment = true
-			}
-			continue
-		}
-		if marker, length := fenceMarker(trimmed); marker != 0 {
-			fence, fenceLength = marker, length
-			continue
-		}
-		if declares(strings.TrimSuffix(line, "\r")) {
+	count := 0
+	ScanMarkdownLines(content, func(line string, live bool) bool {
+		if live && declares(line) {
 			count++
 		}
-	}
+		return true
+	})
 	switch count {
 	case 0:
 		return fmt.Errorf("missing exact heading %q", want)

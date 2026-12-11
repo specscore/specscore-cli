@@ -4,14 +4,11 @@ package cli
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/specscore/specscore-cli/pkg/exitcode"
 	"github.com/specscore/specscore-cli/pkg/feature"
-	"github.com/specscore/specscore-cli/pkg/projectdef"
 	"github.com/specscore/specscore-cli/pkg/sourceref"
 	"github.com/spf13/cobra"
 )
@@ -137,26 +134,7 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 // project, from wherever code deps runs.
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
 func projectResolvers(fallback string) func(file string) *sourceref.LocalResolver {
-	byRoot := map[string]*sourceref.LocalResolver{}
-	rootOf := map[string]string{} // a file's directory → its project's root
-	return func(file string) *sourceref.LocalResolver {
-		dir := filepath.Dir(file)
-		root, known := rootOf[dir]
-		if !known {
-			root = fallback
-			for d := dir; d != "." && d != string(filepath.Separator); d = filepath.Dir(d) {
-				if _, err := os.Stat(filepath.Join(d, projectdef.SpecConfigFile)); err == nil {
-					root = d
-					break
-				}
-			}
-			rootOf[dir] = root
-		}
-		if byRoot[root] == nil {
-			byRoot[root] = sourceref.NewLocalResolver(filepath.Join(root, "spec"))
-		}
-		return byRoot[root]
-	}
+	return sourceref.ProjectResolvers("", fallback)
 }
 
 // warnSkippedFiles reports each file the scan skipped on stderr, in path

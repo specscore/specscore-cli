@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
 )
 
 const (
@@ -20,14 +22,17 @@ const (
 		"#### REQ: reserve\n\nReserving never overdraws the paid balance.\n\n" +
 		"#### REQ: cash-out\n\nA cash-out forfeits the bonus.\n\n" +
 		"#### REQ: unlinked\n\nNo proposition formalizes this.\n\n" +
-		"## Acceptance Criteria\n"
+		"## Acceptance Criteria\n\n" +
+		"### AC: reserve-holds\n\n**Requirements:** wallet#req:reserve\n\nGiven a balance, a reservation holds.\n\n" +
+		"#### Notes\n\nA nested heading belongs to the AC.\n\n" +
+		"### AC: legacy (verifies wallet#req:reserve)\n\nGrandfathered heading.\n"
 )
 
 // reqTextRepo builds a repository whose origin names github.com/acme/wallet,
 // with a Lean project at its root and the wallet Feature the fixture's
 // declarations formalize, and records a model check of it. It returns the
 // root and the persisted form of that run's report.
-func reqTextRepo(t *testing.T) (string, RunReport) {
+func reqTextRepo(t *testing.T, extraLinks ...string) (string, RunReport) {
 	t.Helper()
 	root := t.TempDir()
 	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "git@github.com:acme/wallet.git"}} {
@@ -43,7 +48,11 @@ func reqTextRepo(t *testing.T) (string, RunReport) {
 		for _, d := range m["declarations"].([]any) {
 			d.(map[string]any)["formalizes"] = []any{reqReserve}
 		}
-		firstDecl(m)["formalizes"] = []any{reqReserve, reqCashOut}
+		first := []any{reqReserve, reqCashOut}
+		for _, l := range extraLinks {
+			first = append(first, l)
+		}
+		firstDecl(m)["formalizes"] = first
 	})
 	rep, status := runModel(t, check, root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
 	if status != StatusPass || rep.ModelEvidence == nil {
@@ -141,7 +150,8 @@ func TestReqTextChanged(t *testing.T) {
 	editSpec(t, root, "Reserving never overdraws the paid balance.", "Reserving may overdraw by one cent.")
 	model, conf := judgeReqText(t, root, prior)
 	if model["status"] != FormalCurrent || model["statement_approval"] != ApprovalReconfirm ||
-		!strings.Contains(jsonString(t, model["changes"]), ChangeRequirementText) || conf["status"] != FormalCurrent {
+		!strings.Contains(jsonString(t, model["changes"]), ChangeRequirementText) || conf["status"] != FormalCurrent ||
+		conf["statement_approval"] != nil || conf["changes"] != nil {
 		t.Fatalf("changed requirement text: model %v conformance %v", model, conf)
 	}
 }
@@ -209,7 +219,15 @@ func TestRequirementSectionParsing(t *testing.T) {
 
 func TestRequirementDigestResolution(t *testing.T) {
 	root, _ := reqTextRepo(t)
-	digests := requirementDigests(root, map[string][]string{"d": {
+	if got := requirementDigests(root, filepath.Join(root, "m.md"), nil); len(got) != 0 {
+		t.Fatalf("no links: %v", got)
+	}
+	// A scenario file outside the repository resolves in the root's project.
+	outside := requirementDigests(root, filepath.Join(filepath.Dir(root), "elsewhere.md"), map[string][]string{"d": {reqReserve}})
+	if outside["d"][reqReserve] == "" {
+		t.Fatalf("scenario outside the repository: %v", outside)
+	}
+	digests := requirementDigests(root, filepath.Join(root, "m.md"), map[string][]string{"d": {
 		reqReserve,
 		"feature/wallet#req:reserve",
 		"https://specscore.org/x",
@@ -227,5 +245,155 @@ func TestRequirementDigestResolution(t *testing.T) {
 	}
 	if !requirementTextChanged(map[string]map[string]string{"d": {"l": ""}}, map[string]map[string]string{"d": {"l": ""}}) {
 		t.Fatal("an unknown recorded digest is never current")
+	}
+}
+
+// recordFirstDigests records a model check whose first declaration formalizes
+// links, run for the scenario file, and returns that declaration's digests as
+// the persisted record holds them.
+func recordFirstDigests(t *testing.T, root, file string, links ...string) map[string]string {
+	t.Helper()
+	work := t.TempDir()
+	check := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) {
+		for _, d := range m["declarations"].([]any) {
+			d.(map[string]any)["formalizes"] = []any{links[0]}
+		}
+		ls := make([]any, len(links))
+		for i, l := range links {
+			ls[i] = l
+		}
+		firstDecl(m)["formalizes"] = ls
+	})
+	writeFile(t, filepath.Join(work, "check.json"), string(check))
+	sc := &scenario.Scenario{Formal: scenario.FormalModel, EvidenceOutput: "check.json"}
+	var rep ScenarioReport
+	applyFormalEvidence(&rep, sc, formalRun{file: file, workDir: work, opts: RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}}, StatusPass)
+	if rep.ModelEvidence == nil {
+		t.Fatalf("no model record: %+v", rep)
+	}
+	var in struct {
+		RequirementDigests map[string]map[string]string `json:"requirement_digests"`
+	}
+	if err := jsonv1.Unmarshal([]byte(jsonString(t, rep.ModelEvidence.Inputs)), &in); err != nil {
+		t.Fatal(err)
+	}
+	return in.RequirementDigests["Wallet.Credits.cashOut_forfeits_bonus"]
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — a deeper sub-heading belongs to the REQ or AC section it sits in (review 1)
+func TestReqTextSectionKeepsDeeperHeadings(t *testing.T) {
+	content := "#### REQ: reserve\n\nA reservation deducts spendable units.\n\n##### Edge cases\n\nZero-unit reservations are rejected.\n\n#### REQ: next\n"
+	got, ok := requirementSection(content, "req:reserve")
+	if !ok || !strings.HasSuffix(got, "Zero-unit reservations are rejected.") {
+		t.Fatalf("REQ section: %q", got)
+	}
+	ac, ok := requirementSection(walletSpec, "ac:reserve-holds")
+	if !ok || !strings.HasSuffix(ac, "A nested heading belongs to the AC.") {
+		t.Fatalf("AC section: %q", ac)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — fences and HTML comments are read as anchor validation reads them (review 2, minor 1)
+func TestReqTextMarkdownScanning(t *testing.T) {
+	for name, c := range map[string]struct{ content, fragment, want string }{
+		"mid-line comment hides a heading": {
+			"#### REQ: other\n\nNote <!--\n#### REQ: reserve\n\nOld draft.\n-->\n\n#### REQ: reserve\n\nReal requirement text.\n",
+			"req:reserve", "#### REQ: reserve\n\nReal requirement text.",
+		},
+		"mid-line comment inside a section": {
+			"#### REQ: reserve\n\nFirst rule. <!--\n## TODO\n-->\n\nSecond rule.\n",
+			"req:reserve", "#### REQ: reserve\n\nFirst rule. <!--\n## TODO\n-->\n\nSecond rule.",
+		},
+		"inline code span is no fence": {
+			"#### REQ: reserve\n\n```reserve``` never overdraws.\n\n#### REQ: cash-out\n\nForfeits.\n",
+			"req:reserve", "#### REQ: reserve\n\n```reserve``` never overdraws.",
+		},
+		"indented code opens no fence": {
+			"#### REQ: reserve\n\n    ```\n\n#### REQ: cash-out\n\nForfeits.\n",
+			"req:cash-out", "#### REQ: cash-out\n\nForfeits.",
+		},
+	} {
+		if got, ok := requirementSection(c.content, c.fragment); !ok || got != c.want {
+			t.Errorf("%s: %q %v", name, got, ok)
+		}
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — links resolve in the scenario's nearest project: a canonical URL in a monorepo without a root config, and a nested project's short link (review 3)
+func TestReqTextNearestProject(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "git@github.com:acme/mono.git"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	makeLeanProject(t, root, ".")
+	writeFile(t, filepath.Join(root, "services", "wallet", "specscore.yaml"), "project:\n  title: wallet\n")
+	writeFile(t, filepath.Join(root, "services", "wallet", "spec", "features", "credit-wallet", "README.md"),
+		"# Feature: credit-wallet\n\n## Requirements\n\n#### REQ: paid-first\n\nPaid credits go first.\n")
+	canonical := "https://specscore.org/github.com/acme/mono/services/wallet/spec/features/credit-wallet#req:paid-first"
+	short := "feature/credit-wallet#req:paid-first"
+	for _, file := range []string{filepath.Join(root, "m.md"), filepath.Join(root, "services", "wallet", "tests", "m.md")} {
+		if d := recordFirstDigests(t, root, file, canonical); d[canonical] == "" {
+			t.Errorf("canonical URL from %s: %v", file, d)
+		}
+	}
+	nested := recordFirstDigests(t, root, filepath.Join(root, "services", "wallet", "tests", "m.md"), short)
+	if nested[short] == "" {
+		t.Errorf("nested short link: %v", nested)
+	}
+	if top := recordFirstDigests(t, root, filepath.Join(root, "m.md"), short); top[short] != "" {
+		t.Errorf("the short link resolved outside its project: %v", top)
+	}
+	// The repository reached through a symlink, and a scenario directory that
+	// does not exist, still place the scenario in its project.
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Fatal(err)
+	}
+	links := map[string][]string{"d": {short}}
+	if d := requirementDigests(link, filepath.Join(root, "services", "wallet", "gone", "m.md"), links); d["d"][short] != nested[short] {
+		t.Errorf("symlinked root: %v", d)
+	}
+	if d := requirementDigests(root, filepath.Join(link, "services", "wallet", "tests", "m.md"), links); d["d"][short] != nested[short] {
+		t.Errorf("scenario under a symlink: %v", d)
+	}
+	// With no link resolvable, a path is still made absolute up to the root.
+	saved := evalSymlinksFn
+	evalSymlinksFn = func(string) (string, error) { return "", os.ErrNotExist }
+	defer func() { evalSymlinksFn = saved }()
+	if got := resolvedPath(filepath.Join(root, "x")); got != filepath.Join(root, "x") {
+		t.Errorf("resolvedPath without symlink resolution: %s", got)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — an AC link is digested like a REQ link, a grandfathered AC heading included, and its nested heading's text counts
+func TestReqTextACLinks(t *testing.T) {
+	root, _ := reqTextRepo(t)
+	acHolds := "https://specscore.org/github.com/acme/wallet/spec/features/wallet#ac:reserve-holds"
+	acLegacy := "https://specscore.org/github.com/acme/wallet/spec/features/wallet#ac:legacy"
+	before := recordFirstDigests(t, root, filepath.Join(root, "m.md"), acHolds, acLegacy)
+	if before[acHolds] == "" || before[acLegacy] == "" || before[acHolds] == before[acLegacy] {
+		t.Fatalf("AC digests: %v", before)
+	}
+	editSpec(t, root, "A nested heading belongs to the AC.", "Edited under the nested heading.")
+	if after := recordFirstDigests(t, root, filepath.Join(root, "m.md"), acHolds, acLegacy); after[acHolds] == before[acHolds] || after[acLegacy] != before[acLegacy] {
+		t.Fatalf("AC digests after an edit: %v -> %v", before, after)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — a link that did not resolve when recorded keeps statement approval at reconfirm through the persisted report
+func TestReqTextUnresolvableEndToEnd(t *testing.T) {
+	root, prior := reqTextRepo(t, "https://specscore.org/github.com/acme/wallet/spec/features/wallet#req:missing")
+	model, _ := judgeReqText(t, root, prior)
+	if model["status"] != FormalCurrent || model["statement_approval"] != ApprovalReconfirm {
+		t.Fatalf("unresolvable link: %v", model)
+	}
+}
+
+// An empty per-declaration map is unknown, never current (review minor 2).
+func TestReqTextEmptyInnerMap(t *testing.T) {
+	if !requirementTextChanged(map[string]map[string]string{"d": {}}, map[string]map[string]string{"d": {}}) {
+		t.Fatal("an empty per-declaration map counted as current")
 	}
 }
