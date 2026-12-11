@@ -202,8 +202,11 @@ func RunWithCCI(reg blocks.Registry, files []string, opts RunOptions, cfg CCICon
 		fileOpts.GitDirty = gitDirty
 		fileOpts.ProvenanceResolved = true
 
-		// Dirty worktree or missing git SHA: bypass cache read & write.
-		if gitDirty || gitSHA == "" {
+		// Dirty worktree or missing git SHA: bypass cache read & write. A
+		// formal scenario is never cached: its evidence depends on inputs the
+		// action digest does not cover (the formal project, approvals) and,
+		// for conformance, on the model checks of the same run.
+		if gitDirty || gitSHA == "" || isFormalScenarioFile(file) {
 			reports = append(reports, runScenarioFile(reg, file, fileOpts)...)
 			continue
 		}
@@ -254,6 +257,7 @@ func RunWithCCI(reg blocks.Registry, files []string, opts RunOptions, cfg CCICon
 			}
 		}
 	}
+	LinkConformanceToModels(reports)
 	return reports, nil
 }
 

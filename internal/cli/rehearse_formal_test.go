@@ -1,0 +1,187 @@
+package cli
+
+import (
+	jsonv1 "encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/specscore/specscore-cli/internal/rehearse/runner"
+)
+
+// formalWalletRepo builds a committed git repository holding a minimal Lean
+// project, a model scenario that hands Rehearse a provider output recorded
+// from task 7's Lean checker (kernel-check result from a hand-written report,
+// see internal/rehearse/runner/formal_test.go), a conformance scenario and an
+// ordinary scenario. It returns the repository root.
+func formalWalletRepo(t *testing.T) string {
+	t.Helper()
+	fixture, err := filepath.Abs(filepath.Join("..", "rehearse", "runner", "testdata", "formal", "lean-check-pass-kernel-report.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	files := map[string]string{
+		"lean-toolchain":     "leanprover/lean4:v4.36.0\n",
+		"lake-manifest.json": `{"version":"1.1.0","packages":[]}`,
+		"lakefile.toml":      "name = \"wallet\"\n",
+		"Wallet/Model.lean":  "def unitCents : Nat := 100\n",
+		"go/credits/a.go":    "package credits\n",
+		"tests/model.md":     "# Rehearse: model\n\n**Verifies:** wallet#ac:model-sound\n**Formal:** model\n**Evidence-Output:** check.json\n\n```bash\ncp '" + fixture + "' check.json\n```\n",
+		"tests/conformance.md": "# Rehearse: conformance\n\n**Verifies:** wallet#ac:reservations\n**Formal:** conformance\n**Evidence-Output:** conformance.json\n\n```bash\n" +
+			`printf '%s' '{"method":"differential","implementation":{"name":"go:credits","paths":["go/credits"]},"reference_model":{"provider":"lean4","project":".","toolchain":"4.36.0","declarations":["Wallet.Credits.reserve"]},"generator":"seeded random requests","seed":20261210,"cases":5039,"domain":"non-negative amounts","exclusions":["negative numbers"],"mismatches":0,"result":"pass"}' > conformance.json` +
+			"\n```\n",
+		"tests/plain.md": "# Rehearse: plain\n\n**Verifies:** wallet#ac:plain\n\n```bash\necho ok\n```\n",
+	}
+	for name, content := range files {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitInitWithCommit(t, root)
+	runGit(t, root, "add", "-A")
+	runGit(t, root, "commit", "-q", "-m", "wallet")
+	return root
+}
+
+func readRunReport(t *testing.T, path string) runner.RunReport {
+	t.Helper()
+	rep, ok := runner.ReadReport(path)
+	if !ok {
+		t.Fatalf("no report at %s", path)
+	}
+	return rep
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:excluded-reported-not-run — the wallet scenarios record model_proved and testing; with formal scenarios excluded they are reported not-run with their earlier evidence, current or stale
+func TestRehearseRun_FormalWalletEvidenceAndExclusion(t *testing.T) {
+	root := formalWalletRepo(t)
+	t.Chdir(root)
+	report := filepath.Join(t.TempDir(), "latest.json")
+
+	out, _, err := runRehearseCmd(t, "run", "--report-out", report, "tests")
+	if err != nil {
+		t.Fatalf("full run: %v\n%s", err, out)
+	}
+	for _, want := range []string{
+		"model evidence: model_proved, result pass, 10 linked declaration(s) — about the formal model, not the implementation",
+		"conformance (differential): testing on 5039 input(s), seed 20261210, 0 mismatch(es), result pass — not a proof",
+		"Total: 3 scenario(s) — 3 pass, 0 fail, 0 skipped, 0 no-steps\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	first := readRunReport(t, report)
+	classes := map[string]string{}
+	for _, s := range first.Scenarios {
+		classes[filepath.Base(s.File)] = s.EvidenceClass + "/" + s.EvidenceAuthority
+	}
+	if classes["model.md"] != "model_proved/model_proved" || classes["conformance.md"] != "verification_evidence/deterministically_verified" {
+		t.Fatalf("recorded classes: %v", classes)
+	}
+
+	// An implementation-only commit, then a run without the formal toolchain.
+	if err := os.WriteFile(filepath.Join(root, "go", "credits", "a.go"), []byte("package credits // changed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	runGit(t, root, "commit", "-qam", "implementation only")
+	out, _, err = runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests")
+	if err != nil {
+		t.Fatalf("excluded run: %v\n%s", err, out)
+	}
+	for _, want := range []string{
+		"not-run   tests/conformance.md  [wallet#ac:reservations]",
+		"    not run: excluded by --exclude-tag formal\n",
+		"result pass): stale — changed: implementation_code\n",
+		"last model evidence (commit ",
+		"result pass): current\n",
+		"Total: 3 scenario(s) — 1 pass, 0 fail, 0 skipped, 0 no-steps, 2 not run\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	second := readRunReport(t, report)
+	staleness := map[string]string{}
+	for _, s := range second.Scenarios {
+		if s.Formal != "" && (s.Status != runner.StatusNotRun || s.EvidenceClass != "" || len(s.PriorEvidence) != 1) {
+			t.Fatalf("excluded scenario in the report: %+v", s)
+		}
+		if s.Formal != "" {
+			staleness[filepath.Base(s.File)] = s.PriorEvidence[0].Staleness.Status
+		}
+	}
+	// The persisted report carries the judgement, not only the human output.
+	if staleness["model.md"] != runner.FormalCurrent || staleness["conformance.md"] != runner.FormalStale {
+		t.Fatalf("persisted staleness: %v", staleness)
+	}
+
+	// A second excluded run against the report the first one wrote still
+	// shows the evidence, judged again.
+	again, _, err := runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests")
+	if err != nil {
+		t.Fatalf("second excluded run: %v\n%s", err, again)
+	}
+	if strings.Count(again, "last model evidence") != 1 || !strings.Contains(again, "stale — changed: implementation_code\n") ||
+		!strings.Contains(again, "result pass): current\n") {
+		t.Fatalf("second excluded run lost the evidence:\n%s", again)
+	}
+
+	// With a filter, the excluded match is labelled and still not run; JSON
+	// carries the not-run status.
+	out, _, err = runRehearseCmd(t, "run", "--format", "json", "--filter", "wallet#ac:model-sound", "--exclude", "tests/model.md", "tests")
+	if err != nil {
+		t.Fatalf("filtered run: %v\n%s", err, out)
+	}
+	var reports []runner.ScenarioReport
+	if err := jsonv1.Unmarshal([]byte(out), &reports); err != nil {
+		t.Fatalf("json: %v\n%s", err, out)
+	}
+	notRun := 0
+	for _, r := range reports {
+		if r.Status == runner.StatusNotRun {
+			notRun++
+			if r.FilterStatus != "match" || r.Detail != "not run: excluded by --exclude tests/model.md" {
+				t.Fatalf("filtered not-run: %+v", r)
+			}
+		}
+	}
+	if notRun != 1 {
+		t.Fatalf("one not-run scenario expected, got %d", notRun)
+	}
+
+	out, _, err = runRehearseCmd(t, "run", "--filter", "wallet#ac:model-sound", "--exclude-tag", "formal", "tests")
+	if err != nil || !strings.Contains(out, "[filter-match] not-run") || !strings.Contains(out, ", 1 not run\n") {
+		t.Fatalf("filtered human run: %v\n%s", err, out)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:model-evidence-sets-no-implementation-status — a run of model scenarios only records no run-level evidence class or authority
+func TestRehearseRun_ModelOnlyRunHasNoRunEvidence(t *testing.T) {
+	root := formalWalletRepo(t)
+	t.Chdir(root)
+	report := filepath.Join(t.TempDir(), "latest.json")
+	if out, _, err := runRehearseCmd(t, "run", "--report-out", report, "tests/model.md"); err != nil {
+		t.Fatalf("model-only run: %v\n%s", err, out)
+	}
+	rep := readRunReport(t, report)
+	if len(rep.Scenarios) != 1 || rep.Scenarios[0].EvidenceClass != "model_proved" {
+		t.Fatalf("model scenario: %+v", rep.Scenarios)
+	}
+	if rep.EvidenceClass != "" || rep.EvidenceAuthority != "" {
+		t.Fatalf("run-level evidence from a model-only run: %q/%q", rep.EvidenceClass, rep.EvidenceAuthority)
+	}
+}
+
+func TestRehearseRun_ExcludeRefusedWithCompare(t *testing.T) {
+	_, _, err := runRehearseCmd(t, "run", "--compare", "a..b", "--exclude-tag", "formal")
+	if err == nil || rehearseExit(t, err) != 2 || !strings.Contains(err.Error(), "do not apply to --compare") {
+		t.Fatalf("--compare with --exclude-tag: %v", err)
+	}
+}

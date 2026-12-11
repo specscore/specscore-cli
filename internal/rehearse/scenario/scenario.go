@@ -6,7 +6,9 @@ package scenario
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -67,6 +69,40 @@ type Scenario struct {
 	// Uses are all `**Use:**` reusable-check invocations in document order.
 	// Feature: cli/rehearse/reusable-checks. Never nil.
 	Uses []CheckUse
+	// Formal is the `**Formal:**` body metadata value: FormalModel for a
+	// formal provider's model check, FormalConformance for a conformance test
+	// of an implementation against a formal model, "" otherwise.
+	// Feature: cli/rehearse/formal-evidence.
+	Formal string
+	// EvidenceOutput is the `**Evidence-Output:**` body metadata value: the
+	// path, relative to the scenario's working directory, of the JSON file a
+	// formal scenario's steps write (the provider check output or the
+	// conformance result). Required when Formal is set.
+	EvidenceOutput string
+	// Tags are the `**Tags:**` body metadata values, lower-cased, plus
+	// FormalTag for a formal scenario. Never nil.
+	Tags []string
+}
+
+// Formal scenario kinds for Scenario.Formal (Feature: cli/rehearse/formal-evidence).
+const (
+	FormalModel       = "model"
+	FormalConformance = "conformance"
+)
+
+// FormalTag is the tag every formal scenario carries, so a contributor
+// without a formal toolchain can exclude them all by one tag.
+const FormalTag = "formal"
+
+// HasTag reports whether the scenario carries tag (case-insensitive).
+func (sc *Scenario) HasTag(tag string) bool {
+	tag = strings.ToLower(strings.TrimSpace(tag))
+	for _, t := range sc.Tags {
+		if t == tag {
+			return true
+		}
+	}
+	return false
 }
 
 // CheckUse is one `**Use:** [label](url) with name=value …` invocation of a
@@ -108,7 +144,7 @@ func Parse(path string) (*Scenario, error) {
 // ParseBytes parses scenario content already in memory. path is used for
 // error messages only.
 func ParseBytes(path string, data []byte) (*Scenario, error) {
-	sc := &Scenario{Path: path, Verifies: []string{}, FileAssertions: []FileAssertion{}, Uses: []CheckUse{}, Expect: "pass"}
+	sc := &Scenario{Path: path, Verifies: []string{}, FileAssertions: []FileAssertion{}, Uses: []CheckUse{}, Expect: "pass", Tags: []string{}}
 
 	var (
 		inFence   bool
@@ -167,6 +203,15 @@ func ParseBytes(path string, data []byte) (*Scenario, error) {
 		if v, ok := metaValue(trimmed, "Expected-Diff"); ok {
 			sc.ExpectedDiff = append(sc.ExpectedDiff, parseVerifies(v)...)
 		}
+		if v, ok := metaValue(trimmed, "Formal"); ok && sc.Formal == "" {
+			sc.Formal = strings.ToLower(strings.TrimSpace(v))
+		}
+		if v, ok := metaValue(trimmed, "Evidence-Output"); ok && sc.EvidenceOutput == "" {
+			sc.EvidenceOutput = v
+		}
+		if v, ok := metaValue(trimmed, "Tags"); ok {
+			sc.Tags = appendTags(sc.Tags, v)
+		}
 		if v, ok := metaValue(trimmed, "Use"); ok {
 			use, uerr := parseUse(v)
 			if uerr != nil {
@@ -180,7 +225,50 @@ func ParseBytes(path string, data []byte) (*Scenario, error) {
 		return nil, fmt.Errorf("%s: unclosed fenced block opened at line %d", path, openLine)
 	}
 	sc.FileAssertions = parseFileAssertions(string(data))
+	if err := validateFormal(sc); err != nil {
+		return nil, fmt.Errorf("%s: %v", path, err)
+	}
 	return sc, nil
+}
+
+// appendTags adds the comma-separated tags in value to tags, lower-cased,
+// skipping empty entries and duplicates.
+func appendTags(tags []string, value string) []string {
+	for _, part := range strings.Split(value, ",") {
+		tag := strings.ToLower(strings.TrimSpace(part))
+		if tag == "" || slices.Contains(tags, tag) {
+			continue
+		}
+		tags = append(tags, tag)
+	}
+	return tags
+}
+
+// validateFormal checks the formal metadata: `**Formal:**` names a known kind
+// and comes with an `**Evidence-Output:**` path that stays inside the
+// scenario's working directory; the scenario then carries FormalTag.
+// Feature: cli/rehearse/formal-evidence.
+func validateFormal(sc *Scenario) error {
+	if sc.Formal == "" {
+		if sc.EvidenceOutput != "" {
+			return fmt.Errorf("**Evidence-Output:** needs **Formal:** %s or %s", FormalModel, FormalConformance)
+		}
+		return nil
+	}
+	if sc.Formal != FormalModel && sc.Formal != FormalConformance {
+		return fmt.Errorf("unknown **Formal:** %q (want %s or %s)", sc.Formal, FormalModel, FormalConformance)
+	}
+	out := sc.EvidenceOutput
+	if out == "" {
+		return fmt.Errorf("**Formal:** %s needs an **Evidence-Output:** path", sc.Formal)
+	}
+	clean := filepath.Clean(filepath.FromSlash(out))
+	if filepath.IsAbs(out) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) || clean == "." {
+		return fmt.Errorf("**Evidence-Output:** %q must be a file path inside the scenario's working directory", out)
+	}
+	sc.EvidenceOutput = clean
+	sc.Tags = appendTags(sc.Tags, FormalTag)
+	return nil
 }
 
 // fileAssertionHeading matches `### Assert: file \`<path>\` <kind>`.

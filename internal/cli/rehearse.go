@@ -97,6 +97,8 @@ func rehearseRunCommand() *cobra.Command {
 	var (
 		filters         []string
 		expectedDiffACs []string
+		excludePaths    []string
+		excludeTags     []string
 	)
 	cmd := &cobra.Command{
 		Use:   "run [paths...]",
@@ -112,13 +114,20 @@ working dir; the first failing step fails the scenario and the remaining
 steps are skipped-after-failure. A scenario with zero step blocks is
 reported no-steps.
 
-Exit code: 0 when every scenario passed or had no steps; 1 when any failed or
-was inconclusive (a binary or command a step needs is missing);
+--exclude and --exclude-tag leave scenarios out explicitly — for example
+--exclude-tag formal skips every formal scenario (**Formal:** model or
+conformance), so a contributor without a formal toolchain can run everything
+else. An excluded scenario is reported not-run and counted separately; it is
+never a pass. With --report-out, the formal evidence the previous report at
+that path recorded for an excluded scenario is shown as current or stale.
+
+Exit code: 0 when every scenario passed, had no steps or was excluded; 1 when
+any failed or was inconclusive (a binary or command a step needs is missing);
 2 on usage or config errors — including when discovery matches zero scenario files.`,
 		Args:         cobra.ArbitraryArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runRehearseRun(cmd, args, filters, expectedDiffACs)
+			return runRehearseRun(cmd, args, filters, expectedDiffACs, runner.Exclusion{Paths: excludePaths, Tags: excludeTags})
 		},
 	}
 	cmd.Flags().String("format", "human", "output format: human or json")
@@ -133,10 +142,13 @@ was inconclusive (a binary or command a step needs is missing);
 	cmd.Flags().String("cci-ledger", "", "CCI JSONL ledger path (default: WB_CCI_LEDGER or <cci-dir>/ledger.jsonl)")
 	cmd.Flags().Bool("no-cci", false, "disable Category F CCI verification cache")
 	cmd.Flags().String("principal", "", "acting principal ID for CCI ledger entries (default: WB_CCI_PRINCIPAL or resolved identity)")
+	// Feature: cli/rehearse/formal-evidence (REQ: explicit-exclusion)
+	cmd.Flags().StringSliceVar(&excludePaths, "exclude", nil, "do not run scenarios at this path (file, directory or glob); reported not-run; can be repeated")
+	cmd.Flags().StringSliceVar(&excludeTags, "exclude-tag", nil, "do not run scenarios carrying this tag (formal scenarios carry \"formal\"); reported not-run; can be repeated")
 	return cmd
 }
 
-func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expectedDiffACs []string) error {
+func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expectedDiffACs []string, exclusion runner.Exclusion) error {
 	format, _ := cmd.Flags().GetString("format")
 	if format != "human" && format != "json" {
 		return exitcode.InvalidArgsErrorf("unknown --format %q: expected human or json", format)
@@ -189,6 +201,9 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expecte
 
 	w := cmd.OutOrStdout()
 	if compareSpec != "" {
+		if exclusion.Active() {
+			return exitcode.InvalidArgsErrorf("--exclude and --exclude-tag do not apply to --compare: a differential run compares the same scenarios on both revisions")
+		}
 		baseRef, propRef, err := runner.ParseCompareRange(compareSpec)
 		if err != nil {
 			return err
@@ -235,6 +250,14 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expecte
 		}
 	}
 
+	// The previous report at --report-out holds the formal evidence an
+	// excluded scenario last recorded (Feature: cli/rehearse/formal-evidence).
+	var prior runner.RunReport
+	havePrior := false
+	if reportOut != "" && exclusion.Active() {
+		prior, havePrior = runner.ReadReport(reportOut)
+	}
+
 	runOpts := runner.RunOptions{Strict: strict, Dir: cwd}
 	cciCfg := runner.CCIConfig{
 		Enabled:       !noCCI,
@@ -249,9 +272,11 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expecte
 	// filter-skip report without execution.
 	// Feature: cli/rehearse/run-filter (REQ: filter-matching-exact, REQ: filter-multiple-or)
 	var reports []runner.ScenarioReport
+	var notRun []runner.ScenarioReport
 	if len(filters) == 0 {
-		// No filters: run all scenarios normally.
+		// No filters: run all scenarios normally, except explicit exclusions.
 		// Feature: cli/rehearse/run-filter (REQ: no-filter-default)
+		files, notRun = exclusion.Partition(files)
 		reports, err = runWithCCIFn(rehearseRegistry(), files, runOpts, cciCfg)
 		if err != nil {
 			return exitcode.UnexpectedErrorf("cci cache error: %v", err)
@@ -274,7 +299,8 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expecte
 			return nil
 		}
 
-		// Run only the matched scenarios.
+		// Run only the matched scenarios, except explicit exclusions.
+		matchedFiles, notRun = exclusion.Partition(matchedFiles)
 		reports, err = runWithCCIFn(rehearseRegistry(), matchedFiles, runOpts, cciCfg)
 		if err != nil {
 			return exitcode.UnexpectedErrorf("cci cache error: %v", err)
@@ -282,6 +308,9 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expecte
 		// Label matched reports.
 		for i := range reports {
 			reports[i].FilterStatus = "match"
+		}
+		for i := range notRun {
+			notRun[i].FilterStatus = "match"
 		}
 
 		// Build synthetic skip reports for unmatched scenarios.
@@ -302,6 +331,11 @@ func runRehearseRun(cmd *cobra.Command, args []string, filters []string, expecte
 			})
 		}
 	}
+
+	if havePrior {
+		runner.AttachPriorEvidence(notRun, prior, cwd, reports)
+	}
+	reports = append(reports, notRun...)
 
 	if format == "json" {
 		if err := jsonv2.MarshalEncode(jsontext.NewEncoder(w, jsontext.WithIndent("  ")), reports, jsonv1.DefaultOptionsV1()); err != nil {
@@ -378,6 +412,7 @@ func renderHumanWithFilter(w io.Writer, reports []runner.ScenarioReport, filterA
 		}
 		_, _ = fmt.Fprintf(w, "%s%-8s  %s  [%s]  %dms\n",
 			label, r.Status, r.File, strings.Join(r.Verifies, ", "), r.DurationMS)
+		runner.WriteFormalLines(w, r)
 		if r.Status != runner.StatusFail && r.Status != runner.StatusSkipped && r.Status != runner.StatusInconclusive {
 			continue
 		}
@@ -399,13 +434,9 @@ func renderHumanWithFilter(w io.Writer, reports []runner.ScenarioReport, filterA
 			writeFilterIndented(w, s.Output)
 		}
 	}
-	incSuffix := ""
-	if counts[runner.StatusInconclusive] > 0 {
-		incSuffix = fmt.Sprintf(", %d inconclusive", counts[runner.StatusInconclusive])
-	}
 	_, _ = fmt.Fprintf(w, "Total: %d scenario(s) — %d pass, %d fail, %d skipped, %d no-steps%s\n",
 		len(reports), counts[runner.StatusPass], counts[runner.StatusFail],
-		counts[runner.StatusSkipped], counts[runner.StatusNoSteps], incSuffix)
+		counts[runner.StatusSkipped], counts[runner.StatusNoSteps], runner.TotalsSuffix(counts))
 }
 
 // writeFilterIndented writes each non-empty line indented by 4 spaces.

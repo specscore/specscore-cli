@@ -1,0 +1,303 @@
+{
+  "runner_version": "0.65.5+dirty",
+  "git_sha": "cbc12b7473e6422880e2196082d03a56c21618f9",
+  "git_dirty": false,
+  "evidence_class": "verification_evidence",
+  "evidence_authority": "deterministically_verified",
+  "started_at": "2026-12-11T09:00:00Z",
+  "scenarios": [
+    {
+      "file": "spec/features/credit-wallet/_tests/formal-model-sound.md",
+      "status": "pass",
+      "verifies": [
+        "credit-wallet#ac:formal-model-sound"
+      ],
+      "duration_ms": 819,
+      "bag": {},
+      "evidence_class": "model_proved",
+      "evidence_authority": "model_proved",
+      "formal": "model",
+      "model_evidence": {
+        "about": "formal_model",
+        "evidence_class": "model_proved",
+        "result": "pass",
+        "commit": "cbc12b7473e6422880e2196082d03a56c21618f9",
+        "git_dirty": false,
+        "dependency_manifest_digest": "sha256:b9ad2a290c621b8fb74f67ed55ee5cd16d8653447e541f01d5a583e7336af5e2",
+        "inputs": {
+          "provider": "lean4",
+          "project": ".",
+          "source_digest": "sha256:61657a3a8c4d8d8647f1659bd9212812d20bad8c399b92624bb6aab8ac23bd7e",
+          "toolchain_pin": "leanprover/lean4:v4.36.0",
+          "dependency_manifest_digest": "sha256:b9ad2a290c621b8fb74f67ed55ee5cd16d8653447e541f01d5a583e7336af5e2",
+          "fingerprints": {
+            "Wallet.Credits.cashOut_forfeits_bonus": "1606762492"
+          },
+          "model_digests": {
+            "Wallet.Credits.cashOut_forfeits_bonus": "15353712823387290968"
+          }
+        },
+        "declarations": [
+          {
+            "declaration": "Wallet.Credits.cashOut_forfeits_bonus",
+            "formalizes": [
+              "https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:cash-out-forfeits-bonus"
+            ],
+            "approved": true,
+            "evidence_class": "model_proved"
+          }
+        ],
+        "provider_output": {
+          "violations": [],
+          "toolchain": "4.36.0",
+          "result": "pass",
+          "provider": "lean4",
+          "project": ".",
+          "policy": {
+            "require_theorem": true,
+            "require_nonvacuity_witness": true,
+            "id": "lean4-default",
+            "allowed_axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          "modules": [
+            "Wallet"
+          ],
+          "kernel_check": {
+            "source": "report",
+            "result": "pass",
+            "reason": null,
+            "exit_code": 0,
+            "command": "lake check"
+          },
+          "inconclusive": [],
+          "declarations": [
+            {
+              "violations": [],
+              "statement": "\u2200 (c c' : Wallet.Credits.Credits) (r : Wallet.Credits.CashOut) (a : Nat),\n  Eq (Wallet.Credits.cashOut c a) (Except.ok { fst := c', snd := r }) \u2192\n    And (Eq c'.bonus 0) (Eq r.forfeitedBonus c.bonus)",
+              "result": "pass",
+              "placeholders": false,
+              "nonvacuous": true,
+              "model_deps": [
+                "Wallet.Credits.CashOut",
+                "Wallet.Credits.CashOut.forfeitedBonus",
+                "Wallet.Credits.CashOut.mk",
+                "Wallet.Credits.Credits",
+                "Wallet.Credits.Credits.bonus",
+                "Wallet.Credits.Credits.mk",
+                "Wallet.Credits.Credits.paidCents",
+                "Wallet.Credits.Rejection",
+                "Wallet.Credits.Rejection.exceedsPaidBalance",
+                "Wallet.Credits.Rejection.insufficient",
+                "Wallet.Credits.cashOut",
+                "Wallet.Credits.cashOutAmount"
+              ],
+              "model": "15353712823387290968",
+              "kind": "theorem",
+              "formalizes": [
+                "https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:cash-out-forfeits-bonus"
+              ],
+              "fingerprint": "1606762492",
+              "declaration": "Wallet.Credits.cashOut_forfeits_bonus",
+              "axioms": [
+                "propext"
+              ],
+              "approved_model": "15353712823387290968",
+              "approved_fingerprint": "1606762492"
+            }
+          ],
+          "approvals": "formal-approvals.json"
+        }
+      },
+      "steps": []
+    },
+    {
+      "file": "spec/features/credit-wallet/_tests/formal-model-unapproved.md",
+      "status": "fail",
+      "verifies": [
+        "credit-wallet#ac:formal-model-sound"
+      ],
+      "duration_ms": 819,
+      "bag": {},
+      "evidence_class": "proposed_unapproved",
+      "evidence_authority": "proposed_unapproved",
+      "formal": "model",
+      "model_evidence": {
+        "about": "formal_model",
+        "evidence_class": "proposed_unapproved",
+        "result": "fail",
+        "detail": "Wallet.Credits.cashOut_forfeits_bonus: not-approved",
+        "commit": "cbc12b7473e6422880e2196082d03a56c21618f9",
+        "git_dirty": false,
+        "dependency_manifest_digest": "sha256:b9ad2a290c621b8fb74f67ed55ee5cd16d8653447e541f01d5a583e7336af5e2",
+        "inputs": {
+          "provider": "lean4",
+          "project": ".",
+          "source_digest": "sha256:61657a3a8c4d8d8647f1659bd9212812d20bad8c399b92624bb6aab8ac23bd7e",
+          "toolchain_pin": "leanprover/lean4:v4.36.0",
+          "dependency_manifest_digest": "sha256:b9ad2a290c621b8fb74f67ed55ee5cd16d8653447e541f01d5a583e7336af5e2",
+          "fingerprints": {
+            "Wallet.Credits.cashOut_forfeits_bonus": "1606762492"
+          },
+          "model_digests": {
+            "Wallet.Credits.cashOut_forfeits_bonus": "15353712823387290968"
+          }
+        },
+        "declarations": [
+          {
+            "declaration": "Wallet.Credits.cashOut_forfeits_bonus",
+            "formalizes": [
+              "https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:cash-out-forfeits-bonus"
+            ],
+            "approved": false,
+            "evidence_class": "proposed_unapproved"
+          }
+        ],
+        "provider_output": {
+          "violations": [],
+          "toolchain": "4.36.0",
+          "result": "fail",
+          "provider": "lean4",
+          "project": ".",
+          "policy": {
+            "require_theorem": true,
+            "require_nonvacuity_witness": true,
+            "id": "lean4-default",
+            "allowed_axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ]
+          },
+          "modules": [
+            "Wallet"
+          ],
+          "kernel_check": {
+            "source": "report",
+            "result": "pass",
+            "reason": null,
+            "exit_code": 0,
+            "command": "lake check"
+          },
+          "inconclusive": [],
+          "declarations": [
+            {
+              "violations": [
+                "not-approved"
+              ],
+              "statement": "\u2200 (c c' : Wallet.Credits.Credits) (r : Wallet.Credits.CashOut) (a : Nat),\n  Eq (Wallet.Credits.cashOut c a) (Except.ok { fst := c', snd := r }) \u2192\n    And (Eq c'.bonus 0) (Eq r.forfeitedBonus c.bonus)",
+              "result": "fail",
+              "placeholders": false,
+              "nonvacuous": true,
+              "model_deps": [
+                "Wallet.Credits.CashOut",
+                "Wallet.Credits.CashOut.forfeitedBonus",
+                "Wallet.Credits.CashOut.mk",
+                "Wallet.Credits.Credits",
+                "Wallet.Credits.Credits.bonus",
+                "Wallet.Credits.Credits.mk",
+                "Wallet.Credits.Credits.paidCents",
+                "Wallet.Credits.Rejection",
+                "Wallet.Credits.Rejection.exceedsPaidBalance",
+                "Wallet.Credits.Rejection.insufficient",
+                "Wallet.Credits.cashOut",
+                "Wallet.Credits.cashOutAmount"
+              ],
+              "model": "15353712823387290968",
+              "kind": "theorem",
+              "formalizes": [
+                "https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:cash-out-forfeits-bonus"
+              ],
+              "fingerprint": "1606762492",
+              "declaration": "Wallet.Credits.cashOut_forfeits_bonus",
+              "axioms": [
+                "propext"
+              ],
+              "approved_model": null,
+              "approved_fingerprint": null
+            }
+          ],
+          "approvals": "formal-approvals-without-cash-out.json"
+        }
+      },
+      "steps": []
+    },
+    {
+      "file": "spec/features/credit-wallet/_tests/conformance.md",
+      "status": "pass",
+      "verifies": [
+        "credit-wallet#ac:reservations",
+        "credit-wallet#ac:cash-outs"
+      ],
+      "duration_ms": 4615,
+      "bag": {},
+      "evidence_class": "verification_evidence",
+      "evidence_authority": "deterministically_verified",
+      "formal": "conformance",
+      "conformance_evidence": {
+        "about": "implementation",
+        "presented_as": "testing",
+        "method": "differential",
+        "implementation": {
+          "name": "go:credits",
+          "commit": "cbc12b7473e6422880e2196082d03a56c21618f9",
+          "paths": [
+            "go/credits"
+          ]
+        },
+        "reference_model": {
+          "provider": "lean4",
+          "project": ".",
+          "declarations": [
+            "Wallet.Credits.reserve",
+            "Wallet.Credits.release",
+            "Wallet.Credits.cashOut"
+          ],
+          "toolchain": "4.36.0",
+          "commit": "cbc12b7473e6422880e2196082d03a56c21618f9"
+        },
+        "generator": "edge cases plus PCG-seeded random reserve, release and cash-out requests",
+        "seed": "20261210",
+        "cases": 5039,
+        "domain": "non-negative balances, holds and amounts generated by randomCases",
+        "exclusions": [
+          "negative numbers",
+          "values near the int64 limit"
+        ],
+        "mismatches": 0,
+        "result": "pass",
+        "commit": "cbc12b7473e6422880e2196082d03a56c21618f9",
+        "git_dirty": false,
+        "inputs": {
+          "provider": "lean4",
+          "project": ".",
+          "source_digest": "sha256:61657a3a8c4d8d8647f1659bd9212812d20bad8c399b92624bb6aab8ac23bd7e",
+          "toolchain_pin": "leanprover/lean4:v4.36.0",
+          "dependency_manifest_digest": "sha256:b9ad2a290c621b8fb74f67ed55ee5cd16d8653447e541f01d5a583e7336af5e2",
+          "fingerprints": {
+            "Wallet.Credits.cashOut_forfeits_bonus": "1606762492"
+          },
+          "model_digests": {
+            "Wallet.Credits.cashOut_forfeits_bonus": "15353712823387290968"
+          },
+          "implementation_digest": "sha256:1869f776bb81fe0f4cc98c5a56ee4b501d023758b3c700e518971d6d5bdd04b1"
+        }
+      },
+      "steps": []
+    },
+    {
+      "file": "spec/features/credit-wallet/_tests/unacceptable-proofs-rejected.md",
+      "status": "not-run",
+      "verifies": [
+        "credit-wallet#ac:unacceptable-proofs-rejected"
+      ],
+      "bag": {},
+      "steps": [],
+      "duration_ms": 0,
+      "detail": "not run: excluded by --exclude-tag formal"
+    }
+  ]
+}

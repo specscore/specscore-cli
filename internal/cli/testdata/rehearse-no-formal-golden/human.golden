@@ -1,0 +1,9 @@
+pass      pass.md  [demo#ac:pass]  0ms
+fail      fail.md  [demo#ac:fail]  0ms
+    bash step: bash step failed: exit status 3
+    about to fail
+inconclusive  needs-lake.md  [demo#ac:needs-tool]  0ms
+    inconclusive: a command the step needs was not found (bash exit 127)
+    lake is not installed
+no-steps  no-steps.md  [demo#ac:no-steps]  0ms
+Total: 4 scenario(s) — 1 pass, 1 fail, 0 skipped, 1 no-steps, 1 inconclusive
