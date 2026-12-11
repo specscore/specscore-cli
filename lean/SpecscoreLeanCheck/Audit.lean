@@ -47,18 +47,46 @@ def policyId : String := "lean4-default"
 
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
-/-- A directive line inside a doc comment. It carries the `--` comment prefix
-that source references require, so the SpecsCore CLI and this check read the
-same links. -/
-def directivePrefix : String := "-- specscore:formalizes "
+/-- Whitespace as the SpecsCore CLI's directive parser reads it: RE2's `\s`,
+`[\t\n\f\r ]`. -/
+def directiveSpace (c : Char) : Bool :=
+  c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\x0c'
+
+/-- The comment prefixes a directive line may start with, as the SpecsCore CLI
+reads them. -/
+def directiveCommentPrefixes : List (List Char) :=
+  ["//", "#", "--", "/*", "*", "%", ";"].map (·.toList)
+
+/-- The target of a directive line inside a doc comment, read as the SpecsCore
+CLI reads it (`formalizesRe` in `pkg/sourceref/directive.go`), so both read the
+same links: a comment prefix (`--` in the documented form), any whitespace,
+`specscore:formalizes`, at least one whitespace character, and the target, the
+first run of non-whitespace, less any closing doc-comment delimiter. -/
+def formalizesTarget? (line : String) : Option String :=
+  let cs := line.toList.dropWhile directiveSpace
+  let kw := "specscore:formalizes".toList
+  directiveCommentPrefixes.findSome? fun p =>
+    if !p.isPrefixOf cs then none else
+    let rest := (cs.drop p.length).dropWhile directiveSpace
+    if !kw.isPrefixOf rest then none else
+    match rest.drop kw.length with
+    | c :: more =>
+      if !directiveSpace c then none else
+      let t := (String.ofList ((more.dropWhile directiveSpace).takeWhile (!directiveSpace ·))).replace "-/" ""
+      if t.isEmpty then none else some t
+    | [] => none
 
 /-- `formalizes` targets found in a doc comment, one per directive line. -/
 def formalizesTargets (doc : String) : List String :=
-  doc.splitOn "\n" |>.filterMap fun line =>
-    let l := line.trimAscii.toString
-    if l.startsWith directivePrefix then
-      some ((l.drop directivePrefix.length).trimAscii.toString.replace "-/" "" |>.trimAscii.toString)
-    else none
+  doc.splitOn "\n" |>.filterMap formalizesTarget?
+
+-- Neutral targets: a link-shaped one would be read by the CLI's source scan.
+#guard formalizesTargets "-- specscore:formalizes t1" == ["t1"]
+#guard formalizesTargets "-- specscore:formalizes\tt1\n  --\t specscore:formalizes \t t2 -/" == ["t1", "t2"]
+#guard formalizesTargets "--specscore:formalizes t1 more\n-- specscore:formalizes t2-/" == ["t1", "t2"]
+#guard formalizesTargets "-- specscore:formalizesX t1\n-- specscore:formalizes\n-- specscore:formalizes \t" == []
+#guard formalizesTargets "see -- specscore:formalizes t1\n specscore:formalizes t2" == []
+#guard formalizesTargets "* specscore:formalizes t1\n//\tspecscore:formalizes t2" == ["t1", "t2"]
 
 /-- What a non-vacuity witness must prove for a statement. -/
 inductive WitnessGoal where

@@ -123,6 +123,10 @@ materialize() {
     cp -R "$HERE/$f" "$dest/"
   done
   if [ -f "$HERE/formal-approvals.json" ]; then cp "$HERE/formal-approvals.json" "$dest/"; fi
+  # One directive separated by tabs, as the CLI's parser accepts it.
+  local tab; tab="$(printf '\t')"
+  sed -i.orig "s/^-- FORMALIZES \(.*#req:exact-deduction\)\$/--${tab}specscore:formalizes${tab}\1/" "$dest/Wallet/Properties.lean"
+  grep -q "^--${tab}specscore:formalizes${tab}https://" "$dest/Wallet/Properties.lean" || fail "materialize: no tab-separated directive"
   find "$dest" -name '*.lean' -exec sed -i.orig 's/^-- FORMALIZES /-- specscore:formalizes /' {} +
   find "$dest" -name '*.orig' -delete
   grep -q 'specscore:formalizes https://' "$dest/Wallet/Properties.lean" || fail "materialize: no directive"
@@ -136,7 +140,9 @@ kernel_tests() {
   local want; want="$(result_code "$expected")"
 
   # Lean's own kernel check, in its build sandbox.
-  (cd "$dest" && run_checker "$outdir/kernel.json" "$CHECKER" --kernel-check-only --project-path lean/test
+  # The project path is relative to the given repository root, as the reusable
+  # workflow passes it.
+  (cd "$dest" && run_checker "$outdir/kernel.json" "$CHECKER" --kernel-check-only --repo-root .. --project-path "${dest##*/}"
    expect_code "$want" "$outdir/kernel.json" "lake check")
   expect_in '"command": "lake check"' "$outdir/kernel.json" "kernel report"
   # A kernel-check report, not a provider check output: no policy, no
@@ -260,7 +266,7 @@ audit_tests() {
   # First, before anything else is built here: the full check of the real model
   # with this machine's kernel check. Only the files it recorded are loaded;
   # where the kernel check did not pass, nothing compiled is loaded at all.
-  run_checker "$work/full.json" "$CHECKER" --project-path lean/test \
+  run_checker "$work/full.json" "$CHECKER" --repo-root .. --project-path "${dest##*/}" \
     --kernel-check-report "$kerneldir/kernel.json" --approvals formal-approvals.json Wallet
   expect_code "$(result_code "$expected")" "$work/full.json" "real model, full check"
   expect_not_in 'evidence_class' "$work/full.json" "real model, full check"
@@ -342,9 +348,56 @@ audit_tests() {
   # the toolchain named by LEAN_SYSROOT, nothing else in the environment.
   kernel_report "$work/k-pass.json"
   run_checker "$work/bound.json" env -i HOME="$work" PATH=/usr/bin:/bin LEAN_SYSROOT="$(lean --print-prefix)" \
-    "$CHECKER" --project-path lean/test --kernel-check-report "$work/k-pass.json" --approvals formal-approvals.json Wallet
+    "$CHECKER" --repo-root .. --project-path "${dest##*/}" --kernel-check-report "$work/k-pass.json" \
+    --approvals formal-approvals.json Wallet
   expect_code 0 "$work/bound.json" "real model, passing kernel check"
+  # Its directive separated by tabs (see materialize), read as the CLI reads it.
+  expect_in '"declaration": "Wallet.Credits.reserve_exact"' "$work/bound.json" "tab-separated directive"
+  expect_in '#req:exact-deduction"\]' "$work/bound.json" "tab-separated directive"
   ok "real model, passing kernel check, digests as sha256sum computes them, no lake on PATH: pass"
+
+  # The report names the project this run checked. Two projects with the same
+  # pins in one repository: run from models/reference, a path naming
+  # models/current (or another directory ending in it) is refused, and
+  # nothing is loaded. The root is the nearest directory holding .git; a
+  # given root must agree with it.
+  local sol="$work/sol"
+  mkdir -p "$sol/.git" "$sol/models" "$sol/archive/models"
+  cp -R "$dest" "$sol/models/reference"
+  copy_sources "$sol/models/current"
+  cp -R "$dest" "$sol/archive/models/current"
+  sol_check() {
+    local out="$1"; shift
+    run_checker "$work/sol-$out.json" "$CHECKER" "$@" --kernel-check-report "$work/k-pass.json" \
+      --approvals formal-approvals.json Wallet
+  }
+  (cd "$sol/models/reference"
+   sol_check other --project-path models/current
+   expect_code 2 "$work/sol-other.json" "project path naming another project"
+   sol_check default
+   expect_code 2 "$work/sol-default.json" "no project path, below the repository root"
+   sol_check outside --project-path ../current
+   expect_code 2 "$work/sol-outside.json" "project path with .."
+   sol_check same --project-path models/reference
+   expect_code 0 "$work/sol-same.json" "project path naming this project"
+   sol_check given-root --repo-root "$sol" --project-path models/reference
+   expect_code 0 "$work/sol-given-root.json" "project path under the given root"
+   sol_check other-root --repo-root "$sol/models" --project-path reference
+   expect_code 2 "$work/sol-other-root.json" "a given root other than the repository's"
+   run_checker "$work/sol-kernel.json" "$CHECKER" --kernel-check-only --project-path models/current
+   expect_code 2 "$work/sol-kernel.json" "kernel check for another project")
+  (cd "$sol/archive/models/current" && sol_check nested --project-path models/current
+   expect_code 2 "$work/sol-nested.json" "project path naming a same-named project")
+  expect_in '"inconclusive": \["project-path-mismatch:models/current"\]' "$work/sol-other.json" "project path naming another project"
+  expect_in '"declarations": \[\]' "$work/sol-other.json" "project path naming another project"
+  expect_in '"project": "models/current"' "$work/sol-other.json" "project path naming another project"
+  expect_in '"inconclusive": \["project-path-mismatch:\."\]' "$work/sol-default.json" "no project path, below the repository root"
+  expect_in '"inconclusive": \["project-path-invalid:\.\./current"\]' "$work/sol-outside.json" "project path with .."
+  expect_in '\["repo-root-mismatch:'"$sol"'/models"\]' "$work/sol-other-root.json" "a given root other than the repository's"
+  expect_in '"reason": "project-path-unverified"' "$work/sol-kernel.json" "kernel check for another project"
+  expect_in '"inconclusive": \["project-path-mismatch:models/current"\]' "$work/sol-kernel.json" "kernel check for another project"
+  expect_in '"inconclusive": \["project-path-mismatch:models/current"\]' "$work/sol-nested.json" "project path naming a same-named project"
+  ok "project path naming another project, or one with the same suffix: inconclusive, nothing loaded"
 
   # Anything else is inconclusive or fail, and loads nothing it should not.
   local bound="$work/bound-copy" lib=.lake/build/lib/lean

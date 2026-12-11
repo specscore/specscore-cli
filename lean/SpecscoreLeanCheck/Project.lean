@@ -174,6 +174,41 @@ def runKernelCheck (projectDir : System.FilePath) : IO KernelCheck := do
   let (outcome, reason) := kernelOutcome code
   return { source := "run", exitCode := code, outcome, reason }
 
+/-- Whether `p` can name a project inside a repository, as Rehearse reads the
+report's `project`: relative, and with no `..` component. -/
+def projectPathWellFormed (p : String) : Bool :=
+  !p.isEmpty && !p.startsWith "/" && !(p.splitOn "/").any (· == "..")
+
+/-- The nearest directory at or above `dir` (a real path) holding a `.git`
+entry, a directory or a worktree's file. -/
+partial def findRepositoryRoot (dir : System.FilePath) : IO (Option System.FilePath) := do
+  if ← (dir / ".git").pathExists then return some dir
+  match dir.parent with
+  | some up => if up.toString.length < dir.toString.length then findRepositoryRoot up else return none
+  | none => return none
+
+/-- Reasons `projectPath` does not name the project in the current directory,
+the one this run checks. `projectPath` is relative to the repository root, as
+Rehearse reads it (`git rev-parse --show-toplevel`): the nearest directory at
+or above the current one that holds `.git`. Where none is visible (a sandbox
+that mounts only the project), `repoRoot` names it, as this process sees it;
+otherwise the current directory stands in, so that only `.` holds there. A
+`repoRoot` that disagrees with a visible `.git` is refused. Paths are compared
+as resolved real paths; anything that cannot be resolved is a mismatch. -/
+def projectPathProblems (repoRoot : Option String) (projectPath : String) : IO (Array String) := do
+  unless projectPathWellFormed projectPath do return #[s!"project-path-invalid:{projectPath}"]
+  let mismatch := #[s!"project-path-mismatch:{projectPath}"]
+  let some here ← (try some <$> IO.FS.realPath "." catch _ => pure none) | return mismatch
+  let found ← findRepositoryRoot here
+  if let (some r, some f) := (repoRoot, found) then
+    let given ← try some <$> IO.FS.realPath r catch _ => pure none
+    if given != some f then return #[s!"repo-root-mismatch:{r}"]
+  let root : System.FilePath := match repoRoot with
+    | some r => r
+    | none => found.getD here
+  let named ← try some <$> IO.FS.realPath (root / projectPath) catch _ => pure none
+  return if named == some here then #[] else mismatch
+
 /-- What `--kernel-check-only` writes: the kernel check, and the SHA-256 digest
 of every compiled module file it left (`Replay.lean`). It is not a provider
 check output: it carries no policy, declarations or overall result, and its

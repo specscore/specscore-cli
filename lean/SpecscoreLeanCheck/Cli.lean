@@ -18,7 +18,8 @@ open Lean Meta
 namespace SpecscoreLeanCheck
 
 def usage : String :=
-  "usage: specscore-lean-check [--approvals FILE] [--write-approvals FILE] [--project-path PATH]
+  "usage: specscore-lean-check [--approvals FILE] [--write-approvals FILE]
+                            [--project-path PATH] [--repo-root DIR]
                             [--kernel-check-only | --kernel-check-report FILE | --skip-kernel-check]
                             [--] MODULE...
 
@@ -28,7 +29,13 @@ the options, and everything after it is a module.
   --approvals FILE           the approval record (formal-approvals.json); without it no
                              linked declaration is approved, so the result cannot be pass
   --write-approvals FILE     write the approval record for the current declarations
-  --project-path PATH        the formal project's path in its repository, for the report
+  --project-path PATH        the formal project's path relative to its repository root,
+                             for the report (default .); it must resolve to the current
+                             directory, or the result is inconclusive
+  --repo-root DIR            the repository root that PATH is relative to, as this process
+                             sees it, where no .git is visible (a sandbox); by default the
+                             nearest directory at or above the current one holding .git,
+                             else the current directory. It must agree with a visible .git
   --kernel-check-only        run `lake check` and write a kernel-check report (the check
                              and the digests of the compiled modules it left, no verdict);
                              load no compiled module
@@ -50,6 +57,7 @@ structure Options where
   approvals : Option String := none
   writeApprovals : Option String := none
   projectPath : Option String := none
+  repoRoot : Option String := none
   kernel : Option KernelMode := none
   modules : List String := []
 
@@ -84,6 +92,8 @@ where
       go rest { o with writeApprovals := ← once "--write-approvals" o.writeApprovals (← value "--write-approvals" f) }
     | "--project-path" :: p :: rest, o => do
       go rest { o with projectPath := ← once "--project-path" o.projectPath (← value "--project-path" p) }
+    | "--repo-root" :: d :: rest, o => do
+      go rest { o with repoRoot := ← once "--repo-root" o.repoRoot (← value "--repo-root" d) }
     | "--kernel-check-only" :: rest, o => do
       go rest { o with kernel := ← once "a kernel-check mode" o.kernel .only }
     | "--kernel-check-report" :: f :: rest, o => do
@@ -199,7 +209,10 @@ def main (args : List String) : IO UInt32 := do
   let pins ← pinningProblems "."
   let layout ← rootLayoutProblems "."
   let hasLakefileLean ← System.FilePath.pathExists "lakefile.lean"
-  inconclusive := inconclusive ++ pins ++ layout
+  -- The report names the project it checked: a path that names another one
+  -- would bind this verdict to sources it never read. Nothing runs then.
+  let place ← projectPathProblems opts.repoRoot projectPath
+  inconclusive := inconclusive ++ place ++ pins ++ layout
   -- Kernel check.
   let (kernel, recorded, recordProblems) ← match mode with
     | .skip => pure ({ source := "skipped", outcome := .notRun : KernelCheck }, ({} : Std.HashMap String String), #[])
@@ -207,7 +220,9 @@ def main (args : List String) : IO UInt32 := do
       let r ← readKernelReport path
       pure (r.kernel, r.artifacts, #[])
     | .run | .only =>
-      if !pins.isEmpty then
+      if !place.isEmpty then
+        pure ({ source := "run", outcome := .notRun, reason := some "project-path-unverified" }, {}, #[])
+      else if !pins.isEmpty then
         pure ({ source := "run", outcome := .notRun, reason := some "project-not-pinned" }, {}, #[])
       else if !layout.isEmpty then
         pure ({ source := "run", outcome := .notRun, reason := some "project-layout-unsupported" }, {}, #[])
@@ -250,12 +265,12 @@ def main (args : List String) : IO UInt32 := do
     let mut run? : Option (IO (Except (Array String) AuditResult)) := none
     match mode with
     | .skip =>
-      unless hasLakefileLean do
+      unless hasLakefileLean || !place.isEmpty do
         match ← libRoots "." with
         | .error why => inconclusive := inconclusive.push s!"kernel-replay-unknown:{why}"
         | .ok _ => run? := some (runUncheckedAudit mods approvals)
     | _ =>
-      if kernel.outcome == .pass && pins.isEmpty && layout.isEmpty && recordProblems.isEmpty then
+      if kernel.outcome == .pass && place.isEmpty && pins.isEmpty && layout.isEmpty && recordProblems.isEmpty then
         run? := some (runReplayedAudit mods approvals recorded)
     if let some run := run? then
       match ← run with
@@ -294,6 +309,8 @@ def main (args : List String) : IO UInt32 := do
 #guard (parseArgs ["--approvals", "a", "--approvals", "b", "M"]) matches .error _
 #guard (parseArgs ["--kernel-check-report", "k", "--skip-kernel-check", "M"]) matches .error _
 #guard (parseArgs ["--kernel-check-only", "--kernel-check-only"]) matches .error _
+#guard (parseArgs ["--repo-root", "a", "--repo-root", "b", "M"]) matches .error _
+#guard (parseArgs ["--repo-root", "M"]) matches .error _
 #guard (parseArgs ["--approvals", "a", "--", "--approvals", "b"]) matches .error _
 #guard match parseArgs ["--approvals", "a", "--", "M", "N"] with
   | .ok o => o.modules == ["M", "N"] && o.approvals == some "a"
