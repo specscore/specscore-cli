@@ -77,8 +77,9 @@ vacuous statement (when the policy requires a witness), or a null `placeholders`
 means a proposition without hypotheses, which needs no witness. The policy applied is
 the stricter of the reported one and the provider's minimum (for `lean4`,
 `lean4-default`: only `propext`, `Classical.choice` and `Quot.sound`, theorems only,
-a witness required); a reported policy that omits or nulls a field fails the check
-and can never loosen it. Anything else is `proposed_unapproved`, and no declaration of a
+a witness required); a reported policy that omits or nulls a field, or reports a
+requirement weaker than the minimum (`require_theorem` or
+`require_nonvacuity_witness` false), fails the check and can never loosen it. Anything else is `proposed_unapproved`, and no declaration of a
 failing check is `model_proved`. The record holds the commit, dirty
 flag, dependency manifest digest, toolchain pin, a digest of the formal project's
 sources (proofs included), each declaration's derived class and the provider output.

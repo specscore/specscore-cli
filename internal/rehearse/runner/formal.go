@@ -6,7 +6,7 @@ package runner
 // (`**Evidence-Output:**`). For a model scenario that file is a formal
 // provider's check output: facts per linked declaration and no evidence class.
 // Rehearse validates it, adds provenance, and derives the class itself through
-// cci.DeriveEvidenceClass. For a conformance scenario it is the result of a
+// cci.DeriveEvidenceClassFromInputs. For a conformance scenario it is the result of a
 // differential, property-based or model-based test, recorded as testing.
 
 import (
@@ -177,8 +177,8 @@ var formalProviders = map[string]formalProvider{
 }
 
 // providerOutput is the decoded part of a provider check output that Rehearse
-// relies on. Other keys (modules, approvals, kernel_check, statement,
-// model_deps, …) are tolerated and kept in the raw output.
+// relies on. Other keys (modules, approvals, statement, model_deps, …) are
+// tolerated and kept in the raw output.
 type providerOutput struct {
 	Provider     string                `json:"provider"`
 	Toolchain    string                `json:"toolchain"`
@@ -439,17 +439,31 @@ func (o providerOutput) effectivePolicy() formalPolicy {
 	return pol
 }
 
-// policyViolations names the policy facts the output omits or leaves null.
+// policyViolations names the policy facts the output omits or leaves null,
+// and every requirement it reports weaker than the provider's minimum: a
+// check run under a weaker policy proves nothing the minimum requires (a
+// provider that did not require witnesses reports null where one was never
+// checked).
 func (o providerOutput) policyViolations() []string {
+	minimum := formalProviders[o.Provider].minimumPolicy
 	var v []string
 	if o.Policy.AllowedAxioms == nil {
 		v = append(v, "policy.allowed_axioms missing")
 	}
-	if o.Policy.RequireTheorem == nil {
-		v = append(v, "policy.require_theorem missing")
-	}
-	if o.Policy.RequireNonvacuityWitness == nil {
-		v = append(v, "policy.require_nonvacuity_witness missing")
+	for _, req := range []struct {
+		name     string
+		reported *bool
+		minimum  bool
+	}{
+		{"require_theorem", o.Policy.RequireTheorem, minimum.requireTheorem},
+		{"require_nonvacuity_witness", o.Policy.RequireNonvacuityWitness, minimum.requireNonvacuityWitness},
+	} {
+		switch {
+		case req.reported == nil:
+			v = append(v, "policy."+req.name+" missing")
+		case req.minimum && !*req.reported:
+			v = append(v, "policy."+req.name+" weaker than "+o.Provider+" minimum")
+		}
 	}
 	return v
 }

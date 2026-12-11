@@ -71,6 +71,23 @@ func TestReview2PolicyFailsClosed(t *testing.T) {
 	})
 }
 
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:model-proved-derived-not-supplied — a reported policy weaker than the provider minimum fails the check, even where no declaration fact contradicts it (third review)
+func TestReview3WeakerPolicyFails(t *testing.T) {
+	noGit(t)
+	root := t.TempDir()
+	makeLeanProject(t, root, ".")
+	pol := func(m map[string]any) map[string]any { return m["policy"].(map[string]any) }
+	assertNotProved(t, root, map[string]func(m map[string]any){
+		"witness not required, nonvacuous null": func(m map[string]any) {
+			pol(m)["require_nonvacuity_witness"] = false
+			for _, d := range m["declarations"].([]any) {
+				d.(map[string]any)["nonvacuous"] = nil
+			}
+		},
+		"theorem not required, every kind a theorem": func(m map[string]any) { pol(m)["require_theorem"] = false },
+	})
+}
+
 // specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — only a model_proved check supplies fresh fingerprints, and checks of one project merge (second review, finding 3)
 func TestReview2FreshFingerprintsOnlyFromProvedChecks(t *testing.T) {
 	root := t.TempDir()

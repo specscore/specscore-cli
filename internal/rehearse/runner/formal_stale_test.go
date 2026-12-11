@@ -175,7 +175,7 @@ func TestAttachPriorEvidence(t *testing.T) {
 		}
 	}
 	// This run's model check of the same project supplies fresh fingerprints.
-	ran := []ScenarioReport{{ModelEvidence: &ModelEvidence{Inputs: inputs}}, {Status: StatusPass}}
+	ran := []ScenarioReport{{ModelEvidence: &ModelEvidence{EvidenceClass: "model_proved", Inputs: inputs}}, {Status: StatusPass}}
 
 	got := excluded()
 	AttachPriorEvidence(got, prior, root, ran)
