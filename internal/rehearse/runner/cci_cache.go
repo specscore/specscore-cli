@@ -254,6 +254,7 @@ func RunWithCCI(reg blocks.Registry, files []string, opts RunOptions, cfg CCICon
 			}
 		}
 	}
+	LinkConformanceToModels(reports)
 	return reports, nil
 }
 

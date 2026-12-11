@@ -47,6 +47,11 @@ func isUnapprovedOriginStatus(status string) bool {
 // proposed artifacts (or ai_inferred evidence) as verification_evidence or
 // deterministically_verified, and rejects unknown evidence_class tokens.
 func ValidateEvidenceAuthority(originStatus, evidenceClass, evidenceAuthority string, humanApproved bool) error {
+	// model_proved is derived by Rehearse from a formal provider's check
+	// (Feature: cli/rehearse/formal-evidence); no declaration may assign it.
+	if evidenceClass == cci.EvidenceModelProved || evidenceAuthority == cci.EvidenceModelProved {
+		return fmt.Errorf("authority violation: %s is derived from a formal provider's check, never declared", cci.EvidenceModelProved)
+	}
 	if evidenceClass != "" && !IsValidEvidenceClass(evidenceClass) {
 		return fmt.Errorf("invalid evidence_class %q", evidenceClass)
 	}
@@ -74,6 +79,9 @@ func ValidateEvidenceAuthority(originStatus, evidenceClass, evidenceAuthority st
 func deriveScenarioEvidence(sc *scenario.Scenario, status string) (string, string, error) {
 	if err := ValidateEvidenceAuthority(sc.Status, sc.EvidenceClass, sc.EvidenceAuthority, sc.HumanApproved); err != nil {
 		return "", "", err
+	}
+	if sc.Formal != "" && (sc.EvidenceClass != "" || sc.EvidenceAuthority != "") {
+		return "", "", fmt.Errorf("authority violation: a formal scenario's evidence class is derived by Rehearse; remove **Evidence-Class:** and **Authority:**")
 	}
 
 	normStatus := strings.ToLower(strings.TrimSpace(sc.Status))

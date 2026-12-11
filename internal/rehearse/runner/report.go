@@ -22,6 +22,7 @@ func RenderHuman(w io.Writer, reports []ScenarioReport) {
 		}
 		_, _ = fmt.Fprintf(w, "%-8s  %s  [%s]  %dms\n",
 			r.Status, label, strings.Join(r.Verifies, ", "), r.DurationMS)
+		WriteFormalLines(w, r)
 		if r.Status != StatusFail && r.Status != StatusSkipped && r.Status != StatusInconclusive {
 			continue
 		}
@@ -42,12 +43,61 @@ func RenderHuman(w io.Writer, reports []ScenarioReport) {
 			writeIndented(w, s.Output)
 		}
 	}
-	incSuffix := ""
-	if counts[StatusInconclusive] > 0 {
-		incSuffix = fmt.Sprintf(", %d inconclusive", counts[StatusInconclusive])
-	}
 	_, _ = fmt.Fprintf(w, "Total: %d scenario(s) — %d pass, %d fail, %d skipped, %d no-steps%s\n",
-		len(reports), counts[StatusPass], counts[StatusFail], counts[StatusSkipped], counts[StatusNoSteps], incSuffix)
+		len(reports), counts[StatusPass], counts[StatusFail], counts[StatusSkipped], counts[StatusNoSteps], TotalsSuffix(counts))
+}
+
+// TotalsSuffix is the end of the totals line: the inconclusive and not-run
+// counts, each shown only when non-zero, so a run with neither prints the
+// same totals line as before they existed.
+func TotalsSuffix(counts map[string]int) string {
+	suffix := ""
+	if counts[StatusInconclusive] > 0 {
+		suffix += fmt.Sprintf(", %d inconclusive", counts[StatusInconclusive])
+	}
+	if counts[StatusNotRun] > 0 {
+		suffix += fmt.Sprintf(", %d not run", counts[StatusNotRun])
+	}
+	return suffix
+}
+
+// WriteFormalLines writes, under a scenario line, what its formal evidence is:
+// model evidence is about the formal model, never the implementation;
+// conformance evidence is testing on the inputs tried, never proof; a not-run
+// scenario names its exclusion and whether its last recorded evidence is
+// still current. An ordinary scenario gets no lines.
+func WriteFormalLines(w io.Writer, r ScenarioReport) {
+	if m := r.ModelEvidence; m != nil {
+		writeIndented(w, fmt.Sprintf("model evidence: %s, result %s, %d linked declaration(s) — about the formal model, not the implementation",
+			m.EvidenceClass, m.Result, len(m.Declarations)))
+	}
+	if c := r.ConformanceEvidence; c != nil {
+		writeIndented(w, fmt.Sprintf("conformance (%s): testing on %d input(s), seed %s, %d mismatch(es), result %s — not a proof",
+			c.Method, c.Cases, c.Seed, c.Mismatches, c.Result))
+	}
+	if r.Status != StatusNotRun {
+		return
+	}
+	writeIndented(w, r.Detail)
+	for _, p := range r.PriorEvidence {
+		line := fmt.Sprintf("last %s evidence (commit %s, result %s): %s", p.Formal, shortSHA(p.Commit), p.Result, p.Staleness.Status)
+		if len(p.Staleness.Changes) > 0 {
+			line += " — changed: " + strings.Join(p.Staleness.Changes, ", ")
+		}
+		writeIndented(w, line)
+	}
+}
+
+// shortSHA abbreviates a commit for the human report ("unknown" when empty).
+func shortSHA(sha string) string {
+	switch {
+	case sha == "":
+		return "unknown"
+	case len(sha) > 12:
+		return sha[:12]
+	default:
+		return sha
+	}
 }
 
 // writeIndented writes each line of text indented as a diagnostic under a

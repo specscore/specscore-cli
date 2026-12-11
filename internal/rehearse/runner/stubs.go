@@ -15,6 +15,7 @@ var (
 	osRemoveAllFn = os.RemoveAll
 	mkdirTempFn   = os.MkdirTemp
 	lookPathFn    = exec.LookPath
+	absPathFn     = filepath.Abs
 
 	// ExecCommandFn is the test seam for git invocations: it runs name with
 	// args in dir and returns stdout. Exported so CLI-layer tests can control

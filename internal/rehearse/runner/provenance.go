@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
 	"github.com/specscore/specscore-cli/pkg/cci"
 )
 
@@ -207,6 +208,11 @@ func deriveRunEvidence(scenarios []ScenarioReport, sha string, dirty bool) (stri
 	hasPass := false
 	hasFail := false
 	for _, s := range scenarios {
+		// Model evidence is about a formal model, never the implementation,
+		// so it never contributes to the run's implementation evidence.
+		if s.Formal == scenario.FormalModel {
+			continue
+		}
 		if s.EvidenceClass == EvidenceClassAIInferred {
 			return EvidenceClassAIInferred, ""
 		}
