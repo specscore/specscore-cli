@@ -6,6 +6,8 @@ Internal notes for anyone (human or AI agent) working on the CLI itself. User-fa
 
 Go CLI that implements `specscore` — lint, query, scaffold, and lifecycle-transition commands over SpecsCore-formatted specifications. Spec for each subcommand lives in `spec/features/cli/<verb>/`; implementation in `cmd/`, `internal/cli/`, `pkg/`.
 
+`lean/` is a separate Lake package, the SpecsCore Lean check ([lean/README.md](lean/README.md)), versioned with this repository's tags. It is not part of the Go module: `.github/workflows/lean-check.yml` builds and tests it, path-filtered to `lean/`. Its fixtures write a `-- FORMALIZES <url>` placeholder instead of a `formalizes` directive line, so `code deps --check` does not read them as citations of this tree.
+
 ## Build, test, lint
 
 - `go build ./...` — sanity check the build.

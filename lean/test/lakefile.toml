@@ -1,0 +1,14 @@
+# Test fixture for specscore-lean-check: a copy of the proof of concept's
+# wallet model and of each unacceptable formalization. Core Lean only.
+#
+# Only `Wallet` is a default target, so `lake check` replays it through the
+# kernel. `Failing` modules are built on demand by run-tests.sh.
+name = "wallet"
+version = "0.1.0"
+defaultTargets = ["Wallet"]
+
+[[lean_lib]]
+name = "Wallet"
+
+[[lean_lib]]
+name = "Failing"

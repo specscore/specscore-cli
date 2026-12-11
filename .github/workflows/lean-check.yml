@@ -1,0 +1,123 @@
+name: Lean check
+
+# The SpecsCore Lean check in lean/ (formal-specifications, plan task 7):
+# build it, run Lean's kernel check (`lake check`) on the wallet fixture inside
+# its bubblewrap build sandbox, then run the audit tests, which build and load
+# the fixture's compiled modules, in a separate container with no network and
+# no credentials. Every step is blocking; there is no continue-on-error.
+
+on:
+  push:
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean-check.yml'
+  pull_request:
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean-check:
+    name: Lean check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The one toolchain CI installs (the allow-list). elan installs whatever a
+      # lean-toolchain file names, so a pin change must change this line too,
+      # and is reviewed like a dependency change.
+      LEAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      ELAN_VERSION: v4.5.0
+      ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+      # ubuntu:24.04, pinned by digest.
+      AUDIT_IMAGE: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # No token left in .git/config: nothing below needs one.
+          persist-credentials: false
+
+      - name: Check toolchain pins against the allow-list
+        run: |
+          set -euo pipefail
+          for f in lean/lean-toolchain lean/test/lean-toolchain; do
+            pin="$(tr -d '[:space:]' < "$f")"
+            if [ "$pin" != "$LEAN_TOOLCHAIN" ]; then
+              echo "::error file=$f::$pin is not the allow-listed toolchain $LEAN_TOOLCHAIN"
+              exit 1
+            fi
+          done
+
+      - name: Install elan and the allow-listed toolchain
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/elan.tar.gz" \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$LEAN_TOOLCHAIN"
+          dir="$HOME/.elan/toolchains/$(printf '%s' "$LEAN_TOOLCHAIN" | sed 's#/#--#; s#:#---#')"
+          test -x "$dir/bin/lake"
+          # The toolchain's own binaries rather than elan's proxies, so nothing
+          # below can switch to another toolchain a lean-toolchain file names.
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          echo "LEAN_TOOLCHAIN_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Install bubblewrap and allow unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          # Ubuntu 24.04 and later restrict unprivileged user namespaces with
+          # AppArmor, which leaves bwrap unable to create its sandbox.
+          if sysctl -n kernel.apparmor_restrict_unprivileged_userns > /dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent -- true
+          echo "bwrap can create its sandbox"
+
+      - name: Build the check
+        working-directory: lean
+        run: |
+          lean --version
+          lake build specscore-lean-check
+
+      - name: Materialize the fixture
+        run: lean/test/run-tests.sh materialize "$RUNNER_TEMP/wallet"
+
+      - name: Kernel check (lake check, in its build sandbox)
+        timeout-minutes: 10
+        env:
+          CHECKER: ${{ github.workspace }}/lean/.lake/build/bin/specscore-lean-check
+        run: lean/test/run-tests.sh kernel "$RUNNER_TEMP/wallet" "$RUNNER_TEMP/kernel" pass
+
+      - name: Audit tests (credential-free container, no network)
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          # Only the toolchain, the built check, the test script and the kernel
+          # report are visible, read-only; the materialized fixture is the one
+          # writable path. No environment variable is passed but these.
+          docker run --rm --network none \
+            --user "$(id -u):$(id -g)" \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:rw,exec,size=2g \
+            --memory 6g --pids-limit 2048 \
+            -e HOME=/tmp \
+            -e PATH="$LEAN_TOOLCHAIN_DIR/bin:/usr/local/bin:/usr/bin:/bin" \
+            -e CHECKER=/check/specscore-lean-check \
+            -v "$LEAN_TOOLCHAIN_DIR:$LEAN_TOOLCHAIN_DIR:ro" \
+            -v "$GITHUB_WORKSPACE/lean/.lake/build/bin:/check:ro" \
+            -v "$GITHUB_WORKSPACE/lean/test/run-tests.sh:/tests/run-tests.sh:ro" \
+            -v "$RUNNER_TEMP/kernel:/kernel:ro" \
+            -v "$RUNNER_TEMP/wallet:$RUNNER_TEMP/wallet" \
+            "$AUDIT_IMAGE" \
+            bash /tests/run-tests.sh audit "$RUNNER_TEMP/wallet" /kernel pass
