@@ -281,6 +281,32 @@ def verifyModuleFiles (dir olean : FilePath) (recorded : Std.HashMap String Stri
     | some _, some _ => return .error s!"artifact-path-indirect:{key}"
   return .ok ()
 
+/-- Every module a module's compiled files import: those its `.olean` names
+and, for a `module`, its `.olean.server` and `.olean.private` parts, and its
+IR (`.ir.sig`, `.ir`), whose imports `importModules` may follow instead. -/
+def moduleImports (olean : FilePath) : IO (Array Name) := do
+  let (md, _) ← readModuleData olean
+  let mut imps := md.imports.map (·.module)
+  if md.isModule then
+    for (p, _) in ← readModuleDataParts #[olean, olean.addExtension "server", olean.addExtension "private"] do
+      imps := imps ++ p.imports.map (·.module)
+  let sig := olean.withExtension "ir.sig"
+  if ← sig.pathExists then
+    let ir := olean.withExtension "ir"
+    let parts := if ← ir.pathExists then #[sig, ir] else #[sig]
+    for (p, _) in ← readModuleDataParts parts do
+      imps := imps ++ p.imports.map (·.module)
+  return imps
+
+/-- Whether `olean`, as found on the search path, is the toolchain's: found
+under the toolchain's library directory `sysLib`, and really there (not a link
+from it to elsewhere, nor a project file linked to it). -/
+def isToolchainOLean (sysLib olean : FilePath) : IO Bool := do
+  unless olean.toString.startsWith (sysLib.toString ++ "/") do return false
+  let pre := (← IO.FS.realPath sysLib).toString ++ "/"
+  try return (← IO.FS.realPath olean).toString.startsWith pre
+  catch _ => return false
+
 /-- Loads the modules `lake check` replayed in the project in the current
 directory, from the files it left: `roots` (the default targets' modules) and
 every module they import. Every project module's files are verified against
@@ -290,7 +316,6 @@ def loadReplayed (roots : Array Name) (libs : Array FilePath) (sysroot : FilePat
   let dir : FilePath := "."
   let sysLib := sysroot / "lib" / "lean"
   searchPathRef.set (libs.toList ++ [sysLib])
-  let pre := (← IO.FS.realPath sysLib).toString ++ "/"
   let mut seen : NameSet := {}
   let mut todo := roots
   while h : todo.size > 0 do
@@ -299,11 +324,9 @@ def loadReplayed (roots : Array Name) (libs : Array FilePath) (sysroot : FilePat
     if seen.contains m then continue
     seen := seen.insert m
     let olean ← try findOLean m catch _ => return .error s!"module-not-found:{m}"
-    let real ← try IO.FS.realPath olean catch _ => return .error s!"artifact-missing:{olean}"
-    if real.toString.startsWith pre then continue
+    if ← isToolchainOLean sysLib olean then continue
     if let .error why ← verifyModuleFiles dir olean recorded then return .error why
-    let (md, _) ← readModuleData olean
-    todo := todo ++ md.imports.map (·.module)
+    todo := todo ++ (← moduleImports olean)
   let env ← importModules (roots.map ({ module := · })) {}
   return .ok (env, ← toolchainModules env sysroot)
 

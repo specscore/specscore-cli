@@ -3,8 +3,9 @@ import Wallet.Model
 /-! Unacceptable: the vacuous proposition of [Vacuous](Vacuous.lean), with its
 hypotheses moved where a check that reads only the leading `∀` binders does not
 look. Behind a `let` and behind an `abbrev` they are found, and no witness can
-be written: `no-nonvacuity-witness`. Behind an ordinary definition they cannot
-be read as hypotheses: `nonvacuity-not-checkable`. -/
+be written: `no-nonvacuity-witness`. Behind an ordinary definition, of the
+implication or of the whole claim, they cannot be read as hypotheses:
+`nonvacuity-not-checkable`. -/
 
 namespace Failing.HiddenVacuous
 open Wallet.Credits
@@ -41,6 +42,18 @@ def Given (p q : Prop) : Prop := p → q
 theorem behind_def (c c' : Credits) (h : Hold) :
     Given (reserve c 0 = .ok (c', h)) (c'.bonus = 0) := by
   intro hr
+  simp [reserve] at hr
+
+/-- The whole claim under another name, its data binders first. -/
+def Claim : Prop :=
+  ∀ (c c' : Credits) (h : Hold), reserve c 0 = .ok (c', h) → c'.bonus = 0
+
+/-- The same, the whole statement behind an ordinary definition.
+
+-- FORMALIZES https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:cash-out-forfeits-bonus
+-/
+theorem behind_def_claim : Claim := by
+  intro c c' h hr
   simp [reserve] at hr
 
 end Failing.HiddenVacuous

@@ -74,13 +74,24 @@ private def binderInfo (b : ByteArray) : BinderInfo → ByteArray
   | .strictImplicit => u8 b 2
   | .instImplicit => u8 b 3
 
-abbrev M := StateM (Std.HashMap Expr ByteArray)
+/-- A cache key compared with `Expr.equal`, which, unlike `Expr`'s `BEq`
+(alpha equivalence), counts binder names and binder kinds: two keys equal by
+it always have the same encoding below, so the cache never hands one term
+another's digest. (`letE`'s `nonDep` flag, an elaboration hint the kernel
+ignores and `Expr.equal` may not compare, is left out of the encoding.) -/
+structure Key where
+  e : Expr
+
+instance : BEq Key := ⟨fun a b => a.e.equal b.e⟩
+instance : Hashable Key := ⟨fun k => k.e.hash⟩
+
+abbrev M := StateM (Std.HashMap Key ByteArray)
 
 /-- The Merkle digest of a term (32 bytes). -/
 partial def expr (e : Expr) : M ByteArray := do
   -- Metadata is not part of the term.
   if let .mdata _ inner := e then return ← expr inner
-  if let some d := (← get).get? e then return d
+  if let some d := (← get).get? ⟨e⟩ then return d
   -- Every arm yields the node's encoding (`pure`, never `return`, which would
   -- leave `expr` with the unhashed encoding).
   let enc : ByteArray ← match e with
@@ -94,14 +105,14 @@ partial def expr (e : Expr) : M ByteArray := do
       pure (binderInfo (name (u8 .empty 6) n) bi ++ (← expr t) ++ (← expr body))
     | .forallE n t body bi =>
       pure (binderInfo (name (u8 .empty 7) n) bi ++ (← expr t) ++ (← expr body))
-    | .letE n t v body nonDep =>
-      pure (bool (name (u8 .empty 8) n) nonDep ++ (← expr t) ++ (← expr v) ++ (← expr body))
+    | .letE n t v body _ =>
+      pure (name (u8 .empty 8) n ++ (← expr t) ++ (← expr v) ++ (← expr body))
     | .lit (.natVal n) => pure (nat (u8 .empty 9) n)
     | .lit (.strVal s) => pure (str (u8 .empty 10) s)
     | .mdata _ _ => pure .empty
     | .proj s i inner => pure (nat (name (u8 .empty 11) s) i ++ (← expr inner))
   let d := Sha256.hash enc
-  modify (·.insert e d)
+  modify (·.insert ⟨e⟩ d)
   return d
 
 private def safety (b : ByteArray) : DefinitionSafety → ByteArray
@@ -149,7 +160,7 @@ def statement (levelParams : List Name) (type : Expr) : String :=
 the environment does not have is recorded as missing. -/
 def model (env : Environment) (deps : Array Name) : String := Id.run do
   let mut acc := u64 .empty deps.size
-  let mut cache : Std.HashMap Expr ByteArray := {}
+  let mut cache : Std.HashMap Key ByteArray := {}
   for n in deps do
     acc := name acc n
     match env.find? n with
@@ -169,6 +180,14 @@ def model (env : Environment) (deps : Array Name) : String := Id.run do
 #guard statement [] (.lit (.natVal 1)) != statement [] (.lit (.strVal "1"))
 #guard statement [`u] (.sort (.param `u)) != statement [] (.sort (.param `u))
 #guard Sha256.isHexDigest (statement [] (.sort .zero))
+-- Within one statement, a subterm equal to an earlier one up to binder names
+-- or binder kinds is digested on its own, not taken from the cache.
+#guard
+  let nat := Expr.const `Nat []
+  let p (n : Name) (bi : BinderInfo) := Expr.forallE n nat (.app (.const `P []) (.bvar 0)) bi
+  let imp (a b : Expr) := Expr.forallE `h a b .default
+  statement [] (imp (p `x .default) (p `x .default)) != statement [] (imp (p `x .default) (p `y .default)) &&
+  statement [] (imp (p `x .default) (p `x .default)) != statement [] (imp (p `x .default) (p `x .implicit))
 -- Every node digest is a hash, including applications and binders.
 #guard ((expr (.app (.const `f []) (.const `a []))).run' {} |>.run).size == 32
 #guard ((expr (.lam `x (.sort .zero) (.bvar 0) .default)).run' {} |>.run).size == 32

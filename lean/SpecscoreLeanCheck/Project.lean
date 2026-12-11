@@ -201,18 +201,18 @@ structure KernelReport where
 own build sandbox) and the audit (which loads the compiled project, in a
 separate isolated environment) can run apart. A report of another kind or
 toolchain, one that cannot be read, or one whose fields disagree (a pass with a
-non-zero exit code or a reason) is inconclusive. A failed check stays failed. -/
+non-zero exit code, a reason or an inconclusive reason) is inconclusive. A failed check stays failed. -/
 def readKernelReport (path : System.FilePath) : IO KernelReport := do
   let unusable (why : String) : KernelReport :=
     { kernel := { source := "report", outcome := .inconclusive,
                   reason := some s!"kernel-check-report-unusable:{why}" } }
   let text ← try IO.FS.readFile path catch _ => return unusable "unreadable"
-  let parsed : Except String (String × String × String × Json × Json) := do
+  let parsed : Except String (String × String × String × Json × Json × Array Json) := do
     let j ← Json.parse text
     return (← j.getObjValAs? String "provider", (j.getObjValAs? String "kind").toOption.getD "",
             ← j.getObjValAs? String "toolchain", ← j.getObjVal? "kernel_check",
-            ← j.getObjVal? "artifacts")
-  let .ok (provider, kind, toolchain, k, arts) := parsed | return unusable "malformed"
+            ← j.getObjVal? "artifacts", ← j.getObjValAs? (Array Json) "inconclusive")
+  let .ok (provider, kind, toolchain, k, arts, inconclusive) := parsed | return unusable "malformed"
   if provider != "lean4" then return unusable "provider"
   if kind != kernelReportKind then return unusable "kind"
   if toolchain != Lean.versionString then return unusable "toolchain"
@@ -231,7 +231,7 @@ def readKernelReport (path : System.FilePath) : IO KernelReport := do
   let some artifacts := readArtifacts arts | return unusable "malformed"
   match outcome with
   | .pass =>
-    unless exitCode == some 0 && reason.isNone do return unusable "inconsistent"
+    unless exitCode == some 0 && reason.isNone && inconclusive.isEmpty do return unusable "inconsistent"
     return { kernel := { source := "report", exitCode, outcome, reason }, artifacts }
   | .fail =>
     return { kernel := { source := "report", exitCode, outcome,

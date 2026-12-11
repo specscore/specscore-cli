@@ -213,7 +213,8 @@ def main (args : List String) : IO UInt32 := do
         pure ({ source := "run", outcome := .notRun, reason := some "project-layout-unsupported" }, {}, #[])
       else do
         let k ← runKernelCheck "."
-        let (arts, problems) ← if k.exitCode.isSome then recordArtifacts else pure (#[], #[])
+        -- Digests only of what a passing kernel check left: nothing else is loaded.
+        let (arts, problems) ← if k.outcome == .pass then recordArtifacts else pure (#[], #[])
         if mode matches .only then
           let all := inconclusive ++ problems
           IO.println (renderKernelReport projectPath k arts all).pretty
@@ -244,14 +245,18 @@ def main (args : List String) : IO UInt32 := do
   | .ok approvals =>
     -- Compiled modules are loaded only after a passing kernel check, and only
     -- those it replayed; or, when asked to skip the check, for a local audit
-    -- that can never pass. Never with a `lakefile.lean`: `lake` would run it.
-    let run? : Option (IO (Except (Array String) AuditResult)) :=
-      match mode with
-      | .skip => if hasLakefileLean then none else some (runUncheckedAudit mods approvals)
-      | _ =>
-        if kernel.outcome == .pass && pins.isEmpty && layout.isEmpty && recordProblems.isEmpty then
-          some (runReplayedAudit mods approvals recorded)
-        else none
+    -- that can never pass. Never with a `lakefile.lean`, the project's or a
+    -- dependency's: `lake` would run it.
+    let mut run? : Option (IO (Except (Array String) AuditResult)) := none
+    match mode with
+    | .skip =>
+      unless hasLakefileLean do
+        match ← libRoots "." with
+        | .error why => inconclusive := inconclusive.push s!"kernel-replay-unknown:{why}"
+        | .ok _ => run? := some (runUncheckedAudit mods approvals)
+    | _ =>
+      if kernel.outcome == .pass && pins.isEmpty && layout.isEmpty && recordProblems.isEmpty then
+        run? := some (runReplayedAudit mods approvals recorded)
     if let some run := run? then
       match ← run with
       | .ok a => audit := some a

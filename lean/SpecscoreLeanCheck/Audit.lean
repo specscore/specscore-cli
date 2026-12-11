@@ -66,15 +66,24 @@ inductive WitnessGoal where
   | goal (e : Expr)
   | unsupported
 
+/-- Whether a conclusion, unfolded through any definition, hides a hypothesis:
+a proposition binder, except the last one of a negation (`¬ p`, `a ≠ b`). -/
+def hidesHypothesis (body : Expr) : MetaM Bool :=
+  withDefault <| forallTelescopeReducing body fun ys tail => do
+    let mut props : Array Nat := #[]
+    for h : i in [:ys.size] do
+      if ← isProp (← inferType ys[i]) then props := props.push i
+    if props.isEmpty then return false
+    return !(props == #[ys.size - 1] && tail.isConstOf ``False)
+
 /-- `∃ data binders, hyp₁ ∧ … ∧ hypₙ` for the statement's top-level binders.
 The binders are read through `let` and reducible definitions (`abbrev`), so a
 hypothesis cannot hide behind either. One that hides behind any other
-definition, a conclusion that unfolds to an implication other than `¬ p`, makes
-the witness not checkable. -/
+definition, in a conclusion that unfolds to binders with a hypothesis among
+them (other than a negation's), makes the witness not checkable. -/
 def witnessGoal (type : Expr) : MetaM WitnessGoal :=
   withReducible <| forallTelescopeReducing type fun xs body => withDefault do
-    if let .forallE _ dom cod _ ← whnf body then
-      if (← isProp dom) && !cod.isConstOf ``False then return .unsupported
+    if ← hidesHypothesis body then return .unsupported
     let mut data : Array Expr := #[]
     let mut hyps : Array Expr := #[]
     let mut hypVars : Array Expr := #[]
@@ -122,10 +131,14 @@ abbrev ToolchainModules := Array Bool
 found the way `importModules` found it (`findOLean`, on the same search path),
 lies under the toolchain's library directory. Call it right after loading. -/
 def toolchainModules (env : Environment) (sysroot : System.FilePath) : IO ToolchainModules := do
-  let lib ← IO.FS.realPath (sysroot / "lib" / "lean")
-  let pre := lib.toString ++ System.FilePath.pathSeparator.toString
+  let sysLib := sysroot / "lib" / "lean"
+  let pre := (← IO.FS.realPath sysLib).toString ++ System.FilePath.pathSeparator.toString
   env.header.moduleNames.mapM fun m => do
-    try return (← IO.FS.realPath (← findOLean m)).toString.startsWith pre
+    try
+      -- Found under the toolchain's directory, and really there.
+      let olean ← findOLean m
+      return olean.toString.startsWith (sysLib.toString ++ "/") &&
+        (← IO.FS.realPath olean).toString.startsWith pre
     catch _ => return false
 
 def inToolchain (env : Environment) (tc : ToolchainModules) (n : Name) : Bool :=
