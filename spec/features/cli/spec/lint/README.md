@@ -117,6 +117,12 @@ Output written by a producer verb (an artifact scaffolder, a status transition, 
 
 The default error-severity `implements-reference` rule MUST resolve an Implementation Feature's Capability reference from the current project or an explicitly configured local `projects:` mirror. A Feature `#REQ:<id>` fragment MUST name exactly one non-fenced, non-comment `#### REQ: <id>` heading. Cross-repo authority MUST exactly match `project.host`, `project.org`, and `project.repo`; unavailable, ambiguous, mismatched, malformed, renamed, deleted, or duplicate targets MUST fail closed. Resolution never fetches a network resource. An unpinned cross-repo target MUST be tracked and clean and is read from its local `HEAD` blob; a `?ref=` target is read only from the verified matching local commit.
 
+### Nested projects
+
+#### REQ: nested-project-lint
+
+A project nested in a subdirectory of its repository, with its own `specscore.yaml`, MUST lint as a project of its own. Its Studio toolbar's `{artifact_path}` is the Feature directory from the repository root, so it starts with the project's directory (the studio-toolbar URL grammar), unless the project declares an identity other than its git origin and so is a repository of its own. `ac-test-coverage` counts a same-repository URL citation only when its path lies in this project's `spec/features/`; a citation of the enclosing project's Feature with the same slug covers nothing here. Plan rules read this project's own Plans route (cli/plan#req:nested-project-routing).
+
 ### Features index synchronization
 
 Every directory under `spec/features/` that contains a `README.md` is treated as a feature index for its immediate sub-features. The `index-entries` rule keeps the index in sync with the filesystem in both directions.
@@ -623,6 +629,16 @@ Given a conflicted Lessons index (a canonical table with a one-sided block, or a
 **Requirements:** cli/spec/lint#req:producer-output-passes-lint-unchanged
 
 Given a clean tree, after `lesson new`, two `lesson change-status` transitions, and `idea new`, `specscore spec lint` reports no error and a following `specscore spec lint --fix` reports an empty fixed set and leaves every byte unchanged.
+
+### AC: nested-project-lints-clean
+
+**Requirements:** cli/spec/lint#req:nested-project-lint
+
+**Given** a git repository whose root project has its own `specscore.yaml` and Plans, and a project nested at `examples/w` created by `specscore init` and `specscore feature new`
+
+**When** `specscore spec lint --project examples/w` runs, and `spec lint --fix` runs on a nested Feature whose toolbar omits the `examples/w/` prefix
+
+**Then** the lint reports no violation, the toolbar links to `/app/<host>/<org>/<repo>/examples/w/spec/features/<slug>`, `--fix` rewrites the unprefixed toolbar to that form, and with `ac-test-coverage` required only the nested project's own citations cover its ACs.
 
 ## Open Questions
 

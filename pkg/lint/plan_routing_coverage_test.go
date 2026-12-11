@@ -48,13 +48,22 @@ func TestPlanIndexCheckerFixToleratesMissingIndexFile(t *testing.T) {
 
 // --- readme_exists.go: external plansDir walk -------------------------------
 
+// A routed Plans directory that does not exist yet is an empty namespace and
+// reports nothing; one that cannot be read fails the check.
 func TestReadmeExistsCheckerPlansDirWalkStatError(t *testing.T) {
 	specRoot := t.TempDir()
 	writeFile(t, filepath.Join(specRoot, "README.md"), "# Root")
-	plansDir := filepath.Join(t.TempDir(), "does-not-exist")
-	c := newReadmeExistsChecker(plansDir)
-	if _, err := c.check(specRoot); err == nil {
-		t.Fatal("expected the plansDir walk's stat error to propagate")
+	missing := filepath.Join(t.TempDir(), "does-not-exist")
+	if v, err := newReadmeExistsChecker(missing).check(specRoot); err != nil || len(v) != 0 {
+		t.Fatalf("a Plans directory that does not exist yet = %v, %v; want no finding", v, err)
+	}
+	unreadable := t.TempDir()
+	if err := os.Chmod(unreadable, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(unreadable, 0o755) })
+	if _, err := newReadmeExistsChecker(unreadable).check(specRoot); err == nil {
+		t.Fatal("expected the plansDir walk's read error to propagate")
 	}
 }
 

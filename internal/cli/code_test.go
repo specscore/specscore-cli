@@ -322,3 +322,65 @@ func TestCodeDeps_CheckSkipsIgnoredAndOverlongFiles(t *testing.T) {
 		t.Fatalf("over-long file must be skipped with a warning, stderr: %q", errOut)
 	}
 }
+
+// writeNestedMonorepo builds a git repository (origin github.com/acme/mono)
+// with a root project and a nested project at examples/w that has its own
+// specscore.yaml, spec tree and Go source citing its Feature by canonical URL.
+func writeNestedMonorepo(t *testing.T, citation string) string {
+	t.Helper()
+	root := t.TempDir()
+	for rel, body := range map[string]string{
+		"specscore.yaml":                            "project:\n  title: Root\n",
+		"spec/features/core/README.md":              "# Feature: Core\n\n#### REQ: base\n",
+		"examples/w/specscore.yaml":                 "project:\n  title: W\n",
+		"examples/w/spec/features/credit/README.md": "# Feature: Credit\n\n#### REQ: paid\n",
+		"examples/w/go/credits.go":                  "package credits\n\n// " + "specscore:implements " + citation + "\nfunc Pay() {}\n",
+	} {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{
+		{"init", "-b", "main"},
+		{"remote", "add", "origin", "https://github.com/acme/mono.git"},
+	} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	return root
+}
+
+// The Lean wallet failure: a nested project's links resolve against the
+// nearest enclosing project, whether code deps runs from the repository root
+// with --path or from inside the nested project.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:nested-project-links-resolve
+func TestCodeDeps_CheckNestedProject(t *testing.T) {
+	root := writeNestedMonorepo(t, "https://specscore.org/github.com/acme/mono/examples/w/spec/features/credit#req:paid")
+	withCwd(t, root)
+	if _, errOut, err := runCode(t, "deps", "--check", "--path", "examples/w/go/**/*.go"); err != nil {
+		t.Fatalf("from the repository root: %v\n%s", err, errOut)
+	}
+	withCwd(t, filepath.Join(root, "examples", "w"))
+	out, errOut, err := runCode(t, "deps", "--check")
+	if err != nil {
+		t.Fatalf("from the nested project: %v\n%s", err, errOut)
+	}
+	if !strings.Contains(out, "examples/w/spec/features/credit@github.com/acme/mono#req:paid") {
+		t.Fatalf("listing must keep the repository-relative address: %q", out)
+	}
+	if out, _, err := runCode(t, "deps", "--type", "feature"); err != nil || !strings.Contains(out, "credit") {
+		t.Fatalf("a nested Feature is a feature for --type: %q %v", out, err)
+	}
+
+	broken := writeNestedMonorepo(t, "https://specscore.org/github.com/acme/mono/examples/w/spec/features/credit#req:gone")
+	withCwd(t, broken)
+	_, _, err = runCode(t, "deps", "--check", "--path", "examples/w/go/**/*.go")
+	if err == nil || exitCodeOf(err) != exitcode.InvalidState || !strings.Contains(err.Error(), "req:gone") {
+		t.Fatalf("a missing nested REQ must fail with exit 4: %v", err)
+	}
+}

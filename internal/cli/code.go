@@ -4,12 +4,14 @@ package cli
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/specscore/specscore-cli/pkg/exitcode"
 	"github.com/specscore/specscore-cli/pkg/feature"
+	"github.com/specscore/specscore-cli/pkg/projectdef"
 	"github.com/specscore/specscore-cli/pkg/sourceref"
 	"github.com/spf13/cobra"
 )
@@ -75,7 +77,7 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 		if rootErr != nil {
 			return exitcode.UnexpectedErrorf("resolving project for --check: %v", rootErr)
 		}
-		resolver := sourceref.NewLocalResolver(filepath.Join(root, "spec"))
+		resolverFor := projectResolvers(root)
 		files := make([]string, 0, len(result.FileRefs)+len(result.ParseErrors))
 		seenFiles := map[string]bool{}
 		for file := range result.FileRefs {
@@ -93,6 +95,7 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 			for _, parseErr := range result.ParseErrors[file] {
 				failures = append(failures, fmt.Sprintf("%s:%d: %s: %v", file, parseErr.Line, parseErr.Token, parseErr.Err))
 			}
+			resolver := resolverFor(file)
 			refs := append([]*sourceref.Reference(nil), result.FileRefs[file]...)
 			sort.Slice(refs, func(i, j int) bool { return refs[i].Canonical() < refs[j].Canonical() })
 			for _, ref := range refs {
@@ -124,6 +127,30 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	}
 
 	return nil
+}
+
+// projectResolvers returns, for a scanned file, the resolver of the nearest
+// project enclosing it: the closest directory between the file and the
+// working directory with a specscore.yaml, or fallback (the working
+// directory's project) when none has one. Scanned paths are relative to the
+// working directory. A nested project's links thus resolve against that
+// project, from wherever code deps runs.
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
+func projectResolvers(fallback string) func(file string) *sourceref.LocalResolver {
+	byRoot := map[string]*sourceref.LocalResolver{}
+	return func(file string) *sourceref.LocalResolver {
+		root := fallback
+		for dir := filepath.Dir(file); dir != "." && dir != string(filepath.Separator); dir = filepath.Dir(dir) {
+			if _, err := os.Stat(filepath.Join(dir, projectdef.SpecConfigFile)); err == nil {
+				root = dir
+				break
+			}
+		}
+		if byRoot[root] == nil {
+			byRoot[root] = sourceref.NewLocalResolver(filepath.Join(root, "spec"))
+		}
+		return byRoot[root]
+	}
 }
 
 // warnSkippedFiles reports each file the scan skipped on stderr, in path

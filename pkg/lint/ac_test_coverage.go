@@ -127,7 +127,8 @@ func (c *acTestCoverageChecker) check(specRoot string) ([]Violation, error) {
 	}
 
 	self, _ := cfg.ProjectIdentity()
-	named, err := acNamedByTests(root, cfg.ACTestCoverageTestFiles(), self)
+	_, prefix := sourceref.RepositoryLocation(root)
+	named, err := acNamedByTests(root, cfg.ACTestCoverageTestFiles(), self, prefix)
 	if err != nil {
 		return nil, err
 	}
@@ -231,14 +232,16 @@ func parseACFeature(content string) *acFeature {
 // an annotation in a test file under root. Annotations are parsed with the
 // `specscore code` parser (sourceref.ScanDirective); only valid directives
 // count, so `specscore:implements` (which must target a REQ) never covers an
-// AC. A reference counts when it targets this repository: no authority, or
-// the authority equals self (`host/org/repo` from specscore.yaml).
+// AC. A reference counts when it targets this project: no authority (a
+// project-relative short form), or the authority equals self (`host/org/repo`
+// from specscore.yaml) and the repository-relative path lies in this
+// project, which sits at prefix in its repository (sourceref.RepositoryLocation).
 //
 // root is resolved first: filepath.WalkDir does not descend into a root that
 // is itself a symlink (the merge-conflict-markers gate resolves its scan
 // roots for the same reason). Symlinked files and directories inside the
 // tree are still not followed.
-func acNamedByTests(root string, globs []string, self string) (map[string]bool, error) {
+func acNamedByTests(root string, globs []string, self, prefix string) (map[string]bool, error) {
 	named := map[string]bool{}
 	root, err := filepath.EvalSymlinks(root)
 	if err != nil {
@@ -267,7 +270,7 @@ func acNamedByTests(root string, globs []string, self string) (map[string]bool, 
 			return err
 		}
 		for _, line := range strings.Split(string(data), "\n") {
-			if key, ok := acKeyFromLine(line, self); ok {
+			if key, ok := acKeyFromLine(line, self, prefix); ok {
 				named[key] = true
 			}
 		}
@@ -277,8 +280,9 @@ func acNamedByTests(root string, globs []string, self string) (map[string]bool, 
 }
 
 // acKeyFromLine returns the `<feature-id>#ac:<ac-id>` key a source line's
-// annotation names, when it names an AC of a Feature in this repository.
-func acKeyFromLine(line, self string) (string, bool) {
+// annotation names, when it names an AC of a Feature in this project.
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/spec/lint#req:nested-project-lint
+func acKeyFromLine(line, self, prefix string) (string, bool) {
 	d := sourceref.ScanDirective(line)
 	if d == nil || sourceref.ValidateDirective(d) != nil {
 		return "", false
@@ -291,7 +295,18 @@ func acKeyFromLine(line, self string) (string, bool) {
 	if !ok || !strings.EqualFold(kind, "ac") || id == "" {
 		return "", false
 	}
-	feature := strings.TrimPrefix(ref.ResolvedPath, "spec/features/")
+	inProject := ref.ResolvedPath
+	if ref.CrossRepoSuffix != "" {
+		project, rest := ref.ProjectPath()
+		if inside, ok := strings.CutPrefix(ref.ResolvedPath, prefix+"/"); ok && strings.HasPrefix(inside, "spec/features/") {
+			project, rest = prefix, inside
+		}
+		if project != prefix {
+			return "", false
+		}
+		inProject = rest
+	}
+	feature := strings.TrimPrefix(inProject, "spec/features/")
 	return feature + "#ac:" + id, true
 }
 

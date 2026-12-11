@@ -38,6 +38,7 @@ Register the `plan` parent command and wire it into the root command tree, mirro
 ## Deferred AC Coverage
 
 - cli/plan#ac:unrouted-project-fails-with-guidance — Plan repository routing (`plans_repo`/`plan_repos`/`repo_checkouts`, `pkg/planstore`) is a later, larger cross-cutting change spanning every Plan-mutating verb, `task`, and `pkg/lint`; it is not scoped to this group-registration plan and has no dedicated implementation plan of its own in this repository (the canonical contract is specified upstream in specscore/specscore's repo-config Feature). Covered by this repository's `pkg/planstore` and `internal/cli` test suites instead.
+- cli/plan#ac:nested-project-has-own-plans — Nested-project routing (specscore/specscore-cli#255) extends the same `pkg/planstore` routing change, outside this group-registration plan. Covered by the `pkg/planstore` and `internal/cli` test suites.
 
 ## Open Questions
 

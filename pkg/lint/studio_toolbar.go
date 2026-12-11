@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
 	"github.com/specscore/specscore-cli/pkg/gitremote"
 	"github.com/specscore/specscore-cli/pkg/projectdef"
+	"github.com/specscore/specscore-cli/pkg/sourceref"
 )
 
 // gitremoteParseFn is injectable; tests may replace it to simulate parse results.
@@ -145,6 +147,15 @@ func resolveProjectIdentity(cfg projectdef.SpecConfig, projectRoot string) (host
 	return host, org, repo, true
 }
 
+// toolbarArtifactPath is a Feature's {artifact_path}: its directory from the
+// repository root, without README.md. A project nested in its repository at
+// prefix (sourceref.RepositoryLocation) puts that directory before spec/.
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/spec/lint#req:nested-project-lint
+func toolbarArtifactPath(projectRoot, prefix, readmePath string) string {
+	rel, _ := filepath.Rel(projectRoot, filepath.Dir(readmePath))
+	return path.Join(prefix, filepath.ToSlash(rel))
+}
+
 // check is the lint entry point. Walks spec/features/*/README.md and
 // verifies file position 3 byte-equals the canonical toolbar.
 func (c *studioToolbarChecker) check(specRoot string) ([]Violation, error) {
@@ -180,6 +191,7 @@ func (c *studioToolbarChecker) check(specRoot string) ([]Violation, error) {
 
 	name, urlStr, _ := cfg.EffectiveStudio()
 	host, org, repo, identityOK := resolveProjectIdentity(cfg, projectRoot)
+	_, prefix := sourceref.RepositoryLocation(projectRoot)
 
 	var violations []Violation
 	sawFeature := false
@@ -191,10 +203,7 @@ func (c *studioToolbarChecker) check(specRoot string) ([]Violation, error) {
 			// We'll add it once after the walk.
 			return
 		}
-		relFromRoot, _ := filepath.Rel(projectRoot, readmePath)
-		relFromRoot = filepath.ToSlash(relFromRoot)
-		// artifactPath is the feature directory without README.md.
-		artifactPath := strings.TrimSuffix(relFromRoot, "/README.md")
+		artifactPath := toolbarArtifactPath(projectRoot, prefix, readmePath)
 		expected := RenderStudioToolbar(name, urlStr, host, org, repo, artifactPath)
 		expectedLine := strings.TrimRight(expected, "\n")
 
@@ -360,7 +369,7 @@ func (c *studioToolbarChecker) fix(specRoot string) error {
 	}
 
 	suppressed := cfg.IsStudioSuppressed()
-	var name, urlStr, host, org, repo string
+	var name, urlStr, host, org, repo, prefix string
 	if !suppressed {
 		name, urlStr, _ = cfg.EffectiveStudio()
 		var ok bool
@@ -370,6 +379,7 @@ func (c *studioToolbarChecker) fix(specRoot string) error {
 			// path surfaces this as a violation; here we just no-op.
 			return nil
 		}
+		_, prefix = sourceref.RepositoryLocation(projectRoot)
 	}
 
 	return walkFeatureReadmesExcludingIndex(specRoot, func(readmePath string, content []byte) {
@@ -406,10 +416,7 @@ func (c *studioToolbarChecker) fix(specRoot string) error {
 			return
 		}
 
-		relFromRoot, _ := filepath.Rel(projectRoot, readmePath)
-		relFromRoot = filepath.ToSlash(relFromRoot)
-		artifactPath := strings.TrimSuffix(relFromRoot, "/README.md")
-		expected := strings.TrimRight(RenderStudioToolbar(name, urlStr, host, org, repo, artifactPath), "\n")
+		expected := strings.TrimRight(RenderStudioToolbar(name, urlStr, host, org, repo, toolbarArtifactPath(projectRoot, prefix, readmePath)), "\n")
 
 		// Pad so the toolbar position is always addressable.
 		for len(lines) <= tbIdx {

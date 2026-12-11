@@ -183,6 +183,7 @@ func Resolve(sourceRoot string, mode AccessMode) (Resolution, error) {
 	if err != nil {
 		return Resolution{}, fmt.Errorf("resolve source project identity: %w", err)
 	}
+	project := projectRoot(sourceRoot, root)
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return Resolution{}, fmt.Errorf("resolve user home: %w", err)
@@ -205,7 +206,7 @@ func Resolve(sourceRoot string, mode AccessMode) (Resolution, error) {
 	if err != nil {
 		return Resolution{}, routeUnresolvedWrap(err)
 	}
-	repo, err := readLayer(filepath.Join(root, RepoConfigFile))
+	repo, err := readLayer(filepath.Join(project, RepoConfigFile))
 	if err != nil {
 		return Resolution{}, routeUnresolvedWrap(err)
 	}
@@ -222,7 +223,7 @@ func Resolve(sourceRoot string, mode AccessMode) (Resolution, error) {
 			return Resolution{}, routeUnresolved("%s: repo_checkouts is machine-local and must be configured in %s, the organization layer, or %s", repo.path, LocalConfigFile, UserConfigFile)
 		}
 	}
-	local, err := readLayer(filepath.Join(root, LocalConfigFile))
+	local, err := readLayer(filepath.Join(project, LocalConfigFile))
 	if err != nil {
 		return Resolution{}, routeUnresolvedWrap(err)
 	}
@@ -242,10 +243,10 @@ func Resolve(sourceRoot string, mode AccessMode) (Resolution, error) {
 		}
 		return Resolution{}, routeUnresolvedWrap(err)
 	}
-	result := Resolution{SourceRoot: root, SourceRepo: source, PlansRepo: destination, RouteConfigPath: routePath}
+	result := Resolution{SourceRoot: project, SourceRepo: source, PlansRepo: destination, RouteConfigPath: routePath}
 	if destination == source {
-		result.PlansCheckout = root
-		result.PlansDir, err = secureJoin(root, "spec", "plans")
+		result.PlansCheckout = project
+		result.PlansDir, err = secureJoin(project, "spec", "plans")
 		if err != nil {
 			return Resolution{}, routeUnresolvedWrap(err)
 		}
@@ -455,6 +456,22 @@ func repositoryIdentity(root string) (string, error) {
 		return normalizeRepo(remote.Host+"/"+remote.Owner+"/"+remote.Repo, remote.Host)
 	}
 	return "", fmt.Errorf("unsupported origin remote %q", url)
+}
+
+// projectRoot is the SpecsCore project sourceRoot belongs to: the nearest
+// directory from sourceRoot up to the repository root that holds a
+// specscore.yaml, or the repository root when none does. A project nested in
+// a subdirectory of its repository has its own committed and local routing
+// and its own spec/plans; it never inherits the enclosing project's.
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/plan#req:nested-project-routing
+func projectRoot(sourceRoot, root string) string {
+	dir, _ := filepath.EvalSymlinks(sourceRoot)
+	for ; strings.HasPrefix(dir, root+string(filepath.Separator)); dir = filepath.Dir(dir) {
+		if _, err := os.Stat(filepath.Join(dir, RepoConfigFile)); err == nil {
+			return dir
+		}
+	}
+	return root
 }
 
 func repositoryRoots(start string) (root, canonical string, err error) {
