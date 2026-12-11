@@ -193,15 +193,36 @@ func TestRun_MissingCommandInNestedScriptIsNamed(t *testing.T) {
 // A report with more prefix segments, from eval or a wrapper that labels its
 // output, still names the command itself, not the prefix.
 func TestRun_MissingCommandNameIsLastSegment(t *testing.T) {
+	for _, tc := range []struct{ line, name string }{
+		{"bash: eval: line 1: rehearse-tool: command not found", "rehearse-tool"},
+		{"step 1: bash: line 2: rehearse-tool: command not found", "rehearse-tool"},
+		{"bash: rehearse-tool: command not found", "rehearse-tool"},
+		// A name may hold dots, dashes, underscores and slashes.
+		{"bash: line 1: python3.12: command not found", "python3.12"},
+		{"bash: line 1: ./run_step: command not found", "./run_step"},
+		{"bash: line 1: /opt/x/bin/lake: command not found", "/opt/x/bin/lake"},
+	} {
+		body := "echo '" + tc.line + "' >&2\nexit 127"
+		res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
+		if want := `the step needs "` + tc.name + `"`; !strings.Contains(res.Detail, want) {
+			t.Errorf("%s: detail = %q, want it to contain %s", tc.line, res.Detail, want)
+		}
+	}
+}
+
+// A line that ends in ": command not found" but names no single command, such
+// as prose or a blank name, is not taken as the missing command: the detail
+// falls back to the generic one.
+func TestRun_MissingCommandNameIsOneWord(t *testing.T) {
 	for _, line := range []string{
-		"bash: eval: line 1: rehearse-tool: command not found",
-		"step 1: bash: line 2: rehearse-tool: command not found",
-		"bash: rehearse-tool: command not found",
+		"tool: line 1: command not found",
+		"wrapper: failed to run step: command not found",
+		"bash:  : command not found",
 	} {
 		body := "echo '" + line + "' >&2\nexit 127"
 		res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
-		if want := `the step needs "rehearse-tool"`; !strings.Contains(res.Detail, want) {
-			t.Errorf("%s: detail = %q, want it to contain %s", line, res.Detail, want)
+		if want := "a command the step needs was not found"; !strings.Contains(res.Detail, want) {
+			t.Errorf("%s: detail = %q, want the generic %q", line, res.Detail, want)
 		}
 	}
 }
