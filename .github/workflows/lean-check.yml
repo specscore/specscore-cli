@@ -4,31 +4,57 @@ name: Lean check
 # build it, run Lean's kernel check (`lake check`) on the wallet fixture inside
 # its bubblewrap build sandbox, then run the audit tests, which build and load
 # the fixture's compiled modules, in a separate container with no network and
-# no credentials. Every step is blocking; there is no continue-on-error.
+# no credentials; and, on a push, run the consumers' reusable workflow
+# (lean-check-reusable.yml) on the fixture the way a consumer does. Every step
+# is blocking; there is no continue-on-error.
+#
+# Runs on every push and pull request, with no path filter: release.yml
+# requires this workflow to have passed for each commit it releases, and its
+# guard refuses a commit that has no run. The classify job decides whether the
+# Lean jobs apply (lean/ or these workflows changed); when they do not, the run
+# passes having checked nothing else.
 
 on:
   push:
-    # Branches only: path filters are not evaluated for tag pushes, so
-    # without this every release tag would run the job.
+    # Branches only: a tag release is gated on the run of the tagged commit's
+    # branch push.
     branches: ['**']
-    paths:
-      - 'lean/**'
-      - '.github/workflows/lean-check.yml'
   pull_request:
-    paths:
-      - 'lean/**'
-      - '.github/workflows/lean-check.yml'
 
 permissions:
   contents: read
 
 concurrency:
   group: lean-check-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancelled on main: each main commit needs its own result to release.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  classify:
+    name: Does this touch the Lean check?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lean: ${{ steps.changed.outputs.lean }}
+    steps:
+      - name: Checkout with history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Classify
+        id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: lean/ci/changed.sh >> "$GITHUB_OUTPUT"
+
   lean-check:
     name: Lean check
+    needs: classify
+    if: needs.classify.outputs.lean == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -87,6 +113,9 @@ jobs:
           bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent -- true
           echo "bwrap can create its sandbox"
 
+      - name: Guard and classifier tests
+        run: lean/test/run-tests.sh ci
+
       - name: Build the check
         working-directory: lean
         run: |
@@ -124,3 +153,79 @@ jobs:
             -v "$RUNNER_TEMP/wallet:$RUNNER_TEMP/wallet" \
             "$AUDIT_IMAGE" \
             bash /tests/run-tests.sh audit "$RUNNER_TEMP/wallet" /kernel pass
+
+  # The consumers' recipe (lean/README.md, "Run it in CI"), run on the fixture.
+  # It departs from a consumer's caller where this repository is the checker's
+  # own:
+  # - the checker under test is this change, so the job uses the change's
+  #   reusable workflow (./.github/...) and builds the checker from the commit
+  #   under test (checker-ref: github.sha), not from a pinned tag;
+  # - the fixture writes a FORMALIZES placeholder instead of a formalizes
+  #   directive (see AGENTS.md), so a first job materializes it and hands it to
+  #   the check as an artifact (project-artifact);
+  # - push only. On a pull request the check reads the approval record and the
+  #   toolchain allow-list from the pull request's base, and the base of a pull
+  #   request that adds or regenerates them has the old ones, by design.
+  fixture:
+    name: Materialize the fixture
+    needs: classify
+    if: github.event_name == 'push' && needs.classify.outputs.lean == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Materialize
+        run: lean/test/run-tests.sh materialize "$RUNNER_TEMP/wallet"
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-check-fixture
+          path: ${{ runner.temp }}/wallet
+          if-no-files-found: error
+
+  reusable:
+    name: Reusable workflow on the fixture
+    needs: fixture
+    uses: ./.github/workflows/lean-check-reusable.yml
+    with:
+      checker-ref: ${{ github.sha }}
+      project-path: lean/test
+      project-artifact: lean-check-fixture
+      modules: Wallet
+      approvals: lean/test/formal-approvals.json
+      toolchain-allow-list: lean/test/toolchain-allow-list.txt
+
+  result:
+    name: Lean check result
+    needs: [classify, lean-check, fixture, reusable]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job that applies to pass
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          APPLIES: ${{ needs.classify.outputs.lean }}
+          CLASSIFY: ${{ needs.classify.result }}
+          CHECK: ${{ needs.lean-check.result }}
+          FIXTURE: ${{ needs.fixture.result }}
+          REUSABLE: ${{ needs.reusable.result }}
+        run: |
+          set -euo pipefail
+          echo "classify=$CLASSIFY applies=$APPLIES check=$CHECK fixture=$FIXTURE reusable=$REUSABLE"
+          [ "$CLASSIFY" = success ] || { echo "::error::the classify job did not pass"; exit 1; }
+          if [ "$APPLIES" != true ]; then
+            echo "Lean check does not apply to this change"
+            exit 0
+          fi
+          [ "$CHECK" = success ] || { echo "::error::Lean check: $CHECK"; exit 1; }
+          if [ "$EVENT_NAME" = push ]; then
+            [ "$FIXTURE" = success ] && [ "$REUSABLE" = success ] ||
+              { echo "::error::reusable workflow on the fixture: $FIXTURE/$REUSABLE"; exit 1; }
+          fi
+          echo "Lean check: pass"
