@@ -111,7 +111,8 @@ func waitForUnixProcessGroupGuardReadiness(
 		// and Wait still run to handle a guard that ignores stdin or is otherwise
 		// wedged, so no setup process survives a timed-out delivery.
 		stopUnixProcessGroupGuard(guard, stdin, stdout)
-		<-result
+		// Wait for the reader to exit; its error only echoes the closed pipe.
+		<-result //nolint:errcheck // the timeout, not the read, is the cause
 		return fmt.Errorf("wait for process-group guard readiness: %w", ctx.Err())
 	}
 }
