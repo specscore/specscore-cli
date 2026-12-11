@@ -1,0 +1,312 @@
+name: Lean check (reusable)
+
+# The SpecsCore Lean check (lean/, formal-specifications plan task 7) as a
+# reusable workflow for a repository that keeps a Lean formal project. Call it
+# with a pinned ref and pass the same ref as checker-ref; lean/README.md has
+# the caller to copy.
+#
+# Where each input comes from:
+# - the checker: specscore-cli at checker-ref, never the caller's change;
+# - the approval record and the toolchain allow-list: the trusted base, which
+#   is the pull request's base commit on pull_request, and the pushed commit on
+#   push (a push needs write access). Any other event fails. The base commit is
+#   an output, for any later step that reads judge inputs (scenario
+#   definitions, for example);
+# - the formal project under test: the change, or an artifact of the calling
+#   run (project-artifact).
+#
+# Two isolated phases, as in lean-check.yml: Lean's kernel check (`lake check`)
+# builds the project inside its bubblewrap sandbox on the runner and records the
+# SHA-256 digest of every compiled module file it left; the audit, which loads
+# only the modules the kernel replayed and only after verifying those digests,
+# runs in a docker container with no network, no credentials, no `lake`, a
+# read-only root and the project mounted read-only. Host-side guards
+# (lean/ci/guard.sh, from the checker) run before and after each phase: the
+# inputs, the trusted files, the checkout's symbolic links and `.lake`
+# directories, the kernel check's verdict and the final verdict. Inputs reach
+# scripts through env only. The job passes only when the result is pass; the
+# reports are uploaded as an artifact either way.
+#
+# Assumes an ephemeral runner (GitHub-hosted): it turns off Ubuntu's AppArmor
+# restriction on unprivileged user namespaces for bwrap, and turns it back on
+# at the end, but a self-hosted runner is left exposed while the job runs.
+
+on:
+  workflow_call:
+    inputs:
+      checker-ref:
+        description: The specscore-cli tag (vX.Y.Z) or full commit SHA to build the checker from; the ref of the uses line.
+        type: string
+        required: true
+      project-path:
+        description: The formal project's directory in the calling repository, relative to its root.
+        type: string
+        required: true
+      modules:
+        description: The Lean modules to audit, separated by spaces or newlines. Each is a Lean module name of ASCII identifiers joined by ".".
+        type: string
+        required: true
+      approvals:
+        description: The approval record's path in the calling repository, read from the trusted base.
+        type: string
+        required: true
+      toolchain-allow-list:
+        description: The toolchain allow-list's path in the calling repository, read from the trusted base. One toolchain per line (leanprover/lean4:v4.36.0); "#" starts a comment.
+        type: string
+        required: true
+      project-artifact:
+        description: Optional. An artifact of the calling run holding the formal project, which then replaces project-path's contents from the change.
+        type: string
+        default: ''
+      report-artifact:
+        description: The name of the artifact the report is uploaded as.
+        type: string
+        default: lean-check-report
+    outputs:
+      result:
+        description: The check's result, pass, fail or inconclusive.
+        value: ${{ jobs.lean-check.outputs.result }}
+      base-sha:
+        description: The trusted base commit the approval record and the allow-list were read from.
+        value: ${{ jobs.lean-check.outputs.base-sha }}
+
+permissions:
+  contents: read
+
+jobs:
+  lean-check:
+    name: Lean check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      result: ${{ steps.audit.outputs.result }}
+      base-sha: ${{ steps.base.outputs.sha }}
+    env:
+      ELAN_VERSION: v4.5.0
+      ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+      # ubuntu:24.04, pinned by digest.
+      AUDIT_IMAGE: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      CHECKER_REF: ${{ inputs.checker-ref }}
+      PROJECT_PATH: ${{ inputs.project-path }}
+      MODULES: ${{ inputs.modules }}
+      APPROVALS: ${{ inputs.approvals }}
+      ALLOW_LIST: ${{ inputs.toolchain-allow-list }}
+      PROJECT_ARTIFACT: ${{ inputs.project-artifact }}
+    steps:
+      - name: Resolve the trusted base and the checker ref
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSHED: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            pull_request) sha="$PR_BASE" ;;
+            push) sha="$PUSHED" ;;
+            *) echo "::error::the trusted base is known on pull_request and push only, not on $EVENT"; exit 1 ;;
+          esac
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no trusted base commit"; exit 1; }
+          # A tag is checked out as refs/tags/<tag>: an unqualified name would
+          # resolve to a branch of the same name first.
+          if [[ "$CHECKER_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            checker="$CHECKER_REF"
+          elif [[ "$CHECKER_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            checker="refs/tags/$CHECKER_REF"
+          else
+            echo "::error::checker-ref must be a full commit SHA or a vX.Y.Z tag: $CHECKER_REF"; exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "checker=$checker" >> "$GITHUB_OUTPUT"
+          echo "trusted base: $sha ($EVENT); checker: specscore-cli@$checker"
+
+      - name: Checkout the checker (specscore-cli at checker-ref)
+        uses: actions/checkout@v6
+        with:
+          repository: specscore/specscore-cli
+          ref: ${{ steps.base.outputs.checker }}
+          path: checker
+          persist-credentials: false
+
+      - name: Check the inputs
+        id: inputs
+        run: checker/lean/ci/guard.sh inputs >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the trusted base
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: base
+          persist-credentials: false
+
+      - name: Checkout the change
+        uses: actions/checkout@v6
+        with:
+          path: change
+          persist-credentials: false
+
+      - name: Download the formal project
+        if: inputs.project-artifact != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.project-artifact }}
+          path: ${{ runner.temp }}/project-artifact
+
+      - name: Copy the trusted inputs, guard the checkout, check the toolchain
+        env:
+          PROJECT_PATH: ${{ steps.inputs.outputs.project_path }}
+          APPROVALS: ${{ steps.inputs.outputs.approvals }}
+          ALLOW_LIST: ${{ steps.inputs.outputs.allow_list }}
+        run: |
+          set -euo pipefail
+          # Everything trusted is copied out of the workspace before anything
+          # from the change is built: the guard script, the approval record and
+          # the allow-list. The checker binary follows once it is built.
+          mkdir -p "$RUNNER_TEMP/bin"
+          cp checker/lean/ci/guard.sh "$RUNNER_TEMP/bin/guard.sh"
+          chmod a-w "$RUNNER_TEMP/bin/guard.sh"
+          guard="$RUNNER_TEMP/bin/guard.sh"
+          "$guard" trusted base "$APPROVALS" "$ALLOW_LIST" "$RUNNER_TEMP/trusted"
+          if [ -n "$PROJECT_ARTIFACT" ]; then
+            # Checks the checkout's links before deleting or writing anything.
+            "$guard" place "$GITHUB_WORKSPACE/change" "$PROJECT_PATH" "$RUNNER_TEMP/project-artifact"
+          fi
+          project="$("$guard" tree "$GITHUB_WORKSPACE/change" "$PROJECT_PATH")"
+          [ -f "$project/lean-toolchain" ] || { echo "::error::no lean-toolchain in $PROJECT_PATH"; exit 1; }
+          pin="$(tr -d '[:space:]' < "$project/lean-toolchain")"
+          [ -n "$pin" ] || { echo "::error file=$PROJECT_PATH/lean-toolchain::empty lean-toolchain"; exit 1; }
+          if ! sed 's/#.*//' "$RUNNER_TEMP/trusted/toolchain-allow-list.txt" | tr -d '[:blank:]\r' | grep -qxF -- "$pin"; then
+            echo "::error file=$PROJECT_PATH/lean-toolchain::$pin is not on the trusted base's allow-list $ALLOW_LIST"
+            exit 1
+          fi
+          checker_pin="$(tr -d '[:space:]' < checker/lean/lean-toolchain)"
+          if [ "$pin" != "$checker_pin" ]; then
+            echo "::warning::the checker at $CHECKER_REF is tested on $checker_pin; building it on $pin"
+          fi
+          echo "PROJECT=$project" >> "$GITHUB_ENV"
+          echo "LEAN_TOOLCHAIN=$pin" >> "$GITHUB_ENV"
+
+      - name: Install elan and the allow-listed toolchain
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/elan.tar.gz" \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$LEAN_TOOLCHAIN"
+          dir="$HOME/.elan/toolchains/$(printf '%s' "$LEAN_TOOLCHAIN" | sed 's#/#--#; s#:#---#')"
+          test -x "$dir/bin/lake"
+          # The toolchain's own binaries rather than elan's proxies, so nothing
+          # below can switch to another toolchain a lean-toolchain file names.
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          echo "LEAN_TOOLCHAIN_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Install bubblewrap and allow unprivileged user namespaces
+        id: userns
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          # Ubuntu 24.04 and later restrict unprivileged user namespaces with
+          # AppArmor, which leaves bwrap unable to create its sandbox. The old
+          # value is restored at the end of the job.
+          if old="$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2> /dev/null)"; then
+            echo "restore=$old" >> "$GITHUB_OUTPUT"
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent -- true
+          echo "bwrap can create its sandbox"
+
+      - name: Build the checker
+        working-directory: checker/lean
+        run: |
+          set -euo pipefail
+          lean --version
+          lake build specscore-lean-check
+          cp .lake/build/bin/specscore-lean-check "$RUNNER_TEMP/bin/specscore-lean-check"
+          chmod a-w "$RUNNER_TEMP/bin/specscore-lean-check" "$RUNNER_TEMP/bin"
+          echo "CHECKER=$RUNNER_TEMP/bin/specscore-lean-check" >> "$GITHUB_ENV"
+
+      - name: Kernel check (lake check, in its build sandbox)
+        timeout-minutes: 30
+        env:
+          PROJECT_PATH: ${{ steps.inputs.outputs.project_path }}
+        run: |
+          # The step's shell stops at the first failing command; the exit code
+          # is wanted here instead.
+          set +e -uo pipefail
+          mkdir -p "$RUNNER_TEMP/report"
+          kernel="$RUNNER_TEMP/report/kernel.json"
+          (cd "$PROJECT" && "$CHECKER" --kernel-check-only --project-path "$PROJECT_PATH") > "$kernel"
+          code=$?
+          cat "$kernel"
+          set -e
+          # Nothing compiled is loaded unless Lean's kernel check passed.
+          "$RUNNER_TEMP/bin/guard.sh" kernel "$kernel" "$code"
+          echo "kernel check: pass"
+
+      - name: Audit (credential-free container, no network)
+        id: audit
+        timeout-minutes: 20
+        env:
+          PROJECT_PATH: ${{ steps.inputs.outputs.project_path }}
+          MODULE_LIST: ${{ steps.inputs.outputs.modules }}
+        run: |
+          set +e -uo pipefail
+          approvals=()
+          if [ -f "$RUNNER_TEMP/trusted/formal-approvals.json" ]; then
+            approvals=(--approvals /trusted/formal-approvals.json)
+          fi
+          read -ra mods <<< "$MODULE_LIST"
+          report="$RUNNER_TEMP/report/lean-check.json"
+          # The checker is the container's command, not `lake env` or `lake
+          # exe`, and it runs no `lake` itself in this mode: a lakefile.lean
+          # would be code running in the process whose output and exit code
+          # are the verdict. It reads the search path from lake-manifest.json
+          # and the toolchain from LEAN_SYSROOT; the toolchain's binaries are
+          # not on PATH. Only the toolchain, the checker, the trusted inputs,
+          # the kernel report and the project are visible, all read-only. No
+          # environment variable is passed but these.
+          docker run --rm --network none \
+            --user "$(id -u):$(id -g)" \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:rw,exec,size=2g \
+            --memory 6g --pids-limit 2048 \
+            -e HOME=/tmp \
+            -e PATH=/usr/bin:/bin \
+            -e LEAN_SYSROOT="$LEAN_TOOLCHAIN_DIR" \
+            -v "$LEAN_TOOLCHAIN_DIR:$LEAN_TOOLCHAIN_DIR:ro" \
+            -v "$RUNNER_TEMP/bin:/check:ro" \
+            -v "$RUNNER_TEMP/trusted:/trusted:ro" \
+            -v "$RUNNER_TEMP/report:/kernel:ro" \
+            -v "$PROJECT:$PROJECT:ro" -w "$PROJECT" \
+            "$AUDIT_IMAGE" \
+            /check/specscore-lean-check --kernel-check-report /kernel/kernel.json \
+              "${approvals[@]}" --project-path "$PROJECT_PATH" -- "${mods[@]}" > "$report"
+          code=$?
+          cat "$report"
+          result="$(jq -r '.result // "none"' "$report" 2>/dev/null || echo none)"
+          case "$result" in pass|fail|inconclusive) ;; *) result=none ;; esac
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          # The exit code is the verdict; the report must agree with it, and
+          # with the trusted approval record, checked here on the host.
+          if ! "$RUNNER_TEMP/bin/guard.sh" verdict "$report" "$code" "$RUNNER_TEMP/trusted/formal-approvals.json"; then
+            echo "::error::Lean check: $result (exit code $code)"
+            exit 1
+          fi
+          echo "Lean check: pass"
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.report-artifact }}
+          path: ${{ runner.temp }}/report/
+          if-no-files-found: ignore
+
+      - name: Restore the user-namespace restriction
+        if: ${{ always() && steps.userns.outputs.restore != '' }}
+        env:
+          RESTORE: ${{ steps.userns.outputs.restore }}
+        run: sudo sysctl -w "kernel.apparmor_restrict_unprivileged_userns=$RESTORE"

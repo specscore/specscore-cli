@@ -1,0 +1,4 @@
+# Toolchains the wallet fixture may pin, for the reusable Lean check
+# (.github/workflows/lean-check.yml): one per line. The check reads this
+# file from the trusted base, so a change to it takes effect once it is landed.
+leanprover/lean4:v4.36.0
