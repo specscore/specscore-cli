@@ -52,19 +52,25 @@ metadata is a parse error. A formal scenario may not declare `**Evidence-Class:*
 The provider check output must be a JSON object with `provider`, `toolchain`,
 `project`, `policy`, `declarations` and `result`, and each declaration must carry the
 keys of the `formal-specifications` model evidence record. Output that is malformed,
-names an unsupported provider, or supplies `evidence_class` at the top level or in any
-declaration is rejected: the scenario is inconclusive and nothing is recorded. Extra
-keys and `null` values the record allows are tolerated, and the output is kept
-unchanged in the record.
+names an unsupported provider, has an empty `project`, a declaration without a
+fingerprint or model digest, or supplies an `evidence_class` or `evidence_authority`
+key anywhere (any depth, any letter case) is rejected: the scenario is inconclusive
+and nothing is recorded. Extra keys and `null` values the record allows are tolerated,
+and the output is kept unchanged in the record.
 
 #### REQ: model-proved-derived
 
 Rehearse derives the class through `cci.DeriveEvidenceClass` with artifact kind
-`formal_model_check`. A model scenario is `model_proved` only when its steps and the
-provider check pass (including every declaration's result, with no violations and no
-inconclusive reasons), every linked declaration carries an approval matching its
-current fingerprint and model digest, and the run's commit is known and its tree
-clean. Anything else is `proposed_unapproved`. The record holds the commit, dirty
+`formal_model_check`. A model scenario is `model_proved` only when its steps pass
+before any `**Expect:**` inversion, the provider check passes, every linked
+declaration carries an approval matching its current fingerprint and model digest,
+and the run's commit is known and its tree clean. Rehearse reads each declaration's
+result from its facts, not only the provider's verdict: a declaration with a
+violation, a missing or stale approval, placeholders, an axiom outside the policy's
+allowed set, a kind other than `theorem` (when the policy requires theorems) or a
+vacuous statement (when the policy requires a witness) fails, and so does the check
+and the scenario. Anything else is `proposed_unapproved`, and no declaration of a
+failing check is `model_proved`. The record holds the commit, dirty
 flag, dependency manifest digest, toolchain pin, a digest of the formal project's
 sources (proofs included), each declaration's derived class and the provider output.
 
@@ -75,9 +81,11 @@ class, never an implementation class: a reader that checks classes against the
 closed set it knows (the Studio adapter's validation before this feature) rejects a
 `model_proved` record, and `proposed_unapproved` is refused by the Studio adapter's
 authority guard. A reader that only deny-lists unapproved classes does not reject
-it (see Open Questions). Model scenarios never contribute to the run-level class, are never
-cached (only `deterministically_verified` reports are), and the Studio adapter emits no
-verified-behavior facts for them.
+it (see Open Questions). Model scenarios never contribute to the run-level class, and
+the Studio adapter emits no verified-behavior facts for them, whether a scenario is
+marked by its `formal` field, a model record or a `model_proved` class or authority.
+No formal scenario reads or writes the CCI cache: its evidence depends on inputs the
+action digest does not cover.
 
 #### REQ: conformance-as-testing
 
@@ -85,7 +93,8 @@ A conformance scenario's output must name the method (`differential`,
 `property-based` or `model-based`), the implementation, the reference model
 (provider, project, declarations, toolchain), generator, seed, case count, input
 domain, exclusions (possibly empty), mismatches and result. A pass with mismatches,
-or with no cases, is rejected, as is a supplied `evidence_class`. The scenario keeps
+or with no cases, or with an implementation path outside the repository, is rejected,
+as is a supplied `evidence_class` or `evidence_authority`. The scenario keeps
 the class its run earns; the record is presented as testing, never proof, and gets the
 commit, the implementation's digest and the reference model's recorded inputs.
 
@@ -99,8 +108,12 @@ proposition statement, model definitions, requirement text, implementation code,
 toolchain or formal dependency) to the evidence dimensions it makes stale. A model
 record carries the `model_proof` dimension, a conformance record `conformance`. When
 fingerprints may have changed and current ones are unknown, the evaluation fails
-closed and treats the change as a statement and model change. An implementation-only
-change never makes a model record stale.
+closed and treats the change as a statement and model change. An input unknown on
+either side (an empty toolchain pin, manifest digest or source digest; an
+implementation recorded on a dirty tree or without a commit and without declared
+paths) counts as changed, and a record made from a dirty tree or without a commit is
+never current. Fingerprints known on both sides are compared even when the sources
+match. An implementation-only change never makes a model record stale.
 
 ### Exclusion
 
@@ -111,8 +124,13 @@ Each is reported `not-run` with the rule that excluded it, counted separately in
 totals (`, N not run`, shown only when N > 0), and never counts as passed or failed.
 Exclusion combines with `--filter` and `--affected` and is refused with `--compare`.
 With `--report-out`, the formal evidence the previous report at that path recorded for
-an excluded scenario is shown as current or stale, and carried forward (with its
-recorded inputs) into the new report, so consecutive excluded runs keep showing it. Without an exclusion, a formal
+an excluded scenario is shown as current or stale, with its class and dirty flag, and
+carried forward (with its recorded inputs) into the new report, so consecutive excluded
+runs keep showing it. The scenario is matched to the earlier entry by the file both
+name, whether given relative to the working directory, relative to the repository root
+or absolute. Fingerprints from a model check of the same run are used only when that
+check passed its provider validation and saw the same sources, toolchain pin and
+dependency manifest. Without an exclusion, a formal
 scenario whose toolchain is missing is inconclusive.
 
 #### REQ: no-formal-unchanged
