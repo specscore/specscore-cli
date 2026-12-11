@@ -415,3 +415,39 @@ func TestReadFormalConfigSyntaxError(t *testing.T) {
 		t.Fatalf("a missing brace names its line: %v", err)
 	}
 }
+
+// A header problem never skips formal validation; a project that has not opted
+// in sees only the header error (review round 10).
+func TestReadFormalConfigValidatesWhateverTheHeaderSays(t *testing.T) {
+	bad := "formal: {lean4: {projects: []}}\n"
+	for name, body := range map[string]string{
+		"document marker before the header": "---\n" + SchemaHeader + "\n\n" + bad,
+		"no header at all":                  bad,
+		"wrong header":                      "# something else\n" + bad,
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeFormalFile(t, filepath.Join(dir, SpecConfigFile), body)
+			_, err := ReadFormalConfig(dir)
+			if _, ok := AsFormalConfigError(err); !ok || !strings.Contains(err.Error(), "formal.lean4.projects") {
+				t.Fatalf("a bad formal block is an error whatever the header: %v", err)
+			}
+		})
+	}
+	dir := t.TempDir()
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), "project: {host: x}\n")
+	if _, err := ReadFormalConfig(dir); err == nil || strings.Contains(err.Error(), "formal") {
+		t.Fatalf("no formal block: only the header error, as before: %v", err)
+	}
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), "")
+	if _, err := ReadFormalConfig(dir); err == nil {
+		t.Fatal("an empty file still has a header error")
+	}
+	// A valid block under a bad header is validated and reported with the
+	// header error.
+	root := formalRoot(t, lean4Block("specs/credits/formal"))
+	writeFormalFile(t, filepath.Join(root, SpecConfigFile), "---\n"+SchemaHeader+"\n\n"+lean4Block("specs/credits/formal"))
+	if cfg, err := ReadFormalConfig(root); cfg == nil || err == nil {
+		t.Fatalf("valid block, bad header: %+v %v", cfg, err)
+	}
+}

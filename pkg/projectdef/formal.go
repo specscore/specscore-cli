@@ -521,19 +521,23 @@ func ReadFormalConfig(dir string) (cfg *FormalConfig, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading spec config: %w", err)
 	}
-	if err := ValidateSchemaHeader(data); err != nil {
-		return nil, err
-	}
+	// A header problem never skips formal validation: the tree is parsed
+	// whatever line 1 says, and a project that has not opted in sees only the
+	// header error, as on origin/main.
+	headerErr := ValidateSchemaHeader(data)
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrSpecConfigSyntax, err)
 	}
 	if len(doc.Content) == 0 {
-		return nil, nil
+		return nil, headerErr
 	}
 	root := doc.Content[0]
 	value, found, err := lookupFormalKey(root)
 	if err != nil || !found {
+		if err == nil {
+			err = headerErr
+		}
 		return nil, err
 	}
 	if formalBlockIsNull(value) {
@@ -552,7 +556,7 @@ func ReadFormalConfig(dir string) (cfg *FormalConfig, err error) {
 	if err := block.ValidateOnDisk(RepositoryBoundary(dir, SpecConfig{Project: project})); err != nil {
 		return nil, err
 	}
-	return &block, nil
+	return &block, headerErr
 }
 
 // identityOf reads the project identity (host, org, repo) straight from the

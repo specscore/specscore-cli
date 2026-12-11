@@ -340,3 +340,30 @@ func TestCodeDeps_CheckFailsOnUnparseableConfig(t *testing.T) {
 		t.Fatalf("a merge cycle must fail with exit 4: %v", err)
 	}
 }
+
+// A misplaced schema header must not let a bad formal block pass --check
+// (review round 10).
+func TestCodeDeps_CheckValidatesFormalWhateverTheHeaderSays(t *testing.T) {
+	for name, edit := range map[string]func(string) string{
+		"document marker": func(c string) string { return "---\n" + c },
+		"no header":       func(c string) string { return strings.TrimPrefix(c, projectdef.SchemaHeader+"\n") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := formalizesProject(t, leanDoc("feature/credits#req:paid-first"), "formal: {lean4: {projects: []}}\n")
+			path := filepath.Join(root, projectdef.SpecConfigFile)
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(edit(string(data))), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			withCwd(t, root)
+			_, _, err = runCode(t, "deps", "--path=lean/*.lean", "--check")
+			var exitErr *exitcode.Error
+			if err == nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != exitcode.InvalidState || !strings.Contains(err.Error(), "invalid formal block") {
+				t.Fatalf("a bad formal block must fail with exit 4: %v", err)
+			}
+		})
+	}
+}

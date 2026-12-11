@@ -197,7 +197,7 @@ func checkFormalConfigs(root string, files []string) error {
 	for _, r := range roots {
 		_, err := projectdef.ReadFormalConfig(r)
 		// A specscore.yaml that cannot be parsed fails the check, naming the
-		// file and YAML's line. origin/main ignored that read error; a missing
+		// file and, when YAML reports one, its line. origin/main ignored that read error; a missing
 		// brace is an ordinary typo and must not pass.
 		_, formal := projectdef.AsFormalConfigError(err)
 		if formal || errors.Is(err, projectdef.ErrSpecConfigSyntax) {
