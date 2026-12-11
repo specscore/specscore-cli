@@ -201,4 +201,22 @@ def modulesUpToDate (mods : List Name) : IO (Option String) := do
   | some _ => return some "modules-not-built-or-stale"
   | none => return some "toolchain-missing:lake-could-not-be-run"
 
+-- Checked when this module compiles: the 4.35 floor and the pinning rules.
+#guard toolchainSupported 4 35
+#guard toolchainSupported 4 36
+#guard toolchainSupported 5 0
+#guard !toolchainSupported 4 34
+#guard !toolchainSupported 3 99
+#guard manifestProblems "{\"packages\": []}" == #[]
+#guard manifestProblems "not json" == #["dependencies-not-pinned:lake-manifest-unreadable"]
+#guard manifestProblems
+  "{\"packages\": [{\"type\": \"git\", \"name\": \"a\", \"rev\": \"0123456789abcdef0123456789abcdef01234567\"},
+                  {\"type\": \"git\", \"name\": \"b\", \"rev\": \"main\"},
+                  {\"type\": \"path\", \"name\": \"c\", \"dir\": \"../shared\"},
+                  {\"type\": \"path\", \"name\": \"d\", \"dir\": \"/opt/d\"}]}"
+  == #["dependencies-not-pinned:b", "dependencies-not-pinned:d"]
+#guard kernelOutcome (some 2) == (.inconclusive, some "kernel-check-could-not-start")
+#guard kernelOutcome (some 1) == (.fail, some "kernel-check-rejected")
+#guard kernelOutcome none == (.inconclusive, some "toolchain-missing:lake-could-not-be-run")
+
 end SpecscoreLeanCheck

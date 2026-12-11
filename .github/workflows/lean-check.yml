@@ -8,6 +8,9 @@ name: Lean check
 
 on:
   push:
+    # Branches only: path filters are not evaluated for tag pushes, so
+    # without this every release tag would run the job.
+    branches: ['**']
     paths:
       - 'lean/**'
       - '.github/workflows/lean-check.yml'
