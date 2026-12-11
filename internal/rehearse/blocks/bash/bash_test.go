@@ -193,15 +193,19 @@ func TestRun_MissingCommandInNestedScriptIsNamed(t *testing.T) {
 // A report with more prefix segments, from eval or a wrapper that labels its
 // output, still names the command itself, not the prefix.
 func TestRun_MissingCommandNameIsLastSegment(t *testing.T) {
-	for _, line := range []string{
-		"bash: eval: line 1: rehearse-tool: command not found",
-		"step 1: bash: line 2: rehearse-tool: command not found",
-		"bash: rehearse-tool: command not found",
+	for _, tc := range []struct{ line, name string }{
+		{"bash: eval: line 1: rehearse-tool: command not found", "rehearse-tool"},
+		{"step 1: bash: line 2: rehearse-tool: command not found", "rehearse-tool"},
+		{"bash: rehearse-tool: command not found", "rehearse-tool"},
+		// A name may hold dots, dashes, underscores and slashes.
+		{"bash: line 1: python3.12: command not found", "python3.12"},
+		{"bash: line 1: ./run_step: command not found", "./run_step"},
+		{"bash: line 1: /opt/x/bin/lake: command not found", "/opt/x/bin/lake"},
 	} {
-		body := "echo '" + line + "' >&2\nexit 127"
+		body := "echo '" + tc.line + "' >&2\nexit 127"
 		res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
-		if want := `the step needs "rehearse-tool"`; !strings.Contains(res.Detail, want) {
-			t.Errorf("%s: detail = %q, want it to contain %s", line, res.Detail, want)
+		if want := `the step needs "` + tc.name + `"`; !strings.Contains(res.Detail, want) {
+			t.Errorf("%s: detail = %q, want it to contain %s", tc.line, res.Detail, want)
 		}
 	}
 }

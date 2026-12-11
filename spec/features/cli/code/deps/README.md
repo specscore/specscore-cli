@@ -65,7 +65,7 @@ A file containing a line longer than the scanner's 64 KiB line limit MUST be ski
 The scanner recognizes two forms of reference in comments:
 
 1. `specscore:` annotations as defined by the [source-references](../../../source-references/README.md) feature.
-2. Bare `https://specscore.md/...` URLs.
+2. Bare `https://specscore.org/...` URLs.
 
 #### REQ: both-forms
 
@@ -143,7 +143,7 @@ Supplying `--type feature` causes the output to contain only feature references;
 
 **Requirements:** cli/code/deps#req:both-forms
 
-A file containing both a `specscore:` annotation and a bare `https://specscore.md/...` URL in comments reports the referenced resources without duplication.
+A file containing both a `specscore:` annotation and a bare `https://specscore.org/...` URL in comments reports the referenced resources without duplication.
 
 ### AC: whitespace-after-prefix-tolerated
 

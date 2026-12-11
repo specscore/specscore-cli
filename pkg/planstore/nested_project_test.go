@@ -73,14 +73,25 @@ func TestResolveNestedProjectRefusesExternalRoute(t *testing.T) {
 	nested := filepath.Join(repo, "examples", "w")
 	write(t, filepath.Join(nested, RepoConfigFile), "project:\n  title: W\n")
 
+	want := realPath(t, nested)
 	_, err := Resolve(nested, ReadOnly)
-	if !errors.Is(err, ErrRouteUnresolved) || !strings.Contains(err.Error(), "nested") || !strings.Contains(err.Error(), "plans_repo: github.com/acme/app") {
+	if !errors.Is(err, ErrRouteUnresolved) || !strings.Contains(err.Error(), want+" is a project nested") || !strings.Contains(err.Error(), "plans_repo: github.com/acme/app in "+filepath.Join(want, RepoConfigFile)) {
 		t.Fatalf("a nested project's external route must be refused with the fix: %v", err)
 	}
 
-	// Its own self-route still works.
+	// A route set in the nested project's own local file outranks
+	// specscore.yaml, so the fix names the local file.
+	write(t, filepath.Join(nested, LocalConfigFile), "plans_repo: acme/plans\n")
+	_, err = Resolve(nested, ReadOnly)
+	if !errors.Is(err, ErrRouteUnresolved) || !strings.Contains(err.Error(), "plans_repo: github.com/acme/app in "+filepath.Join(want, LocalConfigFile)) {
+		t.Fatalf("a local external route must name the local file as the fix: %v", err)
+	}
+	write(t, filepath.Join(nested, LocalConfigFile), "{}\n")
+
+	// Its own self-route resolves to its own spec/plans.
 	write(t, filepath.Join(nested, RepoConfigFile), "project:\n  title: W\nplans_repo: acme/app\n")
-	if got, err := Resolve(nested, ReadOnly); err != nil || got.External {
+	got, err := Resolve(nested, ReadOnly)
+	if err != nil || got.External || got.PlansDir != filepath.Join(want, "spec", "plans") {
 		t.Fatalf("a nested self-route = %#v, %v", got, err)
 	}
 }

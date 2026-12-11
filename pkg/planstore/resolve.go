@@ -258,7 +258,14 @@ func Resolve(sourceRoot string, mode AccessMode) (Resolution, error) {
 	// nested project its own namespace (specscore-cli#260).
 	// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/plan#req:nested-project-routing
 	if project != root {
-		return Resolution{}, routeUnresolved("%s is a project nested in %s, which routes its Plans to %s; that namespace is shared with the repository's root project, so route the nested project to itself (plans_repo: %s in %s)", project, root, destination, source, filepath.Join(project, RepoConfigFile))
+		// The fix goes in the highest layer that routes: the local file when
+		// the route came from there, otherwise specscore.yaml, which outranks
+		// the organization and user layers.
+		fix := filepath.Join(project, RepoConfigFile)
+		if routePath == local.path {
+			fix = local.path
+		}
+		return Resolution{}, routeUnresolved("%s is a project nested in %s, which routes its Plans to %s; that namespace is shared with the repository's root project, so route the nested project to itself (plans_repo: %s in %s)", project, root, destination, source, fix)
 	}
 	result.External = true
 	// Every error from here on — a missing/malformed repo_checkouts entry,

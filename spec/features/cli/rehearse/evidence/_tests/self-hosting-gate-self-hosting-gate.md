@@ -38,9 +38,10 @@ corpus="spec/features/cli/studio/index/_tests"
 # A report from a checkout with uncommitted changes records git_dirty, and
 # studio index rightly ingests no verified-behavior evidence from it. Say so,
 # instead of failing later with an empty facts list.
-if [ -n "$(git -C "$repo" status --porcelain)" ]; then
+dirty="$(git -C "$repo" status --porcelain)"
+if [ -n "$dirty" ]; then
   echo "FAIL: $repo has uncommitted changes, so its report is not verified-behavior evidence; run this in a clean checkout"
-  git -C "$repo" status --short | head -n 5
+  printf '%s\n' "$dirty" | sed -n '1,5p'
   exit 1
 fi
 
