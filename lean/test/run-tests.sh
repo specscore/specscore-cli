@@ -222,10 +222,19 @@ audit_tests() {
    expect_code 2 "$work/partial.json" "module not replayed")
   expect_in '"module-not-kernel-checked:Wallet.Properties"' "$work/partial.json" "module not replayed"
   expect_not_in 'module-not-kernel-checked:Wallet.Model"' "$work/partial.json" "module not replayed"
-  expect_not_in '"result": "(pass|fail)"' "$work/partial.json" "module not replayed"
+  expect_not_in '"result": "fail"' "$work/partial.json" "module not replayed"
+  # Every declaration and the report are inconclusive; only the kernel check,
+  # where the sandbox works, is pass.
+  local n_decl n_inc want_inc
+  n_decl="$(grep -o '"declaration":' "$work/partial.json" | wc -l | tr -d ' ')"
+  n_inc="$(grep -o '"result": "inconclusive"' "$work/partial.json" | wc -l | tr -d ' ')"
+  want_inc=$((n_decl + 2))
   if [ "$expected" = pass ]; then
+    want_inc=$((n_decl + 1))
     expect_in '"inconclusive": \["module-not-kernel-checked:Wallet.Properties"\]' "$work/partial.json" "module not replayed"
   fi
+  [ "$n_decl" -gt 0 ] && [ "$n_inc" = "$want_inc" ] ||
+    { cat "$work/partial.json" >&2; fail "module not replayed: $n_inc inconclusive results for $n_decl declarations, want $want_inc"; }
   ok "module lake check did not replay: inconclusive, naming it"
 
   # A lakefile.lean is code, and Lake prefers it: its default targets cannot be
