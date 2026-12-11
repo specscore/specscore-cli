@@ -307,9 +307,6 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		stepStatus:     stepStatus,
 	}
 	inputs, projErr := inspectFormalProject(out.Provider, root, out.Project)
-	if projErr == nil {
-		projErr = bindFormalProject(root, named, out)
-	}
 	inputs.Fingerprints = map[string]string{}
 	inputs.ModelDigests = map[string]string{}
 	links := map[string][]string{}
@@ -317,6 +314,9 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		inputs.Fingerprints[d.Declaration] = d.Fingerprint
 		inputs.ModelDigests[d.Declaration] = d.Model
 		links[d.Declaration] = d.Formalizes
+	}
+	if projErr == nil {
+		projErr = bindFormalProject(root, named, out.Provider, out.Project, claimedLinks(links))
 	}
 	inputs.RequirementDigests = requirementDigests(root, out.Provider, out.Project, links)
 	rec.Inputs = inputs

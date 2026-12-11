@@ -23,11 +23,11 @@ package runner
 
 import (
 	"fmt"
-	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
 	"github.com/specscore/specscore-cli/pkg/projectdef"
 	"github.com/specscore/specscore-cli/pkg/sourceref"
 )
@@ -35,11 +35,13 @@ import (
 // readFormalConfigFn reads a project's formal block (a test seam).
 var readFormalConfigFn = projectdef.ReadFormalConfig
 
-// bindFormalProject returns nil when the output's project is the formal
+// bindFormalProject returns nil when the provider's project is the formal
 // project configured for the scenario in the repository at root; named is the
-// scenario's `**Formal-Project:**` ("" when it names none).
-func bindFormalProject(root, named string, out providerOutput) error {
-	claimed := filepath.FromSlash(out.Project)
+// scenario's `**Formal-Project:**` ("" when it names none) and links are the
+// canonical links the declarations claim. A live check and a carried-forward
+// record (stillBound) bind through it alike.
+func bindFormalProject(root, named, provider, project string, links []string) error {
+	claimed := filepath.FromSlash(project)
 	configDir := sourceref.ProjectRootFinder(root, root)(filepath.Join(claimed, "_"))
 	configFile := filepath.Join(configDir, projectdef.SpecConfigFile)
 	cfg, err := readFormalConfigFn(configDir)
@@ -49,20 +51,19 @@ func bindFormalProject(root, named string, out providerOutput) error {
 		}
 		return fmt.Errorf("no formal: block in %s", configFile)
 	}
-	projects := cfg.ProjectDirs(out.Provider)
+	projects := cfg.ProjectDirs(provider)
 	var bound projectdef.FormalProjectDir
 	if named != "" {
 		dir, err := evalSymlinksFn(filepath.Join(root, filepath.FromSlash(named)))
 		i := slices.IndexFunc(projects, func(p projectdef.FormalProjectDir) bool { return err == nil && p.Dir == dir })
 		if i < 0 {
-			return fmt.Errorf("**Formal-Project:** %q is not a %s project in the formal: block of %s", named, out.Provider, configFile)
+			return fmt.Errorf("**Formal-Project:** %q is not a %s project in the formal: block of %s", named, provider, configFile)
 		}
 		bound = projects[i]
 	} else {
-		links := claimedLinks(out)
 		var holders []projectdef.FormalProjectDir
 		for _, p := range projects {
-			if holdsLinks(p.Dir, formalProviders[out.Provider].sourceExts, links) {
+			if holdsLinks(p.Dir, formalProviders[provider].sourceExts, links) {
 				holders = append(holders, p)
 			}
 		}
@@ -77,17 +78,31 @@ func bindFormalProject(root, named string, out providerOutput) error {
 		}
 	}
 	if dir, err := evalSymlinksFn(filepath.Join(root, claimed)); err != nil || dir != bound.Dir {
-		return fmt.Errorf("the provider output's project %q is not the scenario's formal project %q", out.Project, bound.Path)
+		return fmt.Errorf("the provider output's project %q is not the scenario's formal project %q", project, bound.Path)
 	}
 	return nil
 }
 
-// claimedLinks returns the canonical form of every link the output's
-// declarations claim, parsed as a `formalizes` directive's target is.
-func claimedLinks(out providerOutput) []string {
+// stillBound reports whether a recorded model check's project is still the
+// formal project its scenario binds, judged exactly as a live run binds it:
+// by the scenario's current **Formal-Project:**, and the repository's current
+// formal: blocks and sources. The links are the record's own (those of its
+// requirement digests); a record without them binds only through a name. A
+// scenario file that cannot be read or parsed names no project.
+func stillBound(root, file string, recorded FormalInputs) bool {
+	named := ""
+	if sc, err := scenario.Parse(file); err == nil {
+		named = sc.FormalProject
+	}
+	return bindFormalProject(root, named, recorded.Provider, recorded.Project, claimedLinks(declarationLinks(recorded.RequirementDigests))) == nil
+}
+
+// claimedLinks returns the canonical form of every link the declarations
+// claim (declaration → links), parsed as a `formalizes` directive's target is.
+func claimedLinks(byDecl map[string][]string) []string {
 	var links []string
-	for _, d := range out.Declarations {
-		for _, l := range d.Formalizes {
+	for _, ls := range byDecl {
+		for _, l := range ls {
 			links = append(links, canonicalFormalizes(l))
 		}
 	}
@@ -104,8 +119,7 @@ func canonicalFormalizes(link string) string {
 	return d.Target.Canonical()
 }
 
-// holdsLinks reports whether the provider sources under dir (outside .lake)
-// carry a `formalizes` line for every link.
+// holdsLinks reports whether the provider sources under dir carry a `formalizes` line for every link.
 func holdsLinks(dir string, exts []string, links []string) bool {
 	carriers := formalizesCarriers(dir, exts)
 	for _, l := range links {
@@ -117,21 +131,16 @@ func holdsLinks(dir string, exts []string, links []string) bool {
 }
 
 // formalizesCarriers maps the canonical form of each `formalizes` target in
-// the provider sources under dir (outside .lake), read with code deps'
-// scanner, to the files that carry it, in path order.
+// the provider sources under dir, selected and read as code deps selects and
+// reads them (sourceref.SourceFiles, ScanFiles), to the files that carry it,
+// in path order.
 func formalizesCarriers(dir string, exts []string) map[string][]string {
 	var files []string
-	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		switch {
-		case err != nil:
-			return nil // an unreadable entry holds no link
-		case d.IsDir() && d.Name() == ".lake":
-			return filepath.SkipDir
-		case !d.IsDir() && slices.Contains(exts, filepath.Ext(path)):
+	for _, path := range sourceref.SourceFiles(dir) {
+		if slices.Contains(exts, filepath.Ext(path)) {
 			files = append(files, path)
 		}
-		return nil
-	})
+	}
 	// A file the scanner cannot read contributes nothing; the rest still count.
 	result, _ := sourceref.ScanFiles(files)
 	carriers := map[string][]string{}

@@ -27,8 +27,8 @@ package runner
 //
 // Links resolve offline (sourceref.LocalResolver, which never fetches) from
 // the declaration's side, exactly as `specscore code deps` resolves them: from
-// each provider source file in the formal project the output names (outside
-// .lake) that carries a `specscore:formalizes` line for the link, against the
+// each provider source file in the formal project the output names (the files
+// code deps scans there, see formalizesCarriers) that carries a `specscore:formalizes` line for the link, against the
 // nearest SpecScore project enclosing that file (sourceref.ProjectResolvers),
 // honouring its specscore.yaml identity and projects: mirrors. The scenario
 // file's location plays no part. A link that no file carries, that resolves

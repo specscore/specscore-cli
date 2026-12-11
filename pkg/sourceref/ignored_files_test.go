@@ -174,3 +174,36 @@ func TestExpandGlobPattern_OnlyRegularFiles(t *testing.T) {
 		}
 	}
 }
+
+// SourceFiles lists a directory's files as code deps sees them: inside a git
+// work tree without the ignored ones, outside it every regular file; always
+// joined to the directory and sorted, whatever the working directory.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:ignored-build-output-not-scanned
+func TestSourceFiles(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{
+		"outside.lean":            "x\n",
+		"models/.gitignore":       ".scratch/\n",
+		"models/B.lean":           "x\n",
+		"models/A/A.lean":         "x\n",
+		"models/.scratch/S.lean":  "x\n",
+		"models/.scratch/s.yaml":  "x\n",
+		"models/A/untracked.lean": "x\n",
+	})
+	runGitIn(t, root, "init", "-q")
+	runGitIn(t, root, "add", "models/B.lean", "models/A/A.lean")
+	chdirT(t, t.TempDir())
+	models := filepath.Join(root, "models")
+	want := []string{filepath.Join(models, ".gitignore"), filepath.Join(models, "A", "A.lean"),
+		filepath.Join(models, "A", "untracked.lean"), filepath.Join(models, "B.lean")}
+	if got := SourceFiles(models); !slices.Equal(got, want) {
+		t.Fatalf("in git: %v, want %v", got, want)
+	}
+
+	plain := t.TempDir()
+	writeTree(t, plain, map[string]string{"b/x.lean": "x\n", "a.lean": "x\n", ".gitignore": "b/\n"})
+	want = []string{filepath.Join(plain, ".gitignore"), filepath.Join(plain, "a.lean"), filepath.Join(plain, "b", "x.lean")}
+	if got := SourceFiles(plain); !slices.Equal(got, want) {
+		t.Fatalf("outside git: %v, want %v", got, want)
+	}
+}

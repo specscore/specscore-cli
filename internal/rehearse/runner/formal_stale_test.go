@@ -161,6 +161,8 @@ func TestAttachPriorEvidence(t *testing.T) {
 	inputs.ModelDigests = map[string]string{"d": "2"}
 	confInputs := inputs
 	confInputs.ImplementationDigest = implementationDigest(root, []string{"go"}, "c1", false)
+	// The model record keeps its declaration's links, which bind it again.
+	inputs.RequirementDigests = requirementDigests(root, "lean4", "formal", map[string][]string{"d": recordedLinks})
 	prior := RunReport{Scenarios: []ScenarioReport{
 		{File: "spec/model.md", Formal: scenario.FormalModel, ModelEvidence: &ModelEvidence{Commit: "c1", Result: "pass", EvidenceClass: "model_proved", Inputs: inputs}},
 		{File: "spec/conf.md", Formal: scenario.FormalConformance, EvidenceAuthority: "deterministically_verified",
@@ -244,6 +246,7 @@ func TestSamePriorFileAndRoots(t *testing.T) {
 	root := t.TempDir()
 	makeLeanProject(t, root, "p")
 	in, _ := inspectFormalProject("lean4", root, "p")
+	in.RequirementDigests = requirementDigests(root, "lean4", "p", map[string][]string{"d": recordedLinks})
 	prior := RunReport{Scenarios: []ScenarioReport{{File: filepath.Join(root, "m.md"), Formal: scenario.FormalModel,
 		ModelEvidence: &ModelEvidence{Commit: "c1", Inputs: in}}}}
 	got := []ScenarioReport{{File: filepath.Join(root, "m.md"), Status: StatusNotRun}}

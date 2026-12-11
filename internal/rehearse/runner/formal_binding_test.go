@@ -283,3 +283,146 @@ func TestReqTextCarryingFile(t *testing.T) {
 		t.Fatalf("carriers resolving to different sections: %q, want unknown", got)
 	}
 }
+
+// bindingRepo lays out models/reference, models/current and models/next, all
+// listed in the root's formal: block, with the recorded links carried by
+// current and next, and records a check of current that the scenario at
+// root/m.md names. It returns the root and the persisted report.
+func bindingRepo(t *testing.T) (string, RunReport) {
+	t.Helper()
+	noGit(t)
+	root := t.TempDir()
+	for _, p := range []string{"models/reference", "models/current", "models/next"} {
+		dir := makeLeanProject(t, root, p)
+		if p == "models/reference" {
+			if err := os.Remove(filepath.Join(dir, "Links.lean")); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	scenarioFile(t, root, "models/current")
+	claimed := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) { m["project"] = "models/current" })
+	rep, status := runNamed(t, claimed, root, "models/current")
+	if status != StatusPass {
+		t.Fatalf("record: %s %q", status, rep.Detail)
+	}
+	rep.File, rep.Formal = filepath.Join(root, "m.md"), "model"
+	return root, roundTrip(t, RunReport{Scenarios: []ScenarioReport{rep}})
+}
+
+// scenarioFile writes root/m.md, a model scenario naming project ("" for none).
+func scenarioFile(t *testing.T, root, project string) {
+	t.Helper()
+	body := "# Rehearse: m\n\n**Formal:** model\n**Evidence-Output:** check.json\n"
+	if project != "" {
+		body += "**Formal-Project:** " + project + "\n"
+	}
+	writeFile(t, filepath.Join(root, "m.md"), body+"\n```bash\ntrue\n```\n")
+}
+
+// judgedBinding judges root/m.md's prior evidence as an excluded run does.
+func judgedBinding(t *testing.T, root string, prior RunReport) FormalStaleness {
+	t.Helper()
+	got := []ScenarioReport{{File: filepath.Join(root, "m.md"), Status: StatusNotRun}}
+	AttachPriorEvidence(got, prior, root, nil)
+	return got[0].PriorEvidence[0].Staleness
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:output-bound-to-configured-project — carried-forward model evidence is bound again: once the scenario names another project, or the formal: block binds another one, the record is stale (third review of #265, major 1)
+func TestPriorEvidenceRebinds(t *testing.T) {
+	root, prior := bindingRepo(t)
+	if st := judgedBinding(t, root, prior); st.Status != FormalCurrent {
+		t.Fatalf("unchanged binding: %+v", st)
+	}
+	scenarioFile(t, root, "models/next")
+	if st := judgedBinding(t, root, prior); st.Status != FormalStale || st.Reason != "formal_project_not_bound" {
+		t.Errorf("label names models/next: %+v", st)
+	}
+
+	root, prior = bindingRepo(t)
+	scenarioFile(t, root, "")
+	writeFormalConfig(t, root, "models/reference", "models/next")
+	if st := judgedBinding(t, root, prior); st.Status != FormalStale || st.Reason != "formal_project_not_bound" {
+		t.Fatalf("formal: block binds models/next: %+v", st)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:output-bound-to-configured-project — the carrier scan reads the files code deps reads: a Git-ignored copy of a carrier, under its own specscore.yaml, neither carries the link nor changes its digest (third review of #265, major 2)
+func TestCarriersSkipGitIgnored(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "git@github.com:acme/mono.git"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	const link = "feature/wallet#req:reserve"
+	const section = "#### REQ: reserve\n\nThe models project's reserve text."
+	models := makeLeanProject(t, root, "models")
+	writeFile(t, filepath.Join(models, "specscore.yaml"), "project:\n  title: models\nformal:\n  lean4:\n    projects:\n      - models\n")
+	writeFile(t, filepath.Join(models, "spec", "features", "wallet", "README.md"), "# Feature: wallet\n\n## Requirements\n\n"+section+"\n")
+	leanLinks(t, models, "Reserve.lean", link)
+	scratch := filepath.Join(models, ".scratch")
+	writeFile(t, filepath.Join(models, ".gitignore"), ".scratch/\n")
+	writeFile(t, filepath.Join(scratch, "specscore.yaml"), "project:\n  title: scratch\n")
+	writeFile(t, filepath.Join(scratch, "spec", "features", "wallet", "README.md"), "# Feature: wallet\n\n## Requirements\n\n#### REQ: reserve\n\nScratch text.\n")
+	leanLinks(t, scratch, "Reserve.lean", link)
+	gitAt(t, root, "c1")
+	check := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) {
+		m["project"] = "models"
+		for _, d := range m["declarations"].([]any) {
+			d.(map[string]any)["formalizes"] = []any{link}
+		}
+	})
+	rep, _ := runModel(t, check, root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
+	if rep.ModelEvidence == nil {
+		t.Fatalf("no model record: %+v", rep)
+	}
+	if got, want := rep.ModelEvidence.Inputs.RequirementDigests["Wallet.Credits.cashOut_forfeits_bonus"][link], "sha256:"+sha256Hex([]byte(section)); got != want {
+		t.Fatalf("digest %q, want the tracked carrier's %q", got, want)
+	}
+	// Binding selects the same files: once only the ignored copy carries the
+	// link, the project no longer holds it.
+	claimed := []string{canonicalFormalizes(link)}
+	if !holdsLinks(models, []string{".lean"}, claimed) {
+		t.Fatal("the tracked carrier does not hold the link")
+	}
+	if err := os.Remove(filepath.Join(models, "Reserve.lean")); err != nil {
+		t.Fatal(err)
+	}
+	if holdsLinks(models, []string{".lean"}, claimed) {
+		t.Fatal("a Git-ignored copy holds the link")
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:output-bound-to-configured-project — Sol's input: the check ran through the alias models/current → reference and recorded the canonical models/reference; once the alias points to models/next, the carried-forward record is stale (third review of #265, major 1)
+func TestPriorEvidenceRebindsAlias(t *testing.T) {
+	noGit(t)
+	root := t.TempDir()
+	makeLeanProject(t, root, "models/reference")
+	makeLeanProject(t, root, "models/next")
+	alias := filepath.Join(root, "models", "current")
+	if err := os.Symlink("reference", alias); err != nil {
+		t.Fatal(err)
+	}
+	writeFormalConfig(t, root, "models/current", "models/next")
+	scenarioFile(t, root, "models/current")
+	claimed := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) { m["project"] = "models/reference" })
+	rep, status := runNamed(t, claimed, root, "models/current")
+	if status != StatusPass {
+		t.Fatalf("record: %s %q", status, rep.Detail)
+	}
+	rep.File, rep.Formal = filepath.Join(root, "m.md"), "model"
+	prior := roundTrip(t, RunReport{Scenarios: []ScenarioReport{rep}})
+	if st := judgedBinding(t, root, prior); st.Status != FormalCurrent {
+		t.Fatalf("alias unchanged: %+v", st)
+	}
+	if err := os.Remove(alias); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("next", alias); err != nil {
+		t.Fatal(err)
+	}
+	if st := judgedBinding(t, root, prior); st.Status != FormalStale || st.Reason != "formal_project_not_bound" {
+		t.Fatalf("alias switched to models/next: %+v", st)
+	}
+}

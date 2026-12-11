@@ -72,13 +72,19 @@ the `formal:` block of the nearest SpecScore project enclosing the claimed proje
 `specscore.yaml` `code deps` reads for that project's sources. The scenario's formal
 project is the one its `**Formal-Project:**` names, which must be listed for the
 provider; otherwise it is the one listed project whose sources carry a
-`specscore:formalizes` line for every link the output's declarations claim, as
-`code deps` scans them. The claimed and the bound project are compared as directories
+`specscore:formalizes` line for every link the output's declarations claim. Sources are
+the files `code deps` scans: inside a Git work tree only those Git does not ignore,
+otherwise every file. The claimed and the bound project are compared as directories
 after resolving symbolic links. No `formal:` block, a malformed one, no project or
 more than one project holding the links (with none named), a named path that is not
 listed, or a claimed project that is another directory makes the check inconclusive,
 so it can never be `model_proved`. The record keeps everything else as for any
-inconclusive check.
+inconclusive check. A model record carried forward by an excluded run is bound again
+the same way, from the scenario's current `**Formal-Project:**`, the current `formal:`
+blocks and sources, and the links of the record's requirement digests. When that binding
+fails, or binds a directory other than the recorded `project`, the record is
+`stale` (`formal_project_not_bound`). A record without links binds only through a named
+project.
 
 #### REQ: model-proved-derived
 
@@ -149,8 +155,8 @@ match. An implementation-only change never makes a model record stale.
 A model record also holds, per declaration, a digest of the text of each REQ or AC
 the declaration formalizes, read from the provider output's `formalizes` links and
 resolved offline from the declaration's side, exactly as `specscore code deps` resolves
-it: from each source file in the formal project the output names (outside `.lake`)
-that carries a `specscore:formalizes` line for the link, in the SpecScore project
+it: from each source file in the formal project the output names (selected as for
+binding) that carries a `specscore:formalizes` line for the link, in the SpecScore project
 nearest that file, never from the scenario file. A link no file carries, or whose
 carrying files resolve to different sections, has an unknown digest (`""`). Put a doc
 comment's closing `-/` on its own line, never after the link on the `formalizes` line:
@@ -163,7 +169,9 @@ of the lines joined with `\n`. When a recorded digest differs from the current o
 the REQ or AC is gone or does not resolve, or the record has no digests for a
 declaration (or none at all, written before this rule), the model
 record's `statement_approval` is `reconfirm`; its proof status and conformance
-records stay as the other inputs leave them. Any other row that the table marks for
+records stay as the other inputs and the project binding leave them (a record with no
+digests at all has no links, so its scenario must name the project, or the carried
+record is `stale`; see provider-output-bound-to-project). Any other row that the table marks for
 statement approval sets `reconfirm` too.
 
 The baseline is the previous report's record, so a requirement text change is flagged
@@ -248,7 +256,7 @@ before this feature.
 
 **Given** a repository whose `formal:` block lists `models/reference` and `models/current`, and a passing, approved check output that names `models/current`
 **When** both projects hold the linked propositions and the scenario names none, or the scenario names `models/reference`, or only `models/reference` holds them, or no `formal:` block lists the project
-**Then** the check is inconclusive and never `model_proved`; when only `models/current` holds them, or the scenario names it, the output counts
+**Then** the check is inconclusive and never `model_proved`; when only `models/current` holds them, or the scenario names it, the output counts; a Git-ignored copy of a carrying file, under its own `specscore.yaml`, carries no link; and a carried-forward record of `models/current` is stale once the scenario names `models/next` or the `formal:` block binds another project
 
 ### AC: model-evidence-sets-no-implementation-status
 

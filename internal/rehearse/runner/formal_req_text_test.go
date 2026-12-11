@@ -186,9 +186,16 @@ func TestReqTextOlderRecord(t *testing.T) {
 	if err := jsonv1.Unmarshal(older, &old); err != nil {
 		t.Fatal(err)
 	}
+	// Without its links the older record binds only through a name: unnamed
+	// it is stale, named it is current but its statements need reconfirming.
 	model, _ := judgeReqText(t, root, old)
+	if model["status"] != FormalStale || model["reason"] != "formal_project_not_bound" {
+		t.Fatalf("older record, unnamed: %v", model)
+	}
+	scenarioFile(t, root, ".")
+	model, _ = judgeReqText(t, root, old)
 	if model["status"] != FormalCurrent || model["statement_approval"] != ApprovalReconfirm {
-		t.Fatalf("older record: %v", model)
+		t.Fatalf("older record, named: %v", model)
 	}
 }
 

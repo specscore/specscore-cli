@@ -209,10 +209,7 @@ func ExpandGlobPattern(pattern string) ([]string, error) {
 		return nil, err
 	}
 
-	candidates, inGit := gitListFilesFn()
-	if !inGit {
-		candidates = walkFiles()
-	}
+	candidates := listFiles(".")
 	match := globMatcher(pattern)
 	var matches []string
 	for _, path := range candidates {
@@ -222,6 +219,32 @@ func ExpandGlobPattern(pattern string) ([]string, error) {
 	}
 	sort.Strings(matches)
 	return matches, nil
+}
+
+// SourceFiles returns the regular files below dir that code deps would scan
+// there, joined to dir and sorted: inside a git work tree the files git does
+// not ignore, otherwise every file (cli/code/deps#req:ignored-files-excluded).
+// A reader that must agree with code deps on which files carry a link uses it.
+func SourceFiles(dir string) []string {
+	var files []string
+	for _, rel := range listFiles(dir) {
+		path := filepath.Join(dir, filepath.FromSlash(rel))
+		if isRegularFile(path) {
+			files = append(files, path)
+		}
+	}
+	sort.Strings(files)
+	return files
+}
+
+// listFiles lists the candidate files below dir, slash-separated and relative
+// to it: git's view inside a work tree, else a walk.
+func listFiles(dir string) []string {
+	candidates, inGit := gitListFilesFn(dir)
+	if !inGit {
+		candidates = walkFiles(dir)
+	}
+	return candidates
 }
 
 // isRegularFile reports whether path, following a symlink, is a regular file.
@@ -242,8 +265,10 @@ var gitListFilesFn = gitListFiles
 // caller keeps only regular files: index entries missing from the working
 // tree and submodule checkouts are dropped there.
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:ignored-files-excluded
-func gitListFiles() ([]string, bool) {
-	out, err := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard").Output()
+func gitListFiles(dir string) ([]string, bool) {
+	cmd := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	cmd.Dir = dir
+	out, err := cmd.Output()
 	if err != nil {
 		return nil, false
 	}
@@ -259,17 +284,18 @@ func gitListFiles() ([]string, bool) {
 	return files, true
 }
 
-// walkFiles lists every non-directory entry below the working directory.
-func walkFiles() []string {
+// walkFiles lists every non-directory entry below dir, relative to it.
+func walkFiles(dir string) []string {
 	var files []string
-	filepath.Walk(".", func(path string, info os.FileInfo, err error) error { //nolint:errcheck
+	filepath.Walk(dir, func(path string, info os.FileInfo, err error) error { //nolint:errcheck
 		if err != nil {
 			return nil
 		}
 		if info.IsDir() {
 			return nil
 		}
-		files = append(files, filepath.ToSlash(path))
+		rel, _ := filepath.Rel(dir, path) // path lies below dir
+		files = append(files, filepath.ToSlash(rel))
 		return nil
 	})
 	return files

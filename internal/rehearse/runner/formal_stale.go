@@ -332,6 +332,8 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 		ev.Staleness.Status, ev.Staleness.Reason = FormalStale, "recorded_from_dirty_worktree"
 	case ev.Commit == "":
 		ev.Staleness.Status, ev.Staleness.Reason = FormalStale, "recorded_without_commit"
+	case ev.Formal != scenario.FormalConformance && !stillBound(root, file, recorded):
+		ev.Staleness.Status, ev.Staleness.Reason = FormalStale, "formal_project_not_bound"
 	}
 	return ev
 }
