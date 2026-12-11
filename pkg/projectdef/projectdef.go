@@ -693,7 +693,7 @@ func ReadSpecConfig(dir string) (SpecConfig, error) {
 		return cfg, emptyFormalErr()
 	}
 	if cfg.Formal != nil {
-		if err := cfg.Formal.ValidateOnDisk(dir); err != nil {
+		if err := cfg.Formal.ValidateOnDisk(RepositoryBoundary(dir, cfg)); err != nil {
 			return cfg, err
 		}
 	}

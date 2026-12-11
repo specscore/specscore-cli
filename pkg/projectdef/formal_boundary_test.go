@@ -1,0 +1,122 @@
+package projectdef
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func gitRun(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+// checkout makes a git checkout whose origin is github.com/acme/mono, with a
+// project nested at examples/w and a sibling Lean project at examples/lean.
+// config is the nested project's specscore.yaml body below the header.
+func checkout(t *testing.T, config string) (top, nested string) {
+	t.Helper()
+	top = t.TempDir()
+	gitRun(t, top, "init", "-q")
+	gitRun(t, top, "remote", "add", "origin", "https://github.com/acme/mono.git")
+	writeFormalFile(t, filepath.Join(top, "examples", "lean", "lean-toolchain"), "x\n")
+	writeFormalFile(t, filepath.Join(top, "examples", "w", "lean", "lean-toolchain"), "x\n")
+	writeFormalFile(t, filepath.Join(top, "examples", "w", SpecConfigFile), SchemaHeader+"\n\n"+config)
+	return top, filepath.Join(top, "examples", "w")
+}
+
+// A nested project that shares the checkout's origin identity is bounded by
+// the checkout root, and its paths are relative to it, as same-repository
+// links are (review finding 6).
+func TestFormalPathsOfNestedProjectAreCheckoutRelative(t *testing.T) {
+	_, nested := checkout(t, lean4Block("examples/lean", "examples/w/lean"))
+	cfg, err := ReadSpecConfig(nested)
+	if err != nil {
+		t.Fatalf("a project sharing the checkout's identity resolves paths from the checkout root: %v", err)
+	}
+	if got := cfg.Formal.Providers[FormalProviderLean4].Projects; len(got) != 2 {
+		t.Fatalf("projects = %v", got)
+	}
+	// A symlink to a sibling inside the checkout stays inside the boundary.
+	_, nested = checkout(t, lean4Block("examples/w/alias"))
+	if err := os.Symlink(filepath.Join(filepath.Dir(nested), "lean"), filepath.Join(nested, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadSpecConfig(nested); err != nil {
+		t.Fatalf("in-checkout symlink: %v", err)
+	}
+	// A path that is only valid relative to the nested directory is not found.
+	_, nested = checkout(t, lean4Block("lean"))
+	if _, err := ReadSpecConfig(nested); err == nil || !strings.Contains(err.Error(), `"lean" does not exist`) {
+		t.Fatalf("paths are checkout-relative, so `lean` is missing: %v", err)
+	}
+}
+
+// A project that is independently identified (its declared identity is not the
+// checkout's origin) is a repository of its own, bounded by its directory.
+func TestFormalPathsOfIndependentProjectStayInItsDirectory(t *testing.T) {
+	cfgBody := "project:\n  host: github.com\n  org: other\n  repo: vendored\n" + lean4Block("lean")
+	_, nested := checkout(t, cfgBody)
+	if _, err := ReadSpecConfig(nested); err != nil {
+		t.Fatalf("own-directory paths: %v", err)
+	}
+	// Its sibling inside the same checkout is outside its boundary.
+	cfgBody = "project:\n  host: github.com\n  org: other\n  repo: vendored\n" + lean4Block("link")
+	top, nested := checkout(t, cfgBody)
+	if err := os.Symlink(filepath.Join(top, "examples", "lean"), filepath.Join(nested, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadSpecConfig(nested); err == nil || !strings.Contains(err.Error(), "outside the repository root") {
+		t.Fatalf("an independent project must not reach its sibling: %v", err)
+	}
+	// Likewise a project outside git.
+	root := formalRoot(t, lean4Block("specs/credits/formal"))
+	if _, err := ReadSpecConfig(root); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The path spelling that passes the shape check is the one looked up on disk
+// (review finding 7).
+func TestFormalBackslashSeparatorsAreLookedUpAsSlashes(t *testing.T) {
+	root := formalRoot(t, lean4Block(`specs\credits\formal`))
+	if _, err := ReadSpecConfig(root); err != nil {
+		t.Fatalf("a backslash path that passes the shape check must resolve: %v", err)
+	}
+}
+
+// Two entries that name the same directory are caught by directory identity,
+// not by string comparison: a case variant on a case-insensitive volume, or a
+// symlink alias.
+func TestFormalOverlapUsesDirectoryIdentity(t *testing.T) {
+	root := formalRoot(t, lean4Block("specs/credits/formal", "SPECS/credits/formal"))
+	probe := filepath.Join(root, "SPECS")
+	if _, err := os.Stat(probe); err != nil {
+		t.Skip("case-sensitive volume: the case variant names another directory")
+	}
+	if _, err := ReadSpecConfig(root); err == nil || !strings.Contains(err.Error(), "duplicates or nests") {
+		t.Fatalf("case variants of one directory must overlap: %v", err)
+	}
+}
+
+// The pinned toolchain must be a regular file inside the boundary (review
+// finding 9).
+func TestFormalToolchainMustBeRegularFileInsideRepository(t *testing.T) {
+	root := formalRoot(t, lean4Block("specs/credits/other"))
+	outside := t.TempDir()
+	writeFormalFile(t, filepath.Join(outside, "lean-toolchain"), "x\n")
+	if err := os.MkdirAll(filepath.Join(root, "specs", "credits", "other"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "lean-toolchain"), filepath.Join(root, "specs", "credits", "other", "lean-toolchain")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadSpecConfig(root); err == nil || !strings.Contains(err.Error(), "lean-toolchain") {
+		t.Fatalf("a toolchain symlink pointing outside the repository must be rejected: %v", err)
+	}
+}

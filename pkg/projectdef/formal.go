@@ -1,14 +1,17 @@
 package projectdef
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
 	"strings"
 
+	"github.com/specscore/specscore-cli/pkg/gitremote"
 	"gopkg.in/yaml.v3"
 )
 
@@ -86,23 +89,32 @@ func (f *FormalConfig) UnmarshalYAML(node *yaml.Node) error {
 	}
 	f.Providers = map[string]FormalProviderConfig{}
 	var listed []formalListedPath
+	firstLine := map[string]int{}
 	for i := 0; i+1 < len(node.Content); i += 2 {
-		name, val := node.Content[i].Value, node.Content[i+1]
+		keyNode, val := node.Content[i], node.Content[i+1]
+		name := keyNode.Value
 		entry := "formal." + name
 		if _, ok := formalToolchainFiles[name]; !ok {
 			return formalErr(entry, "unknown formal provider; supported providers: %s", supportedFormalProviders())
 		}
-		var provider FormalProviderConfig
+		// A second key must not overwrite the first: two declarations could
+		// hide an invalid one before it is ever validated.
+		if line, dup := firstLine[name]; dup {
+			return formalErr(entry, "duplicate provider key (first declared on line %d)", line)
+		}
+		firstLine[name] = keyNode.Line
 		if val.Kind != yaml.MappingNode {
 			return formalErr(entry, "must be a mapping with a `projects` list")
 		}
+		items, err := formalProjectItems(entry, val)
+		if err != nil {
+			return err
+		}
+		var provider FormalProviderConfig
 		if err := val.Decode(&provider); err != nil {
 			return formalErr(entry, "cannot be read: %v", err)
 		}
-		if len(provider.Projects) == 0 {
-			return formalErr(entry+".projects", "must be a non-empty list of repository-root-relative paths")
-		}
-		for j, raw := range provider.Projects {
+		for j, raw := range items {
 			cleaned, err := cleanFormalProject(fmt.Sprintf("%s.projects[%d]", entry, j), raw)
 			if err != nil {
 				return err
@@ -112,6 +124,42 @@ func (f *FormalConfig) UnmarshalYAML(node *yaml.Node) error {
 		f.Providers[name] = provider
 	}
 	return checkFormalOverlap(listed)
+}
+
+// formalProjectItems reads a provider's `projects` list from its YAML nodes,
+// before any decoding can coerce or drop an entry: it must be a non-empty
+// sequence whose every item is a string scalar.
+func formalProjectItems(entry string, provider *yaml.Node) ([]string, error) {
+	var list *yaml.Node
+	for i := 0; i+1 < len(provider.Content); i += 2 {
+		if provider.Content[i].Value == "projects" {
+			list = provider.Content[i+1]
+		}
+	}
+	if list == nil || list.Kind != yaml.SequenceNode || len(list.Content) == 0 {
+		return nil, formalErr(entry+".projects", "must be a non-empty list of repository-root-relative paths")
+	}
+	items := make([]string, len(list.Content))
+	for j, item := range list.Content {
+		if item.Kind != yaml.ScalarNode || item.Tag != "!!str" {
+			return nil, formalErr(fmt.Sprintf("%s.projects[%d]", entry, j), "must be a non-empty string path, not %s", formalNodeKind(item))
+		}
+		items[j] = item.Value
+	}
+	return items, nil
+}
+
+func formalNodeKind(n *yaml.Node) string {
+	switch {
+	case n.Kind == yaml.ScalarNode && n.Tag == "!!null":
+		return "null"
+	case n.Kind == yaml.ScalarNode:
+		return "a " + strings.TrimPrefix(n.Tag, "!!") + " value"
+	case n.Kind == yaml.SequenceNode:
+		return "a list"
+	default:
+		return "a mapping"
+	}
 }
 
 func emptyFormalErr() error {
@@ -169,39 +217,119 @@ func pathsOverlap(a, b string) bool {
 	return a == b || a == "." || b == "." || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/")
 }
 
-// ValidateOnDisk checks the file-system half of repo-config#req:formal-block-shape
-// for a block read from root, the directory holding specscore.yaml: each path
-// resolves, after following symlinks, to a directory inside root that holds the
-// provider's pinned toolchain file, and no two paths resolve to the same or
-// nested directories. It returns a *FormalConfigError naming the first
-// offending entry.
-func (f *FormalConfig) ValidateOnDisk(root string) error {
-	realRoot, err := filepath.EvalSymlinks(root)
+// RepositoryBoundary is the repository root a project's `formal.projects`
+// paths are relative to and bounded by. A project nested in a git checkout
+// whose identity is the checkout's origin (what its specscore.yaml declares,
+// completed from the origin) is part of that repository: the checkout root, as
+// for same-repository links. A project with another identity (a vendored copy,
+// a fixture), or outside git, is a repository of its own: its own directory.
+func RepositoryBoundary(dir string, cfg SpecConfig) string {
+	out, err := exec.Command("git", "-C", dir, "rev-parse", "--show-toplevel").Output()
 	if err != nil {
-		return formalErr("formal", "repository root %q cannot be resolved: %v", root, err)
+		return dir
 	}
-	var resolved []formalListedPath
+	var host, org, repo string
+	if cfg.Project != nil {
+		host, org, repo = cfg.Project.Host, cfg.Project.Org, cfg.Project.Repo
+	}
+	var origin string
+	if url, err := gitremote.OriginURL(dir); err == nil {
+		if remote, ok := gitremote.Parse(url); ok {
+			origin = remote.Host + "/" + remote.Owner + "/" + remote.Repo
+			host, org, repo = cmp.Or(host, remote.Host), cmp.Or(org, remote.Owner), cmp.Or(repo, remote.Repo)
+		}
+	}
+	identity := ""
+	if host != "" && org != "" && repo != "" {
+		identity = host + "/" + org + "/" + repo
+	}
+	if identity != origin {
+		return dir
+	}
+	return strings.TrimRight(string(out), "\n")
+}
+
+// ValidateOnDisk checks the file-system half of repo-config#req:formal-block-shape
+// against boundary (RepositoryBoundary): each path, relative to it, resolves
+// after following symlinks to a directory inside it that holds the provider's
+// pinned toolchain as a regular file inside it, and no two paths are the same
+// directory or nested. It returns a *FormalConfigError naming the first
+// offending entry.
+func (f *FormalConfig) ValidateOnDisk(boundary string) error {
+	realRoot, err := filepath.EvalSymlinks(boundary)
+	if err != nil {
+		return formalErr("formal", "repository root %q cannot be resolved: %v", boundary, err)
+	}
+	var resolved []formalResolvedDir
 	for _, name := range f.ProviderNames() {
 		for j, raw := range f.Providers[name].Projects {
 			entry := fmt.Sprintf("formal.%s.projects[%d]", name, j)
-			real, err := filepath.EvalSymlinks(filepath.Join(realRoot, filepath.FromSlash(raw)))
+			// The shape check treats `\` as a separator, so lookup does too.
+			slashed := strings.ReplaceAll(raw, `\`, "/")
+			real, err := filepath.EvalSymlinks(filepath.Join(realRoot, filepath.FromSlash(slashed)))
 			if err != nil {
 				return formalErr(entry, "%q does not exist or cannot be resolved: %v", raw, err)
 			}
-			if real != realRoot && !strings.HasPrefix(real, realRoot+string(filepath.Separator)) {
+			if !within(realRoot, real) {
 				return formalErr(entry, "%q resolves to %q, outside the repository root", raw, real)
 			}
 			if info, err := os.Stat(real); err != nil || !info.IsDir() {
 				return formalErr(entry, "%q is not a directory", raw)
 			}
 			toolchain := formalToolchainFiles[name]
-			if info, err := os.Stat(filepath.Join(real, toolchain)); err != nil || info.IsDir() {
-				return formalErr(entry, "%q has no %s file; each formal project pins its own toolchain", raw, toolchain)
+			pinned, err := filepath.EvalSymlinks(filepath.Join(real, toolchain))
+			if err != nil || !within(realRoot, pinned) {
+				return formalErr(entry, "%q has no %s file inside the repository; each formal project pins its own toolchain", raw, toolchain)
 			}
-			resolved = append(resolved, formalListedPath{entry: entry, raw: raw, path: filepath.ToSlash(real)})
+			if info, err := os.Stat(pinned); err != nil || !info.Mode().IsRegular() {
+				return formalErr(entry, "%q has no %s file inside the repository; each formal project pins its own toolchain", raw, toolchain)
+			}
+			resolved = append(resolved, formalResolvedDir{entry: entry, raw: raw, dir: real})
 		}
 	}
-	return checkFormalOverlap(resolved)
+	return checkResolvedOverlap(resolved)
+}
+
+// within reports whether path is root or lies below it.
+func within(root, path string) bool {
+	return path == root || strings.HasPrefix(path, root+string(filepath.Separator))
+}
+
+type formalResolvedDir struct {
+	entry, raw, dir string
+}
+
+// checkResolvedOverlap rejects two entries that are the same directory or one
+// inside the other, by directory identity (os.SameFile) rather than by
+// spelling, so case variants on a case-insensitive volume and symlink aliases
+// are caught.
+func checkResolvedOverlap(dirs []formalResolvedDir) error {
+	for j := 1; j < len(dirs); j++ {
+		for i := 0; i < j; i++ {
+			if sameOrNested(dirs[i].dir, dirs[j].dir) {
+				return formalErr(dirs[j].entry, "%q duplicates or nests with %s (%q); formal projects must not equal, contain or sit inside one another", dirs[j].raw, dirs[i].entry, dirs[i].raw)
+			}
+		}
+	}
+	return nil
+}
+
+// sameOrNested reports whether a and b are the same directory, or either is an
+// ancestor of the other. Both exist: they were just resolved.
+func sameOrNested(a, b string) bool {
+	return isSameOrAncestor(a, b) || isSameOrAncestor(b, a)
+}
+
+func isSameOrAncestor(ancestor, dir string) bool {
+	want, _ := os.Stat(ancestor)
+	for p := dir; ; p = filepath.Dir(p) {
+		if info, err := os.Stat(p); err == nil && os.SameFile(want, info) {
+			return true
+		}
+		if parent := filepath.Dir(p); parent == p {
+			return false
+		}
+	}
 }
 
 // formalBlockIsNull reports whether the top-level `formal:` key is present
