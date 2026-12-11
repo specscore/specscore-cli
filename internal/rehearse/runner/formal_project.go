@@ -107,6 +107,19 @@ func canonicalFormalizes(link string) string {
 // holdsLinks reports whether the provider sources under dir (outside .lake)
 // carry a `formalizes` line for every link.
 func holdsLinks(dir string, exts []string, links []string) bool {
+	carriers := formalizesCarriers(dir, exts)
+	for _, l := range links {
+		if len(carriers[l]) == 0 {
+			return false
+		}
+	}
+	return len(links) > 0
+}
+
+// formalizesCarriers maps the canonical form of each `formalizes` target in
+// the provider sources under dir (outside .lake), read with code deps'
+// scanner, to the files that carry it, in path order.
+func formalizesCarriers(dir string, exts []string) map[string][]string {
 	var files []string
 	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		switch {
@@ -121,18 +134,16 @@ func holdsLinks(dir string, exts []string, links []string) bool {
 	})
 	// A file the scanner cannot read contributes nothing; the rest still count.
 	result, _ := sourceref.ScanFiles(files)
-	held := map[string]bool{}
-	for _, ls := range result.Formalizes {
-		for _, l := range ls {
-			held[l.Target.Canonical()] = true
+	carriers := map[string][]string{}
+	for _, file := range files {
+		for _, l := range result.Formalizes[file] {
+			key := l.Target.Canonical()
+			if !slices.Contains(carriers[key], file) {
+				carriers[key] = append(carriers[key], file)
+			}
 		}
 	}
-	for _, l := range links {
-		if !held[l] {
-			return false
-		}
-	}
-	return len(links) > 0
+	return carriers
 }
 
 // projectPaths lists the projects' configured paths.

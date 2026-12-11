@@ -324,7 +324,7 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 	if ev.Formal == scenario.FormalConformance {
 		current.ImplementationDigest = implementationDigest(root, ev.ImplementationPaths, sha, dirty)
 	} else {
-		current.RequirementDigests = requirementDigests(root, recorded.Project, declarationLinks(recorded.RequirementDigests))
+		current.RequirementDigests = requirementDigests(root, recorded.Provider, recorded.Project, declarationLinks(recorded.RequirementDigests))
 	}
 	ev.Staleness = EvaluateFormalStaleness(ev.Formal, recorded, current)
 	switch {

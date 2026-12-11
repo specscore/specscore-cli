@@ -238,3 +238,48 @@ func TestFormalProjectBindingNestedProjectIsFormalProject(t *testing.T) {
 		t.Fatalf("nested formal project: status %s class %s detail %q", status, rep.EvidenceClass, rep.Detail)
 	}
 }
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — a link resolves from the Lean file that carries it, as code deps resolves it: one formal project, models, with a SpecScore project at models and another at models/Wallet, each with its own text for the same short link, and the theorem in models/Wallet/Reserve.lean (second review of #265, major 2)
+func TestReqTextCarryingFile(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "git@github.com:acme/mono.git"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	const link = "feature/wallet#req:reserve"
+	const walletSection = "#### REQ: reserve\n\nThe Wallet project's reserve text."
+	models := makeLeanProject(t, root, "models")
+	writeFile(t, filepath.Join(models, "specscore.yaml"), "project:\n  title: models\nformal:\n  lean4:\n    projects:\n      - models\n")
+	writeFile(t, filepath.Join(models, "spec", "features", "wallet", "README.md"), "# Feature: wallet\n\n## Requirements\n\n#### REQ: reserve\n\nThe models project's reserve text.\n")
+	writeFile(t, filepath.Join(models, "Wallet", "specscore.yaml"), "project:\n  title: wallet\n")
+	writeFile(t, filepath.Join(models, "Wallet", "spec", "features", "wallet", "README.md"), "# Feature: wallet\n\n## Requirements\n\n"+walletSection+"\n")
+	leanLinks(t, filepath.Join(models, "Wallet"), "Reserve.lean", link)
+	gitAt(t, root, "c1")
+	check := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) {
+		m["project"] = "models"
+		for _, d := range m["declarations"].([]any) {
+			d.(map[string]any)["formalizes"] = []any{link}
+		}
+	})
+	digest := func() string {
+		rep, _ := runModel(t, check, root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
+		if rep.ModelEvidence == nil {
+			t.Fatalf("no model record: %+v", rep)
+		}
+		return rep.ModelEvidence.Inputs.RequirementDigests["Wallet.Credits.cashOut_forfeits_bonus"][link]
+	}
+	if got, want := digest(), "sha256:"+sha256Hex([]byte(walletSection)); got != want {
+		t.Fatalf("digest %q, want the models/Wallet section %q", got, want)
+	}
+	// A second carrier that resolves to the same section changes nothing.
+	leanLinks(t, filepath.Join(models, "Wallet", "Sub"), "More.lean", link)
+	if got, want := digest(), "sha256:"+sha256Hex([]byte(walletSection)); got != want {
+		t.Fatalf("two carriers, one section: %q, want %q", got, want)
+	}
+	// A carrier that resolves to another section makes the text unknown.
+	leanLinks(t, models, "Other.lean", link)
+	if got := digest(); got != "" {
+		t.Fatalf("carriers resolving to different sections: %q, want unknown", got)
+	}
+}

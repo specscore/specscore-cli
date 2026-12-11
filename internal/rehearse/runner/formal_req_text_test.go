@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
+	"github.com/specscore/specscore-cli/pkg/sourceref"
 )
 
 const (
@@ -220,15 +221,30 @@ func TestRequirementSectionParsing(t *testing.T) {
 
 func TestRequirementDigestResolution(t *testing.T) {
 	root, _ := reqTextRepo(t)
-	if got := requirementDigests(root, ".", nil); len(got) != 0 {
+	// A Feature citation without a REQ or AC names no section.
+	whole, err := sourceref.ParseReference("specscore:feature/wallet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := requirementDigest(sourceref.NewLocalResolver(filepath.Join(root, "spec")), whole); d != "" {
+		t.Fatalf("a whole Feature has a digest: %q", d)
+	}
+	if got := requirementDigests(root, "lean4", ".", nil); len(got) != 0 {
 		t.Fatalf("no links: %v", got)
 	}
-	// A project outside the repository resolves in the root's project.
-	outside := requirementDigests(root, "../elsewhere", map[string][]string{"d": {reqReserve}})
-	if outside["d"][reqReserve] == "" {
-		t.Fatalf("scenario outside the repository: %v", outside)
+	// A project outside the repository carries no link.
+	outside := requirementDigests(root, "lean4", "../elsewhere", map[string][]string{"d": {reqReserve}})
+	if outside["d"][reqReserve] != "" {
+		t.Fatalf("project outside the repository: %v", outside)
 	}
-	digests := requirementDigests(root, ".", map[string][]string{"d": {
+	// A link no source carries is unknown, though its REQ exists.
+	if d := requirementDigests(root, "lean4", ".", map[string][]string{"d": {reqReserve + "x"}}); d["d"][reqReserve+"x"] != "" {
+		t.Fatalf("uncarried link: %v", d)
+	}
+	leanLinks(t, root, "More.lean", "feature/wallet#req:reserve", "https://specscore.org/x",
+		"https://specscore.org/github.com/acme/wallet/spec/features/wallet",
+		"https://specscore.org/github.com/acme/wallet/spec/features/wallet#req:gone")
+	digests := requirementDigests(root, "lean4", ".", map[string][]string{"d": {
 		reqReserve,
 		"feature/wallet#req:reserve",
 		"https://specscore.org/x",
@@ -333,16 +349,25 @@ func TestReqTextNearestProject(t *testing.T) {
 		"# Feature: credit-wallet\n\n## Requirements\n\n#### REQ: paid-first\n\nPaid credits go first.\n")
 	canonical := "https://specscore.org/github.com/acme/mono/services/wallet/spec/features/credit-wallet#req:paid-first"
 	short := "feature/credit-wallet#req:paid-first"
+	for _, dir := range []string{"services/wallet/model", "models"} {
+		leanLinks(t, filepath.Join(root, filepath.FromSlash(dir)), "Links.lean", canonical, short)
+	}
 	links := map[string][]string{"d": {canonical, short}}
-	nested := requirementDigests(root, "services/wallet/model", links)["d"]
+	nested := requirementDigests(root, "lean4", "services/wallet/model", links)["d"]
 	if nested[canonical] == "" || nested[short] != nested[canonical] {
 		t.Errorf("from the nested project: %v", nested)
 	}
-	for _, project := range []string{".", "models", "../outside"} {
-		top := requirementDigests(root, project, links)["d"]
-		if top[canonical] != nested[canonical] || top[short] != "" {
-			t.Errorf("from %s: %v", project, top)
-		}
+	if top := requirementDigests(root, "lean4", "models", links)["d"]; top[canonical] != nested[canonical] || top[short] != "" {
+		t.Errorf("from models: %v", top)
+	}
+	// A project that is a link out of the repository carries nothing here.
+	outside := t.TempDir()
+	leanLinks(t, outside, "Links.lean", canonical)
+	if err := os.Symlink(outside, filepath.Join(root, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	if d := requirementDigests(root, "lean4", "linked", links)["d"]; d[canonical] != "" {
+		t.Errorf("a carrier outside the repository: %v", d)
 	}
 }
 
@@ -351,6 +376,7 @@ func TestReqTextACLinks(t *testing.T) {
 	root, _ := reqTextRepo(t)
 	acHolds := "https://specscore.org/github.com/acme/wallet/spec/features/wallet#ac:reserve-holds"
 	acLegacy := "https://specscore.org/github.com/acme/wallet/spec/features/wallet#ac:legacy"
+	leanLinks(t, root, "AC.lean", acHolds, acLegacy)
 	before := recordFirstDigests(t, root, filepath.Join(root, "m.md"), acHolds, acLegacy)
 	if before[acHolds] == "" || before[acLegacy] == "" || before[acHolds] == before[acLegacy] {
 		t.Fatalf("AC digests: %v", before)

@@ -26,15 +26,15 @@ package runner
 //     normalized text.
 //
 // Links resolve offline (sourceref.LocalResolver, which never fetches) from
-// the declaration's side, as `specscore code deps` resolves the same link in
-// the Lean file that carries it: against the nearest SpecScore project
-// enclosing the formal project the provider output names
-// (sourceref.ProjectResolvers), honouring its specscore.yaml identity and
-// projects: mirrors. The scenario file's location plays no part. The output
-// carries no per-declaration source path, so the formal project's directory
-// stands for each declaration's file. A link that does not resolve to exactly
-// one such heading gets the empty digest, which is unknown and never matches:
-// the approval then needs re-confirmation.
+// the declaration's side, exactly as `specscore code deps` resolves them: from
+// each provider source file in the formal project the output names (outside
+// .lake) that carries a `specscore:formalizes` line for the link, against the
+// nearest SpecScore project enclosing that file (sourceref.ProjectResolvers),
+// honouring its specscore.yaml identity and projects: mirrors. The scenario
+// file's location plays no part. A link that no file carries, that resolves
+// to no single heading, or whose carrying files resolve to different sections
+// gets the empty digest, which is unknown and never matches: the approval
+// then needs re-confirmation.
 //
 // Known limit (a design question, not settled here): the baseline these
 // digests are compared with is the previous report's record. A text change is
@@ -60,26 +60,27 @@ import (
 var atxHeading = regexp.MustCompile(`^ {0,3}(#{1,6})(?:[ \t]|$)`)
 
 // requirementDigests returns, for each declaration, the digest of each REQ or
-// AC it formalizes, resolved in the SpecScore project nearest the formal
-// project (repository-relative) in the repository at root. Each link is
-// resolved once per call; with no links no resolver is built.
-func requirementDigests(root, project string, links map[string][]string) map[string]map[string]string {
+// AC it formalizes, resolved from the provider's source files that carry the
+// link in the formal project (repository-relative) of the repository at root.
+// Each link is resolved once per call; with no links nothing is scanned.
+func requirementDigests(root, provider, project string, links map[string][]string) map[string]map[string]string {
 	out := make(map[string]map[string]string, len(links))
 	if len(links) == 0 {
 		return out
 	}
-	if !insideRepository(project) {
-		project = "." // a record that names no usable project: the root's
+	root = canonicalPath(root)
+	var carriers map[string][]string
+	if insideRepository(project) {
+		carriers = formalizesCarriers(canonicalPath(filepath.Join(root, filepath.FromSlash(project))), formalProviders[provider].sourceExts)
 	}
-	// A file directly in the formal project, as code deps scans its sources.
-	resolver := sourceref.ProjectResolvers(root, root)(filepath.Join(filepath.FromSlash(project), "_"))
+	resolverFor := sourceref.ProjectResolvers(root, root)
 	digests := map[string]string{}
 	for decl, ls := range links {
 		out[decl] = make(map[string]string, len(ls))
 		for _, link := range ls {
 			d, ok := digests[link]
 			if !ok {
-				d = requirementDigest(resolver, link)
+				d = carriedDigest(root, resolverFor, carriers[canonicalFormalizes(link)], link)
 				digests[link] = d
 			}
 			out[decl][link] = d
@@ -88,17 +89,43 @@ func requirementDigests(root, project string, links map[string][]string) map[str
 	return out
 }
 
-// requirementDigest is the digest of the section link names, or "" when it
-// does not resolve to exactly one REQ or AC heading.
-func requirementDigest(resolver *sourceref.LocalResolver, link string) string {
+// carriedDigest is the digest of the section link names, resolved from each
+// of files (the provider sources that carry it) as code deps resolves it:
+// "" when no file carries it, when it does not resolve, or when two files
+// resolve it to different sections.
+func carriedDigest(root string, resolverFor func(file string) *sourceref.LocalResolver, files []string, link string) string {
+	ref, err := parseLink(link)
+	if err != nil {
+		return ""
+	}
+	digest, key := "", ""
+	for i, file := range files {
+		rel, err := filepath.Rel(root, file)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return "" // a carrier outside the repository resolves nowhere here
+		}
+		resolver := resolverFor(rel)
+		d, k := requirementDigest(resolver, ref), resolver.TargetKey(ref)
+		if i > 0 && (d != digest || k != key) {
+			return ""
+		}
+		digest, key = d, k
+	}
+	return digest
+}
+
+// parseLink parses a formalizes link, a short one included.
+func parseLink(link string) (*sourceref.Reference, error) {
 	raw := link
 	if !strings.HasPrefix(raw, "https://") && !strings.HasPrefix(raw, "specscore:") {
 		raw = "specscore:" + raw
 	}
-	ref, err := sourceref.ParseReference(raw)
-	if err != nil {
-		return ""
-	}
+	return sourceref.ParseReference(raw)
+}
+
+// requirementDigest is the digest of the section link names, or "" when it
+// does not resolve to exactly one REQ or AC heading.
+func requirementDigest(resolver *sourceref.LocalResolver, ref *sourceref.Reference) string {
 	content, err := resolver.ValidateFeatureCitation(ref)
 	if err != nil {
 		return ""

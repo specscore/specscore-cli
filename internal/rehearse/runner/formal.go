@@ -318,7 +318,7 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		inputs.ModelDigests[d.Declaration] = d.Model
 		links[d.Declaration] = d.Formalizes
 	}
-	inputs.RequirementDigests = requirementDigests(root, out.Project, links)
+	inputs.RequirementDigests = requirementDigests(root, out.Provider, out.Project, links)
 	rec.Inputs = inputs
 	rec.DependencyManifestDigest = inputs.DependencyManifestDigest
 	if projErr != nil {

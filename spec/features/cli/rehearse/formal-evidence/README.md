@@ -148,11 +148,13 @@ match. An implementation-only change never makes a model record stale.
 
 A model record also holds, per declaration, a digest of the text of each REQ or AC
 the declaration formalizes, read from the provider output's `formalizes` links and
-resolved offline from the declaration's side, as `specscore code deps` resolves the
-same link in the Lean file that carries it: in the SpecScore project nearest the formal
-project the output names, never from the scenario file. The output carries no
-per-declaration source path, so the formal project's directory stands for each
-declaration's file. The text is the anchor's heading line and every line after it up to
+resolved offline from the declaration's side, exactly as `specscore code deps` resolves
+it: from each source file in the formal project the output names (outside `.lake`)
+that carries a `specscore:formalizes` line for the link, in the SpecScore project
+nearest that file, never from the scenario file. A link no file carries, or whose
+carrying files resolve to different sections, has an unknown digest (`""`). Put a doc
+comment's closing `-/` on its own line, never after the link on the `formalizes` line:
+Lean and Go read such a compact close differently. The text is the anchor's heading line and every line after it up to
 the next Markdown heading, outside fenced code and comments, of the anchor's level or
 higher (level 4 or less for a REQ, level 3 or less for an AC); deeper sub-headings
 belong to the section. Each line loses a trailing carriage return, spaces and tabs,
