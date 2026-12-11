@@ -118,10 +118,11 @@ jobs:
       # siblings started by the same push, with no cross-workflow
       # `needs:` between them, so before this a red suite could not
       # stop a release. datatug-cli shipped v0.13.2 that way. Names
-      # each workflow's `name:`, not its filename. Lean check
-      # (lean-check.yml) runs on every push and checks lean/ and its
-      # workflows when a commit touches them: consumers pin the reusable
-      # Lean check to the tags this cuts.
+      # each workflow's `name:`, not its filename; strongo/cicd@v1.25.6
+      # splits the list on commas and trims each name. Lean check
+      # (lean-check.yml) runs on every push and, on main, checks lean/ at
+      # every commit: consumers pin the reusable Lean check to the tags
+      # this cuts.
       require_workflow_success: 'Go CI, Lean check'
       # strongo/cicd's go_version input defaults to '1.26' and drives the
       # setup-go step the shared release job's `go mod tidy`/`go generate`

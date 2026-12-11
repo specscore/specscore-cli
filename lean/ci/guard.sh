@@ -22,14 +22,21 @@
 #       or into a .lake directory. Then deletes every .lake under the project
 #       (a link is removed, never followed), so nothing compiled comes from the
 #       checkout or the artifact. Prints the project's real path.
+#   guard.sh place CHANGE PROJECT_PATH ARTIFACT
+#       Moves the project artifact directory ARTIFACT to PROJECT_PATH in CHANGE,
+#       replacing what is there. Refuses first, as tree does, a checkout with a
+#       link that leaves it, and any link among PROJECT_PATH's components, so
+#       nothing is deleted or written outside CHANGE or through a link.
 #   guard.sh kernel REPORT EXIT_CODE
-#       Requires the kernel-check report (--kernel-check-only) to say pass, with
-#       exit code 0 and no reason, and the checker to have exited 0.
+#       Requires the kernel-check report (--kernel-check-only), a single JSON
+#       document, to say pass, with exit code 0, no reason and no inconclusive
+#       reason, and the checker to have exited 0.
 #   guard.sh verdict REPORT EXIT_CODE APPROVALS
-#       Requires the final report to say pass with exit code 0, a passing kernel
-#       check, no violation or inconclusive reason, every declaration pass, and
-#       every declaration of the trusted approval record APPROVALS (if it
-#       exists) reported with result pass.
+#       Requires the final report, a single JSON document, to say pass with exit
+#       code 0, a passing kernel check, no violation or inconclusive reason,
+#       every declaration pass, and every declaration of the trusted approval
+#       record APPROVALS reported once with result pass. Without an approval
+#       record, or with one that approves nothing, nothing passes.
 set -euo pipefail
 
 die() { echo "::error::$*" >&2; exit 1; }
@@ -97,8 +104,10 @@ trusted() {
   chmod a-w "$dest"
 }
 
-tree() {
-  local change="$1" pp="$2" croot proj preal link target
+# Refuses a checkout CHANGE holding a link that resolves nowhere, outside it or
+# into a .lake directory. Prints the checkout's real path.
+check_links() {
+  local change="$1" croot link target
   [ -d "$change" ] && [ ! -L "$change" ] || die "no checkout at $change"
   croot="$(cd "$change" && pwd -P)"
   while IFS= read -r -d '' link; do
@@ -107,6 +116,31 @@ tree() {
     case "$target/" in "$croot"/*) ;; *) die "symbolic link ${link#"$change"/} resolves outside the checkout" ;; esac
     case "$target/" in */.lake/*) die "symbolic link ${link#"$change"/} resolves into a .lake directory" ;; esac
   done < <(find "$change" -type l -print0)
+  printf '%s\n' "$croot"
+}
+
+place() {
+  local change="$1" pp="$2" artifact="$3" target p c
+  check_links "$change" > /dev/null
+  [ -d "$artifact" ] && [ ! -L "$artifact" ] || die "no project artifact at $artifact"
+  target="$change"
+  if [ "$pp" != . ]; then
+    p="$change"
+    local IFS=/
+    for c in $pp; do
+      p="$p/$c"
+      [ ! -L "$p" ] || die "project path component ${p#"$change"/} is a symbolic link"
+    done
+    target="$change/$pp"
+  fi
+  rm -rf -- "$target"
+  mkdir -p -- "$(dirname "$target")"
+  mv -- "$artifact" "$target"
+}
+
+tree() {
+  local change="$1" pp="$2" croot proj preal link
+  croot="$(check_links "$change")"
   if [ "$pp" = . ]; then proj="$change"; else proj="$change/$pp"; fi
   [ -d "$proj" ] || die "project path $pp is not a directory"
   preal="$(cd "$proj" && pwd -P)"
@@ -121,37 +155,47 @@ tree() {
   printf '%s\n' "$preal"
 }
 
+# jq -e over the one JSON document in FILE: a stream of several, or none, is
+# refused, so no check can be split across documents.
+one_doc() {
+  local file="$1" filter="$2"
+  jq -e -s "length == 1 and (.[0] | $filter)" "$file" > /dev/null 2>&1
+}
+
 kernel() {
   local report="$1" code="$2"
   [ "$code" = 0 ] || die "the kernel check exited $code"
-  jq -e '.kind == "lean4-kernel-check" and .kernel_check.source == "run"
+  one_doc "$report" '.kind == "lean4-kernel-check" and .kernel_check.source == "run"
          and .kernel_check.result == "pass" and .kernel_check.exit_code == 0
-         and .kernel_check.reason == null' "$report" > /dev/null ||
+         and .kernel_check.reason == null
+         and .inconclusive == [] and (.artifacts | type) == "object"' ||
     die "the kernel-check report does not say pass"
 }
 
 verdict() {
   local report="$1" code="$2" approvals="$3" missing
   [ "$code" = 0 ] || die "the check exited $code"
-  jq -e '.result == "pass" and .kernel_check.result == "pass"
-         and (.violations | length) == 0 and (.inconclusive | length) == 0
+  one_doc "$report" '.result == "pass" and .kernel_check.result == "pass"
+         and .violations == [] and .inconclusive == []
          and (.declarations | length) > 0
-         and all(.declarations[]; .result == "pass")' "$report" > /dev/null ||
+         and all(.declarations[]; .result == "pass")' ||
     die "the report does not say pass"
-  if [ -f "$approvals" ]; then
-    missing="$(jq -r --slurpfile r "$report" '.approved | keys[] as $d
-      | select([$r[0].declarations[] | select(.declaration == $d and .result == "pass")] | length != 1)
-      | $d' "$approvals")" || die "the approval record cannot be read"
-    [ -z "$missing" ] || die "approved declarations not reported as pass: $(printf '%s' "$missing" | tr '\n' ' ')"
-  fi
+  [ -f "$approvals" ] || die "no approval record: nothing is approved, so nothing passes"
+  one_doc "$approvals" '(.approved | type) == "object" and (.approved | length) > 0' ||
+    die "the approval record approves nothing"
+  missing="$(jq -r --slurpfile r "$report" '.approved | keys[] as $d
+    | select([$r[0].declarations[] | select(.declaration == $d and .result == "pass")] | length != 1)
+    | $d' "$approvals")" || die "the approval record cannot be read"
+  [ -z "$missing" ] || die "approved declarations not reported as pass: $(printf '%s' "$missing" | tr '\n' ' ')"
 }
 
 cmd="${1:-}"
 case "$cmd" in
   inputs) inputs ;;
   trusted) trusted "${2:?BASE}" "${3:?APPROVALS}" "${4:?ALLOW_LIST}" "${5:?DEST}" ;;
+  place) place "${2:?CHANGE}" "${3:?PROJECT_PATH}" "${4:?ARTIFACT}" ;;
   tree) tree "${2:?CHANGE}" "${3:?PROJECT_PATH}" ;;
   kernel) kernel "${2:?REPORT}" "${3:?EXIT_CODE}" ;;
   verdict) verdict "${2:?REPORT}" "${3:?EXIT_CODE}" "${4:?APPROVALS}" ;;
-  *) echo "usage: $0 inputs|trusted|tree|kernel|verdict ..." >&2; exit 3 ;;
+  *) echo "usage: $0 inputs|trusted|place|tree|kernel|verdict ..." >&2; exit 3 ;;
 esac

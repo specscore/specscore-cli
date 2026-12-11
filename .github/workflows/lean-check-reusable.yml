@@ -168,11 +168,8 @@ jobs:
           guard="$RUNNER_TEMP/bin/guard.sh"
           "$guard" trusted base "$APPROVALS" "$ALLOW_LIST" "$RUNNER_TEMP/trusted"
           if [ -n "$PROJECT_ARTIFACT" ]; then
-            target="$GITHUB_WORKSPACE/change"
-            [ "$PROJECT_PATH" = . ] || target="$target/$PROJECT_PATH"
-            rm -rf "$target"
-            mkdir -p "$(dirname "$target")"
-            mv "$RUNNER_TEMP/project-artifact" "$target"
+            # Checks the checkout's links before deleting or writing anything.
+            "$guard" place "$GITHUB_WORKSPACE/change" "$PROJECT_PATH" "$RUNNER_TEMP/project-artifact"
           fi
           project="$("$guard" tree "$GITHUB_WORKSPACE/change" "$PROJECT_PATH")"
           [ -f "$project/lean-toolchain" ] || { echo "::error::no lean-toolchain in $PROJECT_PATH"; exit 1; }

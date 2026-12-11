@@ -154,6 +154,9 @@ kernel_tests() {
                  -o -name '*.olean.private' -o -name '*.ir' -o -name '*.ir.sig' \) | wc -l | tr -d ' ')"
     [ "$n" -gt 0 ] && [ "$n" = "$on_disk" ] || fail "kernel report: $n digests for $on_disk compiled module files"
     ok "kernel report: $n compiled module files recorded; each digest is the file's sha256"
+  else
+    expect_in '"artifacts": \{\}' "$outdir/kernel.json" "kernel report"
+    ok "kernel report: nothing recorded where the kernel check did not pass"
   fi
   ok "kernel check: $expected"
 
@@ -290,7 +293,9 @@ audit_tests() {
   # Behind a let and behind an abbrev: no witness; behind a def: not checkable.
   [ "$(grep -o '"no-nonvacuity-witness"' "$work/HiddenVacuous.json" | wc -l | tr -d ' ')" = 2 ] ||
     { cat "$work/HiddenVacuous.json" >&2; fail "Failing.HiddenVacuous: want two no-nonvacuity-witness"; }
-  expect_in '"nonvacuity-not-checkable"' "$work/HiddenVacuous.json" "Failing.HiddenVacuous"
+  # Behind a def: of the implication, or of the whole claim, not checkable.
+  [ "$(grep -o '"nonvacuity-not-checkable"' "$work/HiddenVacuous.json" | wc -l | tr -d ' ')" = 2 ] ||
+    { cat "$work/HiddenVacuous.json" >&2; fail "Failing.HiddenVacuous: want two nonvacuity-not-checkable"; }
   expect_rejected BadWitness 'nonvacuity-witness-wrong-statement"'
   expect_rejected CompiledOverride 'model-uses-implemented-by:Failing\.CompiledOverride\.spendableOverridden"'
   expect_in '"model-csimp-Failing.CompiledOverride.spendableRewritten_is_nothing-uses-sorry"' "$work/CompiledOverride.json" "Failing.CompiledOverride"
@@ -399,7 +404,23 @@ audit_tests() {
       --approvals formal-approvals.json Wallet
     expect_code 2 "$work/kind.json" "kernel report of another kind"
     expect_in '"kernel-check-report-unusable:kind"' "$work/kind.json" "kernel report of another kind"
-    ok "kernel report with a pass and exit code 1, or of another kind: inconclusive"
+    sed 's/"inconclusive": \[\]/"inconclusive": ["toolchain-too-old"]/' "$work/k-bound.json" > "$work/k-pass-inconclusive.json"
+    run_checker "$work/pass-inconclusive.json" "$CHECKER" --kernel-check-report "$work/k-pass-inconclusive.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 2 "$work/pass-inconclusive.json" "passing kernel report with an inconclusive reason"
+    expect_in '"kernel-check-report-unusable:inconsistent"' "$work/pass-inconclusive.json" "passing kernel report with an inconclusive reason"
+    ok "kernel report with a pass and exit code 1, or an inconclusive reason, or of another kind: inconclusive"
+
+    # A project module whose compiled file is a link to a toolchain module's is
+    # still the project's: verified, and refused, never taken for the toolchain's.
+    mv "$lib/Wallet/Model.olean" "$work/Model.olean"
+    ln -s "$(lean --print-prefix)/lib/lean/Init.olean" "$lib/Wallet/Model.olean"
+    run_checker "$work/linked-to-toolchain.json" "$CHECKER" --kernel-check-report "$work/k-bound.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 2 "$work/linked-to-toolchain.json" "project module linked to a toolchain module"
+    expect_in "\"artifact-path-indirect:$lib/Wallet/Model.olean\"" "$work/linked-to-toolchain.json" "project module linked to a toolchain module"
+    rm "$lib/Wallet/Model.olean"; mv "$work/Model.olean" "$lib/Wallet/Model.olean"
+    ok "project module linked to a toolchain module's file: verified as the project's, refused"
 
     # Options: given twice, or a module that looks like one, is a usage error.
     run_checker "$work/twice.json" "$CHECKER" --kernel-check-report "$work/k-bound.json" \
@@ -494,6 +515,43 @@ audit_tests() {
      printf '%s\n' '{\"version\": \"1.3.0\", \"packagesDir\": \".lake/packages\", \"name\": \"wallet\", \"lakeDir\": \".lake\",' \
        ' \"packages\": [{\"type\": \"path\", \"name\": \"dep\", \"dir\": \"vendor/dep\", \"inherited\": false, \"scope\": \"\"}]}' \
        > lake-manifest.json"
+
+  # Without a kernel check too, a dependency's lakefile.lean is never run.
+  local deplean="$work/dep-lakefile-lean"
+  rm -rf "$deplean"; cp -R "$dest" "$deplean"
+  mkdir -p "$deplean/vendor/dep"
+  printf '%s\n' 'import Lake' 'open Lake DSL' "#eval IO.FS.writeFile \"$work/dep-lakefile-ran\" \"\"" \
+    'package dep' > "$deplean/vendor/dep/lakefile.lean"
+  printf '%s\n' '{"version": "1.3.0", "packagesDir": ".lake/packages", "name": "wallet", "lakeDir": ".lake",' \
+    ' "packages": [{"type": "path", "name": "dep", "dir": "vendor/dep", "inherited": false, "scope": ""}]}' \
+    > "$deplean/lake-manifest.json"
+  printf '\n[[require]]\nname = "dep"\npath = "vendor/dep"\n' >> "$deplean/lakefile.toml"
+  (cd "$deplean" && run_checker "$work/dep-lakefile-skip.json" "$CHECKER" --skip-kernel-check \
+     --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/dep-lakefile-skip.json" "dependency lakefile.lean, audit only")
+  expect_in '"kernel-replay-unknown:dependency-lakefile.lean:dep"' "$work/dep-lakefile-skip.json" "dependency lakefile.lean, audit only"
+  [ ! -e "$work/dep-lakefile-ran" ] || fail "dependency lakefile.lean, audit only: it ran"
+  rm -rf "$deplean"
+  ok "dependency lakefile.lean, audit only: inconclusive, never run"
+
+  # A module of the module system: its .olean.server and .olean.private parts
+  # are verified with the rest, and their imports followed.
+  local modsys="$work/module-system"
+  copy_sources "$modsys"
+  printf '%s\n' 'module' '' 'public def Wallet.extraOne : Nat := 1' > "$modsys/Wallet/Extra.lean"
+  printf 'import Wallet.Extra\n' >> "$modsys/Wallet.lean"
+  (cd "$modsys" && lake build Wallet > "$work/modsys.build.log" 2>&1) || { cat "$work/modsys.build.log" >&2; fail "module-system copy should build"; }
+  [ -f "$modsys/.lake/build/lib/lean/Wallet/Extra.olean.private" ] || fail "module-system copy: no .olean.private"
+  (cd "$modsys" && kernel_report "$work/k-modsys.json"
+   run_checker "$work/modsys.json" "$CHECKER" \
+     --kernel-check-report "$work/k-modsys.json" --approvals formal-approvals.json Wallet
+   expect_code 0 "$work/modsys.json" "module system"
+   printf 'x' >> .lake/build/lib/lean/Wallet/Extra.olean.private
+   run_checker "$work/modsys-changed.json" "$CHECKER" \
+     --kernel-check-report "$work/k-modsys.json" --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/modsys-changed.json" "module system, private part changed")
+  expect_in '"artifact-changed:.lake/build/lib/lean/Wallet/Extra.olean.private"' "$work/modsys-changed.json" "module system, private part changed"
+  ok "module-system module: all parts verified (pass; a changed .olean.private inconclusive)"
 
   # A project module under a toolchain name is a project module: its @[csimp]
   # rewrite of a model definition is audited (by name, it would pass as Std's).
@@ -686,8 +744,34 @@ ci_tests() {
     fail "tree: a .lake link was followed, or not removed"
   ok "ci guard: links out of the checkout, into base, nowhere or into .lake refused; a .lake link removed, not followed"
 
+  # Placing a project artifact: nothing outside the checkout is deleted or
+  # written, whatever links the checkout holds on the way to the project path.
+  place_refused() {
+    local why="$1" pp="$2"
+    rm -rf "$t/artifact"; mkdir -p "$t/artifact"; echo new > "$t/artifact/lean-toolchain"
+    if "$guard" place "$t/ws/change" "$pp" "$t/artifact" > "$t/out" 2> "$t/err"; then fail "place accepted: $why"; fi
+    grep -qF -- "$why" "$t/err" || { cat "$t/err" >&2; fail "place: refused without '$why'"; }
+  }
+  fresh_change
+  echo keep > "$t/ws/base/lean/test/keep"
+  rm -rf "$t/ws/change/lean"; ln -s ../base/lean "$t/ws/change/lean"
+  place_refused 'resolves outside the checkout' lean/test
+  [ -f "$t/ws/base/lean/test/keep" ] || fail "place: deleted through a link into the base"
+  fresh_change
+  mkdir -p "$t/ws/change/real"; ln -s real "$t/ws/change/specs"
+  place_refused 'is a symbolic link' specs/formal
+  [ ! -e "$t/ws/change/real/formal" ] || fail "place: wrote through a link inside the checkout"
+  fresh_change
+  rm -rf "$t/artifact"; mkdir -p "$t/artifact"; echo new > "$t/artifact/lean-toolchain"
+  "$guard" place "$t/ws/change" specs/formal "$t/artifact" 2> "$t/err" || { cat "$t/err" >&2; fail "place refused a plain path"; }
+  [ "$(cat "$t/ws/change/specs/formal/lean-toolchain")" = new ] && [ ! -e "$t/artifact" ] || fail "place: artifact not moved"
+  rm -rf "$t/artifact"; mkdir -p "$t/artifact"; echo root > "$t/artifact/lean-toolchain"
+  "$guard" place "$t/ws/change" . "$t/artifact" 2> "$t/err" || { cat "$t/err" >&2; fail "place refused project path ."; }
+  [ "$(cat "$t/ws/change/lean-toolchain")" = root ] || fail "place: artifact not moved to the root"
+  ok "ci guard: a project artifact is placed only through plain directories inside the checkout"
+
   # The kernel check's verdict and the final verdict, read on the host.
-  local k='{"kind": "lean4-kernel-check", "kernel_check": {"source": "run", "result": "pass", "exit_code": 0, "reason": null}}'
+  local k='{"kind": "lean4-kernel-check", "kernel_check": {"source": "run", "result": "pass", "exit_code": 0, "reason": null}, "artifacts": {}, "inconclusive": []}'
   echo "$k" > "$t/k.json"
   "$guard" kernel "$t/k.json" 0 2> /dev/null || fail "kernel: refused a pass"
   kernel_refused() {
@@ -699,12 +783,15 @@ ci_tests() {
   kernel_refused "$(echo "$k" | jq -c '.kernel_check.exit_code = 1')"
   kernel_refused "$(echo "$k" | jq -c '.kernel_check.reason = "x"')"
   kernel_refused "$(echo "$k" | jq -c 'del(.kind)')"
+  kernel_refused "$(echo "$k" | jq -c '.inconclusive = ["toolchain-too-old"]')"
+  kernel_refused "$(printf '%s\n%s' "$(echo "$k" | jq -c '.kernel_check.result = "fail"')" "$k")"
+  kernel_refused "$(printf '%s\n%s' "$k" "$k")"
   local r='{"result": "pass", "kernel_check": {"result": "pass"}, "violations": [], "inconclusive": [],
             "declarations": [{"declaration": "A.a", "result": "pass"}, {"declaration": "A.b", "result": "pass"}]}'
   echo "$r" > "$t/r.json"
   echo '{"approved": {"A.a": {}, "A.b": {}}}' > "$t/a.json"
   "$guard" verdict "$t/r.json" 0 "$t/a.json" 2> /dev/null || fail "verdict: refused a pass"
-  "$guard" verdict "$t/r.json" 0 "$t/absent.json" 2> /dev/null || fail "verdict: refused a pass without approvals"
+  if "$guard" verdict "$t/r.json" 0 "$t/absent.json" 2> /dev/null; then fail "verdict: accepted a pass without approvals"; fi
   verdict_refused() {
     echo "$1" > "$t/r2.json"; echo "${3:-{\"approved\": {\"A.a\": {}}}}" > "$t/a2.json"
     if "$guard" verdict "$t/r2.json" "${2:-0}" "$t/a2.json" 2> /dev/null; then fail "verdict: accepted $1 (exit ${2:-0})"; fi
@@ -715,6 +802,9 @@ ci_tests() {
   verdict_refused "$(echo "$r" | jq -c '.declarations[1].result = "fail"')"
   verdict_refused "$(echo "$r" | jq -c '.declarations = []')"
   verdict_refused "$r" 0 '{"approved": {"A.a": {}, "A.c": {}}}'
+  verdict_refused "$r" 0 '{"approved": {}}'
+  verdict_refused "$(printf '%s\n%s' "$(echo "$r" | jq -c '.result = "fail" | .declarations = []')" "$r")"
+  verdict_refused "$(printf '%s\n%s' "$(echo "$r" | jq -c '.declarations = []')" "$r")"
   ok "ci guard: kernel and final verdicts checked on the host"
 
   # The path classifier, on commits made without a work tree or hooks.
@@ -735,10 +825,10 @@ ci_tests() {
      if [ -n "$parent" ]; then git commit-tree "$(git write-tree)" -p "$parent" -m c
      else git commit-tree "$(git write-tree)" -m c; fi)
   }
-  classified() { # WANT EVENT BASE HEAD
+  classified() { # WANT EVENT BASE HEAD [REF]
     local got
-    got="$(cd "$repo" && EVENT_NAME="$2" BASE_SHA="$3" HEAD_SHA="$4" "$classify")"
-    [ "$got" = "lean=$1" ] || fail "changed.sh $2 $3..$4: $got, want lean=$1"
+    got="$(cd "$repo" && EVENT_NAME="$2" BASE_SHA="$3" HEAD_SHA="$4" REF="${5-refs/heads/topic}" "$classify")"
+    [ "$got" = "lean=$1" ] || fail "changed.sh $2 $3..$4 ${5:-}: $got, want lean=$1"
   }
   local c0 c1 c2 c3 c4 zero=0000000000000000000000000000000000000000
   c0="$(commit_of '' README.md lean/x.lean)"
@@ -755,6 +845,10 @@ ci_tests() {
   classified true push '' "$c1"
   classified true workflow_dispatch "$c0" "$c1"
   classified true push 1111111111111111111111111111111111111111 "$c1"
+  # A push to main checks lean/ as it is at that commit, whatever changed:
+  # a later commit must not release a lean/ an earlier one broke.
+  classified true push "$c0" "$c1" refs/heads/main
+  classified true push "$c0" "$c1" ''
   ok "ci classifier: lean/ or its workflows changed, or anything undecided: true"
 
   rm -rf "$t"
