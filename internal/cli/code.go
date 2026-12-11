@@ -59,6 +59,12 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 		return exitcode.InvalidArgsErrorf("invalid --type value: %s (must be feature, plan, or doc)", typeFilter)
 	}
 
+	if check {
+		if err := checkFormalConfig(); err != nil {
+			return err
+		}
+	}
+
 	files, err := sourceref.ExpandGlobPattern(pathPattern)
 	if err != nil {
 		return exitcode.InvalidArgsErrorf("invalid glob pattern %q: %v", pathPattern, err)
@@ -125,7 +131,35 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	if output != "" {
 		_, _ = fmt.Fprint(w, output)
 	}
+	// The formalizes reverse index follows the listing. It concerns Feature
+	// REQs and ACs only, so a --type of plan or doc leaves it out.
+	if typeFilter == "" || typeFilter == "feature" {
+		if index := sourceref.FormatFormalizesIndex(result); index != "" {
+			// A formalizes link is a Feature citation, so the listing above
+			// is never empty when the index exists.
+			_, _ = fmt.Fprintln(w)
+			_, _ = fmt.Fprint(w, index)
+		}
+	}
 
+	return nil
+}
+
+// checkFormalConfig fails when the project's specscore.yaml carries a malformed
+// `formal:` block (repo-config#req:formal-block-shape). A missing project or any
+// other config problem is left to the checks that already report it, and a
+// project with no `formal:` block is untouched
+// (repo-config#req:formal-block-optional).
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:formal-config-checked
+func checkFormalConfig() error {
+	root, err := feature.FindSpecRepoRoot(".")
+	if err != nil {
+		return nil
+	}
+	_, err = projectdef.ReadSpecConfig(root)
+	if _, formal := projectdef.AsFormalConfigError(err); formal {
+		return exitcode.InvalidStateErrorf("%s: %v", projectdef.SpecConfigFile, err)
+	}
 	return nil
 }
 
