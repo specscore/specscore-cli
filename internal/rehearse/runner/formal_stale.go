@@ -34,10 +34,12 @@ const (
 	ChangeToolchain       = "toolchain_or_formal_dependency"
 )
 
-// Formal staleness statuses.
+// Formal staleness statuses. ApprovalReconfirm is a statement approval that
+// needs re-confirmation.
 const (
-	FormalCurrent = "current"
-	FormalStale   = "stale"
+	FormalCurrent     = "current"
+	FormalStale       = "stale"
+	ApprovalReconfirm = "reconfirm"
 )
 
 // dimensionOrder is the table's column order, used for stable output.
@@ -145,6 +147,13 @@ type FormalStaleness struct {
 	// Reason explains a stale status that no input change explains: the
 	// record was made from a dirty or unknown tree.
 	Reason string `json:"reason,omitempty"`
+	// StatementApproval (model records only) is current, or reconfirm when
+	// a change the table marks for statement approval happened: a statement
+	// or model change, a fingerprint change under a toolchain change, or a
+	// change to the text of a formalized REQ or AC. The table's fidelity
+	// review column has no counterpart: the MVP keeps no fidelity-review
+	// record, so there is nothing to mark invalid.
+	StatementApproval string `json:"statement_approval,omitempty"`
 }
 
 // EvaluateFormalStaleness judges a formal record of kind (scenario.FormalModel
@@ -162,9 +171,19 @@ func EvaluateFormalStaleness(kind string, recorded, current FormalInputs) Formal
 		(recorded.ImplementationDigest == "" || current.ImplementationDigest == "") {
 		changes = append(changes, ChangeImplementation)
 	}
+	if dim == DimensionModelProof && requirementTextChanged(recorded.RequirementDigests, current.RequirementDigests) {
+		changes = append(changes, ChangeRequirementText)
+	}
 	st := FormalStaleness{Dimension: dim, Status: FormalCurrent, Changes: changes}
-	if slices.Contains(Invalidated(changes, fpChanged), dim) {
+	invalidated := Invalidated(changes, fpChanged)
+	if slices.Contains(invalidated, dim) {
 		st.Status = FormalStale
+	}
+	if dim == DimensionModelProof {
+		st.StatementApproval = FormalCurrent
+		if slices.Contains(invalidated, DimensionStatementApproval) {
+			st.StatementApproval = ApprovalReconfirm
+		}
 	}
 	return st
 }
@@ -304,6 +323,8 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 	}
 	if ev.Formal == scenario.FormalConformance {
 		current.ImplementationDigest = implementationDigest(root, ev.ImplementationPaths, sha, dirty)
+	} else {
+		current.RequirementDigests = requirementDigests(root, declarationLinks(recorded.RequirementDigests))
 	}
 	ev.Staleness = EvaluateFormalStaleness(ev.Formal, recorded, current)
 	switch {

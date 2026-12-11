@@ -126,6 +126,18 @@ paths) counts as changed, and a record made from a dirty tree or without a commi
 never current. Fingerprints known on both sides are compared even when the sources
 match. An implementation-only change never makes a model record stale.
 
+A model record also holds, per declaration, a digest of the text of each REQ or AC
+the declaration formalizes, read from the provider output's `formalizes` links and
+resolved offline in the repository. The text is the anchor's heading line and every
+line after it up to the next Markdown heading outside fenced code and comments; each
+line loses a trailing carriage return, spaces and tabs, the trailing blank lines are
+dropped, and the digest is `sha256:` plus the hex SHA-256 of the lines joined with
+`\n`. When a recorded digest differs from the current one, the REQ or AC is gone or
+does not resolve, or the record has no digests (written before this rule), the model
+record's `statement_approval` is `reconfirm`; its proof status and conformance
+records stay as the other inputs leave them. Any other row that the table marks for
+statement approval sets `reconfirm` too.
+
 ### Exclusion
 
 #### REQ: explicit-exclusion
@@ -179,8 +191,8 @@ before this feature.
 
 - The `formal:` configuration block and the `code deps` formalizes relation (task 5).
 - Running a formal provider: Rehearse only reads what a scenario's steps produce.
-- Tracking requirement text: it invalidates only statement approval and fidelity
-  review, which Rehearse does not record.
+- A fidelity-review record: the MVP keeps none, so a requirement text change has
+  no fidelity review to mark invalid.
 - Caching model evidence.
 
 ## Acceptance Criteria

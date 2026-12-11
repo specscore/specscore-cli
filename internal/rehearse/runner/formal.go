@@ -138,6 +138,11 @@ type FormalInputs struct {
 	// ImplementationDigest (conformance only) covers the implementation's
 	// declared paths, or names the commit when none were declared.
 	ImplementationDigest string `json:"implementation_digest,omitempty"`
+	// RequirementDigests (model records only) maps each linked declaration
+	// to the digest of each REQ or AC it formalizes, by link (see
+	// formal_requirements.go for the definition). Absent in a record written
+	// before requirement text was tracked.
+	RequirementDigests map[string]map[string]string `json:"requirement_digests,omitempty"`
 }
 
 // formalProvider describes where a provider keeps the files Rehearse digests.
@@ -304,10 +309,13 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 	inputs, projErr := inspectFormalProject(out.Provider, root, out.Project)
 	inputs.Fingerprints = map[string]string{}
 	inputs.ModelDigests = map[string]string{}
+	links := map[string][]string{}
 	for _, d := range out.Declarations {
 		inputs.Fingerprints[d.Declaration] = d.Fingerprint
 		inputs.ModelDigests[d.Declaration] = d.Model
+		links[d.Declaration] = d.Formalizes
 	}
+	inputs.RequirementDigests = requirementDigests(root, links)
 	rec.Inputs = inputs
 	rec.DependencyManifestDigest = inputs.DependencyManifestDigest
 	if projErr != nil {

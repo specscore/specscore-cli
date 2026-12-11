@@ -33,6 +33,11 @@ func formalWalletRepo(t *testing.T) string {
 			`printf '%s' '{"method":"differential","implementation":{"name":"go:credits","paths":["go/credits"]},"reference_model":{"provider":"lean4","project":".","toolchain":"4.36.0","declarations":["Wallet.Credits.reserve"]},"generator":"seeded random requests","seed":20261210,"cases":5039,"domain":"non-negative amounts","exclusions":["negative numbers"],"mismatches":0,"result":"pass"}' > conformance.json` +
 			"\n```\n",
 		"tests/plain.md": "# Rehearse: plain\n\n**Verifies:** wallet#ac:plain\n\n```bash\necho ok\n```\n",
+		// The Feature the fixture's declarations formalize, at the place its
+		// links name (examples/lean-wallet in github.com/specscore/specscore).
+		"specscore.yaml":                                             "project:\n  title: specscore\n",
+		"examples/lean-wallet/specscore.yaml":                        "project:\n  title: Lean wallet example\n",
+		"examples/lean-wallet/spec/features/credit-wallet/README.md": walletRequirements(),
 	}
 	for name, content := range files {
 		path := filepath.Join(root, filepath.FromSlash(name))
@@ -44,9 +49,23 @@ func formalWalletRepo(t *testing.T) string {
 		}
 	}
 	gitInitWithCommit(t, root)
+	runGit(t, root, "remote", "add", "origin", "git@github.com:specscore/specscore.git")
 	runGit(t, root, "add", "-A")
 	runGit(t, root, "commit", "-q", "-m", "wallet")
 	return root
+}
+
+// walletRequirements is a credit-wallet Feature with every REQ the fixture
+// formalizes.
+func walletRequirements() string {
+	var b strings.Builder
+	b.WriteString("# Feature: credit-wallet\n\n**Status:** Approved\n\n## Requirements\n\n")
+	for _, id := range []string{"cash-out-forfeits-bonus", "cash-out-paid-only", "exact-deduction", "no-overdraft",
+		"paid-first", "reject-insufficient", "release-restores", "sub-unit-remainder"} {
+		b.WriteString("#### REQ: " + id + "\n\nThe wallet keeps " + id + ".\n\n")
+	}
+	b.WriteString("## Acceptance Criteria\n")
+	return b.String()
 }
 
 func readRunReport(t *testing.T, path string) runner.RunReport {
@@ -131,6 +150,18 @@ func TestRehearseRun_FormalWalletEvidenceAndExclusion(t *testing.T) {
 	if strings.Count(again, "last model evidence") != 1 || !strings.Contains(again, "stale — changed: implementation_code\n") ||
 		!strings.Contains(again, "result pass): current\n") {
 		t.Fatalf("second excluded run lost the evidence:\n%s", again)
+	}
+
+	// A formalized REQ's text changes: the proof stays current, its statement
+	// approval needs re-confirmation.
+	req := filepath.Join(root, "examples", "lean-wallet", "spec", "features", "credit-wallet", "README.md")
+	if err := os.WriteFile(req, []byte(strings.Replace(walletRequirements(), "The wallet keeps paid-first.", "Bonus credits go first.", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	runGit(t, root, "commit", "-qam", "requirement text")
+	reqRun, _, err := runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests")
+	if err != nil || !strings.Contains(reqRun, "result pass): current — changed: requirement_text — statement approval: re-confirm\n") {
+		t.Fatalf("requirement text change: %v\n%s", err, reqRun)
 	}
 
 	// With a filter, the excluded match is labelled and still not run; JSON

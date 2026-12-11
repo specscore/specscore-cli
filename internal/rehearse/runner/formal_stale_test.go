@@ -351,7 +351,8 @@ func TestFormalRendering(t *testing.T) {
 		{File: "m.md", Status: StatusPass, ModelEvidence: &ModelEvidence{EvidenceClass: "model_proved", Result: "pass", Declarations: make([]DeclarationEvidence, 2)}},
 		{File: "c.md", Status: StatusPass, ConformanceEvidence: &ConformanceEvidence{Method: "differential", Cases: 9, Seed: "7", Result: "pass"}},
 		{File: "x.md", Status: StatusNotRun, Detail: "not run: excluded by --exclude-tag formal", PriorEvidence: []PriorEvidence{
-			{Formal: "model", Commit: "0123456789abcdef", Result: "pass", Staleness: FormalStaleness{Status: FormalStale, Changes: []string{ChangeModel}}},
+			{Formal: "model", Commit: "0123456789abcdef", Result: "pass", Staleness: FormalStaleness{Status: FormalStale, Changes: []string{ChangeModel},
+				StatementApproval: ApprovalReconfirm}},
 			{Formal: "conformance", Commit: "abc", Result: "pass", EvidenceClass: "deterministically_verified", GitDirty: true,
 				Staleness: FormalStaleness{Status: FormalStale, Reason: "recorded_from_dirty_worktree"}},
 			{Formal: "model", Result: "pass", Staleness: FormalStaleness{Status: FormalStale}},
@@ -364,7 +365,7 @@ func TestFormalRendering(t *testing.T) {
 		"    conformance (differential): testing on 9 input(s), seed 7, 0 mismatch(es), result pass — not a proof\n",
 		"not-run   x.md",
 		"    not run: excluded by --exclude-tag formal\n",
-		"    last model evidence (commit 0123456789ab, no class, result pass): stale — changed: model_definitions\n",
+		"    last model evidence (commit 0123456789ab, no class, result pass): stale — changed: model_definitions — statement approval: re-confirm\n",
 		"    last conformance evidence (commit abc, dirty, deterministically_verified, result pass): stale — recorded_from_dirty_worktree\n",
 		"    last model evidence (commit unknown, no class, result pass): stale\n",
 		"Total: 3 scenario(s) — 2 pass, 0 fail, 0 skipped, 0 no-steps, 1 not run\n",

@@ -91,6 +91,9 @@ func WriteFormalLines(w io.Writer, r ScenarioReport) {
 		if len(p.Staleness.Changes) > 0 {
 			line += " — changed: " + strings.Join(p.Staleness.Changes, ", ")
 		}
+		if p.Staleness.StatementApproval == ApprovalReconfirm {
+			line += " — statement approval: re-confirm"
+		}
 		writeIndented(w, line)
 	}
 }
