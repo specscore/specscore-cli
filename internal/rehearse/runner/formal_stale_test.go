@@ -198,6 +198,20 @@ func TestAttachPriorEvidence(t *testing.T) {
 		t.Fatalf("implementation change: model %+v conformance %+v", got[0].PriorEvidence, got[1].PriorEvidence)
 	}
 
+	// A report written by an excluded run carries the evidence forward, so
+	// the next excluded run judges it again.
+	carried := RunReport{Scenarios: []ScenarioReport{
+		{File: "spec/model.md", Status: StatusNotRun, PriorEvidence: got[0].PriorEvidence},
+		{File: "spec/conf.md", Status: StatusNotRun, PriorEvidence: got[1].PriorEvidence},
+	}}
+	again := excluded()
+	AttachPriorEvidence(again, carried, root, nil)
+	if len(again[0].PriorEvidence) != 1 || again[0].PriorEvidence[0].Staleness.Status != FormalCurrent || again[0].PriorEvidence[0].Commit != "c1" ||
+		len(again[1].PriorEvidence) != 1 || again[1].PriorEvidence[0].Staleness.Status != FormalStale ||
+		!reflect.DeepEqual(again[1].PriorEvidence[0].ImplementationPaths, []string{"go"}) {
+		t.Fatalf("carried-forward evidence: %+v / %+v", again[0].PriorEvidence, again[1].PriorEvidence)
+	}
+
 	// The model definitions change (no fresh check): both stale.
 	writeFile(t, filepath.Join(root, "formal", "Wallet", "Model.lean"), "def unitCents : Nat := 50 + 50\n")
 	got = excluded()

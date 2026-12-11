@@ -156,6 +156,11 @@ type PriorEvidence struct {
 	Result        string          `json:"result"`
 	EvidenceClass string          `json:"evidence_class,omitempty"`
 	Staleness     FormalStaleness `json:"staleness"`
+	// Inputs and ImplementationPaths are carried forward from the record,
+	// so a report written by an excluded run can be judged again by the next
+	// one.
+	Inputs              FormalInputs `json:"inputs"`
+	ImplementationPaths []string     `json:"implementation_paths,omitempty"`
 }
 
 // ReadReport reads a persisted run report (--report-out). ok is false when
@@ -192,8 +197,8 @@ func AttachPriorEvidence(excluded []ScenarioReport, prior RunReport, cwd string,
 			if filepath.ToSlash(p.File) != key {
 				continue
 			}
-			if ev, ok := priorFormalEvidence(p, excluded[i].File, fresh); ok {
-				excluded[i].PriorEvidence = append(excluded[i].PriorEvidence, ev)
+			for _, ev := range priorEntries(p) {
+				excluded[i].PriorEvidence = append(excluded[i].PriorEvidence, judgePrior(ev, excluded[i].File, fresh))
 			}
 		}
 	}
@@ -211,20 +216,28 @@ func priorKey(file, reportRoot string) string {
 	return filepath.ToSlash(file)
 }
 
-// priorFormalEvidence judges the formal record in a prior scenario report.
-func priorFormalEvidence(p ScenarioReport, file string, fresh map[string]FormalInputs) (PriorEvidence, bool) {
-	var recorded FormalInputs
-	ev := PriorEvidence{Formal: p.Formal, Case: p.Case}
+// priorEntries returns the formal evidence a prior scenario report holds:
+// its model or conformance record, or, for a scenario that run did not run
+// either, the evidence it carried forward.
+func priorEntries(p ScenarioReport) []PriorEvidence {
 	switch {
 	case p.ModelEvidence != nil:
-		recorded = p.ModelEvidence.Inputs
-		ev.Commit, ev.Result, ev.EvidenceClass = p.ModelEvidence.Commit, p.ModelEvidence.Result, p.ModelEvidence.EvidenceClass
+		m := p.ModelEvidence
+		return []PriorEvidence{{Formal: p.Formal, Case: p.Case, Commit: m.Commit, Result: m.Result, EvidenceClass: m.EvidenceClass, Inputs: m.Inputs}}
 	case p.ConformanceEvidence != nil:
-		recorded = p.ConformanceEvidence.Inputs
-		ev.Commit, ev.Result, ev.EvidenceClass = p.ConformanceEvidence.Commit, p.ConformanceEvidence.Result, p.EvidenceAuthority
+		c := p.ConformanceEvidence
+		return []PriorEvidence{{Formal: p.Formal, Case: p.Case, Commit: c.Commit, Result: c.Result, EvidenceClass: p.EvidenceAuthority,
+			Inputs: c.Inputs, ImplementationPaths: c.Implementation.Paths}}
 	default:
-		return ev, false
+		return p.PriorEvidence
 	}
+}
+
+// judgePrior judges carried-forward evidence against the current tree of the
+// repository holding file. fresh holds fingerprints and model digests from
+// this run's model checks, by provider and project.
+func judgePrior(ev PriorEvidence, file string, fresh map[string]FormalInputs) PriorEvidence {
+	recorded := ev.Inputs
 	dir := filepath.Dir(file)
 	sha, dirty := GitProvenance(dir)
 	root := repoRootForDir(dir)
@@ -235,11 +248,11 @@ func priorFormalEvidence(p ScenarioReport, file string, fresh map[string]FormalI
 	if f, ok := fresh[recorded.Provider+"\x00"+recorded.Project]; ok {
 		current.Fingerprints, current.ModelDigests = f.Fingerprints, f.ModelDigests
 	}
-	if p.ConformanceEvidence != nil {
-		current.ImplementationDigest = implementationDigest(root, p.ConformanceEvidence.Implementation.Paths, sha, dirty)
+	if ev.Formal == scenario.FormalConformance {
+		current.ImplementationDigest = implementationDigest(root, ev.ImplementationPaths, sha, dirty)
 	}
-	ev.Staleness = EvaluateFormalStaleness(p.Formal, recorded, current)
-	return ev, true
+	ev.Staleness = EvaluateFormalStaleness(ev.Formal, recorded, current)
+	return ev
 }
 
 // LinkConformanceToModels copies into each conformance record the statement

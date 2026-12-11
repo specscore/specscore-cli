@@ -71,9 +71,11 @@ sources (proofs included), each declaration's derived class and the provider out
 #### REQ: model-evidence-not-implementation
 
 A model scenario's `evidence_class` and `evidence_authority` both carry the derived
-class, never an implementation class: a reader that does not know `model_proved`
-rejects the record, and `proposed_unapproved` is refused by the Studio adapter's
-authority guard. Model scenarios never contribute to the run-level class, are never
+class, never an implementation class: a reader that checks classes against the
+closed set it knows (the Studio adapter's validation before this feature) rejects a
+`model_proved` record, and `proposed_unapproved` is refused by the Studio adapter's
+authority guard. A reader that only deny-lists unapproved classes does not reject
+it (see Open Questions). Model scenarios never contribute to the run-level class, are never
 cached (only `deterministically_verified` reports are), and the Studio adapter emits no
 verified-behavior facts for them.
 
@@ -109,7 +111,8 @@ Each is reported `not-run` with the rule that excluded it, counted separately in
 totals (`, N not run`, shown only when N > 0), and never counts as passed or failed.
 Exclusion combines with `--filter` and `--affected` and is refused with `--compare`.
 With `--report-out`, the formal evidence the previous report at that path recorded for
-an excluded scenario is shown as current or stale. Without an exclusion, a formal
+an excluded scenario is shown as current or stale, and carried forward (with its
+recorded inputs) into the new report, so consecutive excluded runs keep showing it. Without an exclusion, a formal
 scenario whose toolchain is missing is inconclusive.
 
 #### REQ: no-formal-unchanged
@@ -212,6 +215,19 @@ before this feature.
 - The upstream `evidence-invalidation` REQ names `EvaluateStaleness`; formal records
   use `EvaluateFormalStaleness`, because `EvaluateStaleness` judges a whole report by
   its commit and has no production caller yet.
+- codegrapher's review packet (`codegrapher/intelligence/review_packet.go`) reads
+  `.specscore/rehearse/latest.json` and deny-lists only `ai_inferred`,
+  `discovered_candidate` and `proposed_unapproved`, so it would count a passing
+  `model_proved` scenario as a passing rehearsal. It should skip `formal: model`
+  scenarios or check classes against a closed set.
+- A specscore binary that predates this feature ignores `**Formal:**` and runs a
+  formal scenario as an ordinary one, recording an implementation class for a model
+  check. Projects with formal scenarios need a specscore version that has this
+  feature.
+- The provider reports `project` as given on its command line (default `.`), which
+  Rehearse resolves from the repository root. A formal project below the root needs
+  the scenario to pass a repository-relative project path, or the record is
+  inconclusive.
 
 ## Autonomous Decisions
 

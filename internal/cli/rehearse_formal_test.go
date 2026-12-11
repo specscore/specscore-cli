@@ -114,6 +114,17 @@ func TestRehearseRun_FormalWalletEvidenceAndExclusion(t *testing.T) {
 		}
 	}
 
+	// A second excluded run against the report the first one wrote still
+	// shows the evidence, judged again.
+	again, _, err := runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests")
+	if err != nil {
+		t.Fatalf("second excluded run: %v\n%s", err, again)
+	}
+	if strings.Count(again, "last model evidence") != 1 || !strings.Contains(again, "stale — changed: implementation_code\n") ||
+		!strings.Contains(again, "result pass): current\n") {
+		t.Fatalf("second excluded run lost the evidence:\n%s", again)
+	}
+
 	// With a filter, the excluded match is labelled and still not run; JSON
 	// carries the not-run status.
 	out, _, err = runRehearseCmd(t, "run", "--format", "json", "--filter", "wallet#ac:model-sound", "--exclude", "tests/model.md", "tests")
