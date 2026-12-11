@@ -25,8 +25,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-check-${{ github.ref }}
-  # Never cancelled on main: each main commit needs its own result to release.
+  # On main, one group per commit: each main commit needs its own result to
+  # release, and a shared group would still cancel a pending run when a newer
+  # one queues, even without cancel-in-progress. Elsewhere, the newest run wins.
+  group: lean-check-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
