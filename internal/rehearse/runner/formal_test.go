@@ -262,9 +262,12 @@ func TestFormalProvenance(t *testing.T) {
 }
 
 func TestProviderOutcomeHelpers(t *testing.T) {
-	approval := "1"
-	o := providerOutput{Result: formalResultPass, Declarations: []providerDeclaration{{Declaration: "d", Result: formalResultPass,
-		Fingerprint: "1", Model: "1", ApprovedFingerprint: &approval, ApprovedModel: &approval}}}
+	approval, yes, no, zero := "1", true, false, int64(0)
+	o := providerOutput{Provider: "lean4", Result: formalResultPass,
+		Policy:      providerPolicy{AllowedAxioms: []string{"propext"}, RequireTheorem: &yes, RequireNonvacuityWitness: &yes},
+		KernelCheck: &providerKernelCheck{Result: formalResultPass, ExitCode: &zero},
+		Declarations: []providerDeclaration{{Declaration: "d", Result: formalResultPass, Kind: "theorem", Axioms: []string{"propext"},
+			Placeholders: &no, Fingerprint: "1", Model: "1", ApprovedFingerprint: &approval, ApprovedModel: &approval}}}
 	if o.outcome() != formalResultPass || o.reasons() != "result pass" {
 		t.Fatalf("clean: %s %q", o.outcome(), o.reasons())
 	}

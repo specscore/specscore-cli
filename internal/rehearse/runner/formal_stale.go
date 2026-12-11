@@ -13,6 +13,7 @@ import (
 	"slices"
 
 	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
+	"github.com/specscore/specscore-cli/pkg/cci"
 )
 
 // Evidence dimensions: the columns of the invalidation table.
@@ -213,8 +214,8 @@ func AttachPriorEvidence(excluded []ScenarioReport, prior RunReport, cwd string,
 	reportRoot := repoRootForDir(cwd)
 	var fresh []FormalInputs
 	for _, r := range ran {
-		if m := r.ModelEvidence; m != nil && m.Detail == "" && len(m.Inputs.Fingerprints) > 0 {
-			fresh = append(fresh, m.Inputs)
+		if suppliesFingerprints(r.ModelEvidence) {
+			fresh = append(fresh, r.ModelEvidence.Inputs)
 		}
 	}
 	for i := range excluded {
@@ -296,9 +297,7 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 	}
 	current, _ := inspectFormalProject(recorded.Provider, root, recorded.Project)
 	for _, f := range fresh {
-		if f.Provider == current.Provider && f.Project == current.Project && current.SourceDigest != "" &&
-			f.SourceDigest == current.SourceDigest && f.ToolchainPin == current.ToolchainPin &&
-			f.DependencyManifestDigest == current.DependencyManifestDigest {
+		if sameProjectState(f, current) {
 			current.Fingerprints = mergeMaps(current.Fingerprints, f.Fingerprints)
 			current.ModelDigests = mergeMaps(current.ModelDigests, f.ModelDigests)
 		}
@@ -331,11 +330,11 @@ func mergeMaps(a, b map[string]string) map[string]string {
 // model change (it goes stale); without them it fails closed on any change
 // to the formal sources.
 func LinkConformanceToModels(reports []ScenarioReport) {
-	models := map[string]FormalInputs{}
+	models := map[string][]FormalInputs{}
 	for _, r := range reports {
-		if m := r.ModelEvidence; m != nil && m.Detail == "" && len(m.Inputs.Fingerprints) > 0 {
-			in := m.Inputs
-			models[in.Provider+"\x00"+in.Project] = in
+		if suppliesFingerprints(r.ModelEvidence) {
+			in := r.ModelEvidence.Inputs
+			models[in.Provider+"\x00"+in.Project] = append(models[in.Provider+"\x00"+in.Project], in)
 		}
 	}
 	for _, r := range reports {
@@ -343,11 +342,27 @@ func LinkConformanceToModels(reports []ScenarioReport) {
 		if c == nil {
 			continue
 		}
-		m, ok := models[c.Inputs.Provider+"\x00"+c.Inputs.Project]
-		if !ok || m.SourceDigest != c.Inputs.SourceDigest || m.ToolchainPin != c.Inputs.ToolchainPin ||
-			m.DependencyManifestDigest != c.Inputs.DependencyManifestDigest {
-			continue
+		for _, m := range models[c.Inputs.Provider+"\x00"+c.Inputs.Project] {
+			if sameProjectState(m, c.Inputs) {
+				c.Inputs.Fingerprints = mergeMaps(c.Inputs.Fingerprints, m.Fingerprints)
+				c.Inputs.ModelDigests = mergeMaps(c.Inputs.ModelDigests, m.ModelDigests)
+			}
 		}
-		c.Inputs.Fingerprints, c.Inputs.ModelDigests = m.Fingerprints, m.ModelDigests
 	}
+}
+
+// suppliesFingerprints reports whether a model record of this run may supply
+// current fingerprints and model digests: only a model_proved check (its
+// steps passed, its output validated, every declaration approved) whose
+// project was inspected without error.
+func suppliesFingerprints(m *ModelEvidence) bool {
+	return m != nil && m.EvidenceClass == cci.EvidenceModelProved && m.Detail == "" && len(m.Inputs.Fingerprints) > 0
+}
+
+// sameProjectState reports whether two input records saw the same formal
+// project in the same state.
+func sameProjectState(a, b FormalInputs) bool {
+	return a.Provider == b.Provider && a.Project == b.Project && a.SourceDigest != "" &&
+		a.SourceDigest == b.SourceDigest && a.ToolchainPin == b.ToolchainPin &&
+		a.DependencyManifestDigest == b.DependencyManifestDigest
 }

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
+	"github.com/specscore/specscore-cli/pkg/cci"
 )
 
 // specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — every cell of the invalidation table: each change makes exactly the dimensions the table marks stale and leaves the others current
@@ -274,7 +275,7 @@ func TestLinkConformanceToModels(t *testing.T) {
 	other := same
 	other.SourceDigest = "sha256:other"
 	reports := []ScenarioReport{
-		{ModelEvidence: &ModelEvidence{Inputs: model}},
+		{ModelEvidence: &ModelEvidence{EvidenceClass: cci.EvidenceModelProved, Inputs: model}},
 		{ConformanceEvidence: &ConformanceEvidence{Inputs: same}},
 		{ConformanceEvidence: &ConformanceEvidence{Inputs: other}},
 		{ConformanceEvidence: &ConformanceEvidence{Inputs: FormalInputs{Provider: "lean4", Project: "elsewhere"}}},

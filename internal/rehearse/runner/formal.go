@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"io/fs"
 	"path/filepath"
@@ -145,6 +146,16 @@ type formalProvider struct {
 	manifestFile  string
 	sourceExts    []string
 	sourceFiles   []string
+	// minimumPolicy is the least Rehearse accepts, whatever policy the
+	// provider output reports: a reported policy only ever tightens it.
+	minimumPolicy formalPolicy
+}
+
+// formalPolicy is a proof policy as Rehearse applies it.
+type formalPolicy struct {
+	allowedAxioms            []string
+	requireTheorem           bool
+	requireNonvacuityWitness bool
 }
 
 // formalProviders lists the supported providers. Lean 4 is the only one in
@@ -155,6 +166,13 @@ var formalProviders = map[string]formalProvider{
 		manifestFile:  "lake-manifest.json",
 		sourceExts:    []string{".lean"},
 		sourceFiles:   []string{"lakefile.toml", "lakefile.lean"},
+		// lean4-default: the three standard axioms only (no sorryAx, no
+		// compiler axioms), theorems only, a non-vacuity witness required.
+		minimumPolicy: formalPolicy{
+			allowedAxioms:            []string{"propext", "Classical.choice", "Quot.sound"},
+			requireTheorem:           true,
+			requireNonvacuityWitness: true,
+		},
 	},
 }
 
@@ -166,6 +184,7 @@ type providerOutput struct {
 	Toolchain    string                `json:"toolchain"`
 	Project      string                `json:"project"`
 	Policy       providerPolicy        `json:"policy"`
+	KernelCheck  *providerKernelCheck  `json:"kernel_check"`
 	Declarations []providerDeclaration `json:"declarations"`
 	Violations   []string              `json:"violations"`
 	Inconclusive []string              `json:"inconclusive"`
@@ -175,8 +194,16 @@ type providerOutput struct {
 type providerPolicy struct {
 	ID                       string   `json:"id"`
 	AllowedAxioms            []string `json:"allowed_axioms"`
-	RequireTheorem           bool     `json:"require_theorem"`
-	RequireNonvacuityWitness bool     `json:"require_nonvacuity_witness"`
+	RequireTheorem           *bool    `json:"require_theorem"`
+	RequireNonvacuityWitness *bool    `json:"require_nonvacuity_witness"`
+}
+
+// providerKernelCheck is the provider's record of the kernel re-check of
+// the build (task 7: `lake check`).
+type providerKernelCheck struct {
+	Result   string  `json:"result"`
+	ExitCode *int64  `json:"exit_code"`
+	Reason   *string `json:"reason"`
 }
 
 type providerDeclaration struct {
@@ -188,10 +215,12 @@ type providerDeclaration struct {
 	ApprovedModel       *string  `json:"approved_model"`
 	Kind                string   `json:"kind"`
 	Axioms              []string `json:"axioms"`
-	Placeholders        bool     `json:"placeholders"`
-	Nonvacuous          *bool    `json:"nonvacuous"`
-	Violations          []string `json:"violations"`
-	Result              string   `json:"result"`
+	Placeholders        *bool    `json:"placeholders"`
+	// Nonvacuous is null for a proposition without hypotheses, which needs
+	// no witness (the task 7 checker's contract).
+	Nonvacuous *bool    `json:"nonvacuous"`
+	Violations []string `json:"violations"`
+	Result     string   `json:"result"`
 }
 
 // Keys a provider check output and each of its declarations must carry
@@ -360,22 +389,29 @@ func (d providerDeclaration) approved() bool {
 // or a vacuous statement where the policy requires a witness. It never trusts
 // a provider's pass over its own facts. reasons names what failed it.
 func (o providerOutput) declarationResult(d providerDeclaration) (string, []string) {
+	pol := o.effectivePolicy()
 	var reasons []string
 	reasons = append(reasons, d.Violations...)
 	if !d.approved() && !slices.Contains(d.Violations, "not-approved") {
 		reasons = append(reasons, "not-approved")
 	}
-	if d.Placeholders {
+	switch {
+	case d.Placeholders == nil:
+		reasons = append(reasons, "placeholders unknown")
+	case *d.Placeholders:
 		reasons = append(reasons, "placeholders")
 	}
-	if o.Policy.RequireTheorem && d.Kind != "theorem" {
+	if pol.requireTheorem && d.Kind != "theorem" {
 		reasons = append(reasons, "not-a-theorem")
 	}
-	if o.Policy.RequireNonvacuityWitness && d.Nonvacuous != nil && !*d.Nonvacuous {
+	if pol.requireNonvacuityWitness && d.Nonvacuous != nil && !*d.Nonvacuous {
 		reasons = append(reasons, "vacuous")
 	}
+	if d.Axioms == nil {
+		reasons = append(reasons, "axioms unknown")
+	}
 	for _, a := range d.Axioms {
-		if !slices.Contains(o.Policy.AllowedAxioms, a) {
+		if !slices.Contains(pol.allowedAxioms, a) {
 			reasons = append(reasons, "axiom "+a+" not allowed")
 		}
 	}
@@ -385,15 +421,69 @@ func (o providerOutput) declarationResult(d providerDeclaration) (string, []stri
 	return d.Result, nil
 }
 
-// outcome is the worst of the provider's result, its per-declaration results
-// as Rehearse reads them, its violations (fail) and its inconclusive reasons.
+// effectivePolicy is the stricter of the provider's minimum policy and the
+// policy the output reports: theorems and witnesses are required when either
+// requires them, and an axiom is allowed only when both allow it. A policy
+// fact the output omits or leaves null allows nothing.
+func (o providerOutput) effectivePolicy() formalPolicy {
+	minimum := formalProviders[o.Provider].minimumPolicy
+	pol := formalPolicy{
+		requireTheorem:           minimum.requireTheorem || o.Policy.RequireTheorem == nil || *o.Policy.RequireTheorem,
+		requireNonvacuityWitness: minimum.requireNonvacuityWitness || o.Policy.RequireNonvacuityWitness == nil || *o.Policy.RequireNonvacuityWitness,
+	}
+	for _, a := range o.Policy.AllowedAxioms {
+		if slices.Contains(minimum.allowedAxioms, a) {
+			pol.allowedAxioms = append(pol.allowedAxioms, a)
+		}
+	}
+	return pol
+}
+
+// policyViolations names the policy facts the output omits or leaves null.
+func (o providerOutput) policyViolations() []string {
+	var v []string
+	if o.Policy.AllowedAxioms == nil {
+		v = append(v, "policy.allowed_axioms missing")
+	}
+	if o.Policy.RequireTheorem == nil {
+		v = append(v, "policy.require_theorem missing")
+	}
+	if o.Policy.RequireNonvacuityWitness == nil {
+		v = append(v, "policy.require_nonvacuity_witness missing")
+	}
+	return v
+}
+
+// kernelResult reads the kernel check: pass only when it is present, passed,
+// exited 0 and gives no reason; fail when it failed; inconclusive otherwise
+// (absent, null, not run, or inconsistent). The second value explains a
+// result other than pass.
+func (o providerOutput) kernelResult() (string, string) {
+	k := o.KernelCheck
+	switch {
+	case k == nil:
+		return formalResultInconclusive, "kernel check missing"
+	case k.Result == formalResultFail:
+		return formalResultFail, "kernel check failed"
+	case k.Result != formalResultPass || k.ExitCode == nil || *k.ExitCode != 0 || (k.Reason != nil && *k.Reason != ""):
+		return formalResultInconclusive, "kernel check did not pass cleanly"
+	default:
+		return formalResultPass, ""
+	}
+}
+
+// outcome is the worst of the provider's result, its kernel check, its
+// per-declaration results as Rehearse reads them, its violations and missing
+// policy facts (fail) and its inconclusive reasons.
 func (o providerOutput) outcome() string {
 	worst := o.Result
+	kernel, _ := o.kernelResult()
+	worst = worseResult(worst, kernel)
 	for _, d := range o.Declarations {
 		r, _ := o.declarationResult(d)
 		worst = worseResult(worst, r)
 	}
-	if len(o.Violations) > 0 {
+	if len(o.Violations) > 0 || len(o.policyViolations()) > 0 {
 		worst = formalResultFail
 	}
 	if len(o.Inconclusive) > 0 {
@@ -406,7 +496,11 @@ func (o providerOutput) outcome() string {
 func (o providerOutput) reasons() string {
 	var parts []string
 	parts = append(parts, o.Violations...)
+	parts = append(parts, o.policyViolations()...)
 	parts = append(parts, o.Inconclusive...)
+	if _, why := o.kernelResult(); why != "" {
+		parts = append(parts, why)
+	}
 	for _, d := range o.Declarations {
 		_, why := o.declarationResult(d)
 		for _, v := range why {
@@ -449,6 +543,9 @@ func combineFormalStatus(stepStatus, result string) string {
 func parseProviderOutput(data []byte) (providerOutput, error) {
 	var out providerOutput
 	var top map[string]jsonv1.RawMessage
+	if !jsontext.Value(data).IsValid() {
+		return out, fmt.Errorf("not strict JSON (a duplicate key, or invalid syntax or UTF-8)")
+	}
 	if err := cciJSONUnmarshalFn(data, &top); err != nil {
 		return out, fmt.Errorf("not a JSON object: %v", err)
 	}
@@ -480,7 +577,7 @@ func parseProviderOutput(data []byte) (providerOutput, error) {
 		return out, fmt.Errorf("unknown result %q", out.Result)
 	}
 	for i, d := range out.Declarations {
-		if strings.TrimSpace(d.Declaration) == "" || len(d.Formalizes) == 0 ||
+		if strings.TrimSpace(d.Declaration) == "" || len(d.Formalizes) == 0 || slices.ContainsFunc(d.Formalizes, isBlank) ||
 			strings.TrimSpace(d.Fingerprint) == "" || strings.TrimSpace(d.Model) == "" {
 			return out, fmt.Errorf("declarations[%d]: declaration, formalizes, fingerprint and model must be non-empty", i)
 		}
@@ -621,6 +718,9 @@ func applyConformanceEvidence(rep *ScenarioReport, data []byte, stepStatus, sha 
 func parseConformanceOutput(data []byte) (conformanceOutput, string, error) {
 	var out conformanceOutput
 	var top map[string]jsonv1.RawMessage
+	if !jsontext.Value(data).IsValid() {
+		return out, "", fmt.Errorf("not strict JSON (a duplicate key, or invalid syntax or UTF-8)")
+	}
 	if err := cciJSONUnmarshalFn(data, &top); err != nil {
 		return out, "", fmt.Errorf("not a JSON object: %v", err)
 	}
@@ -629,6 +729,11 @@ func parseConformanceOutput(data []byte) (conformanceOutput, string, error) {
 	}
 	if err := checkKeys(top, conformanceRequiredKeys, "conformance output"); err != nil {
 		return out, "", err
+	}
+	for _, k := range []string{"cases", "mismatches"} {
+		if strings.TrimSpace(string(top[k])) == "null" {
+			return out, "", fmt.Errorf("%s must be a number, not null", k)
+		}
 	}
 	if err := cciJSONUnmarshalFn(data, &out); err != nil {
 		return out, "", fmt.Errorf("decoding: %v", err)
@@ -697,6 +802,9 @@ func inspectFormalProject(provider, root, project string) (FormalInputs, error) 
 		return in, fmt.Errorf("project %q has no %s", project, p.toolchainFile)
 	}
 	in.ToolchainPin = strings.TrimSpace(string(pin))
+	if in.ToolchainPin == "" {
+		return in, fmt.Errorf("project %q has an empty %s", project, p.toolchainFile)
+	}
 	manifest, err := osReadFileFn(filepath.Join(dir, p.manifestFile))
 	if err != nil {
 		return in, fmt.Errorf("project %q has no %s", project, p.manifestFile)
@@ -774,6 +882,8 @@ func digestTree(dir string, keep func(rel string) bool) (string, error) {
 	}
 	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
 }
+
+func isBlank(s string) bool { return strings.TrimSpace(s) == "" }
 
 // insideRepository reports whether p is a relative path that stays inside the
 // directory it is resolved from.
