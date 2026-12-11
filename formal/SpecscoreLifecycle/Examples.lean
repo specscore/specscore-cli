@@ -293,7 +293,7 @@ def isTitleCase (s : String) : Bool :=
 #guard verdict { kind := .plan, src := "Approved", to := "banana" } == "unknown-status"
 -- plan#ac:status-lifecycle: no resurrection from a disposition (scenario status-transition-rules)
 #guard verdict { kind := .plan, src := "Withdrawn", to := "approved" } == "invalid-transition"
--- plan#ac:plan-structure (rollup) and scenario status-rollup.md
+-- plan#ac:plan-structure-constraints (status-rollup) and scenario status-rollup.md
 #guard derivePlan "Approved" ["complete", "complete"] == .status "Implemented"
 #guard derivePlan "Approved" ["complete", "in_progress"] == .status "Executing"
 #guard derivePlan "Approved" ["blocked", "complete"] == .status "Blocked"
@@ -314,7 +314,7 @@ def isTitleCase (s : String) : Bool :=
 
 /-! ## cli/decision (no verb spec; decision meta-spec) -/
 
--- decision#ac:decision-lifecycle (archived-location, superseded-requires-successor)
+-- decision#ac:lifecycle (archived-location, superseded-requires-successor)
 #guard (transition { kind := .decision, src := "Approved", to := "Superseded",
                      successor := "0012-new" }).effects ==
   [.statusRewrite .body "Approved" "Superseded", .relocate "spec/decisions/archived/",
@@ -409,6 +409,9 @@ def isTitleCase (s : String) : Bool :=
 #guard verdict { kind := .issue, src := "open", to := "investigating", currentSeverity := "low",
                  reason := "wont-fix" } == "rejection-flag-not-allowed"
 -- cli/issue/change-status#ac:illegal-transition-rejected
+-- (severity is set here: the AC's Given leaves it open, and with it unset the
+-- model's check order answers severity-required (2) before the matrix, F-17)
+#guard verdict { kind := .issue, src := "resolved", to := "investigating" } == "severity-required"
 #guard verdict { kind := .issue, src := "resolved", to := "investigating", currentSeverity := "low" } == "invalid-transition"
 #guard (specOf .issue).successorsOf "resolved" == []
 -- cli/issue/change-status#ac:unrecognized-to-value-rejected
@@ -461,6 +464,22 @@ def isTitleCase (s : String) : Bool :=
 #guard verdict { kind := .lesson, src := "Withdrawn", to := "recorded", note := "reopen" } == "invalid-transition"
 
 /-! ## lifecycle-transitions (shared contract) -/
+
+-- lifecycle-transitions#req:state-machine-strictness: an illegal pair leaves the status
+-- unchanged and names the legal targets
+#guard (transition { kind := .idea, src := "Stale", to := "approved" }) ==
+  .error { reason := .invalidTransition, status := "Stale", legalTargets := [] }
+-- lifecycle-transitions#req:reason-required-transitions: blank counts as absent
+#guard verdict { kind := .plan, src := "Approved", to := "withdrawn", note := "  \n" } == "note-required"
+-- lifecycle-transitions#req:optional-transition-note: a blank optional note writes nothing
+#guard (transition { kind := .plan, src := "Approved", to := "deprecated", note := "   " }).effects ==
+  [.statusRewrite .body "Approved" "Deprecated", .indexSync (some "spec/plans/README.md")]
+#guard (transition { kind := .lesson, src := "Recorded", to := "stated", note := "seen twice" }).hasEffect
+  (.resolutionNote "seen twice")
+-- lifecycle-transitions#req:success-output-format: from/to are the canonical spellings
+#guard (transition { kind := .task, src := "queued", to := "IN_PROGRESS" }) ==
+  .ok { src := "queued", dst := "in_progress",
+        effects := [.statusRewrite .body "queued" "in_progress"] }
 
 -- lifecycle-transitions#req:not-idempotent: no kind lists a self-loop
 #guard Kind.all.all fun k => (specOf k).arcs.all fun (s, t) => s != t

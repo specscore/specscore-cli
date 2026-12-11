@@ -20,7 +20,7 @@ oracle described below.
 | `SpecscoreLifecycle/Tables.lean` | One table per kind: statuses, `--to` values, legal transitions, note and successor rules, relocations |
 | `SpecscoreLifecycle/Transition.lean` | `transition`: decides one `change-status` request |
 | `SpecscoreLifecycle/Derive.lean` | The derived statuses: Idea forward band from Feature statuses, Plan execution band from task statuses |
-| `SpecscoreLifecycle/Examples.lean` | 201 `#guard` checks, one or more per covered AC, plus one per Finding |
+| `SpecscoreLifecycle/Examples.lean` | 207 `#guard` checks, one or more per covered AC, plus one for each Finding the model takes a side on |
 | `Oracle.lean` | `lifecycle-oracle`: the model as a JSON-lines executable |
 | `PILOT.md` | Scope, cost log, findings, estimate |
 
@@ -101,7 +101,9 @@ line `<id>: <from> → <to>` and writes them to the file. For example, a seed re
  "status":"Draft","legalTargets":["In Review","Approved","Deprecated"],"derivedStatus":null}
 ```
 
-`status` is the status left on disk, which is always the unchanged source.
+`status` is the status left on disk: the unchanged source, in canonical spelling
+when it is recognized (a seed's `queued` is reported as `Queued`), and verbatim
+otherwise.
 `legalTargets` is filled for `invalid-transition`, `derivedStatus` for
 `status-not-persisted`, and `detail` names the offending value or flag where there
 is one.
