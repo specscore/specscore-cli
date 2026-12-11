@@ -204,7 +204,7 @@ query { order(id: {{order_id}}) { ok } }
 ```
 ````
 
-`hurl` and `graphql` blocks delegate to the [hurl](https://hurl.dev) binary (`hurl --test`) — the runner ships no HTTP client of its own. When `hurl` is missing from PATH, scenarios containing hurl-derived blocks are reported `skipped` (with a warning naming the binary) rather than failed, and skips never affect the exit code. `sql` runs against a DSN (v0.3 driver: `sqlite:<path>`); `tugql` runs a [dalgo](https://github.com/dal-go/dalgo) TugQL query document against a SQLite store — which makes a Studio fact store (`facts.db`) directly assertable by scenarios.
+`hurl` and `graphql` blocks delegate to the [hurl](https://hurl.dev) binary (`hurl --test`) — the runner ships no HTTP client of its own. When `hurl` is missing from PATH, scenarios containing hurl-derived blocks are reported `inconclusive` (with a detail naming the binary) and the run exits non-zero. The same holds for a `bash` step whose command is not on PATH (bash exit 127): a missing tool never looks like a pass, even under `**Expect:** fail`. `sql` runs against a DSN (v0.3 driver: `sqlite:<path>`); `tugql` runs a [dalgo](https://github.com/dal-go/dalgo) TugQL query document against a SQLite store — which makes a Studio fact store (`facts.db`) directly assertable by scenarios.
 
 **Directives** are trailing `-- name: value` comment lines inside declarative blocks: `-- assert-rows: <N>` and `-- assert-row-json: {...}` (sql/tugql), `-- capture: <name> = <column>` (sql/tugql), `-- variables: {...}` and `-- assert-jsonpath: <path> == <json-value>` (graphql), `-- capture-jsonpath: <name> = <path>` (graphql).
 

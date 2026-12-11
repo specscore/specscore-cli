@@ -1,15 +1,19 @@
 // Package bash implements the ```bash rehearse step block: the block body
 // runs via `bash -euo pipefail` in the scenario's working directory; a
-// non-zero exit fails the step (REQ: bash-block). The step captures context
+// non-zero exit fails the step, except a missing binary — bash itself, or a
+// command bash cannot find (exit 127) — which makes the step inconclusive
+// (REQ: bash-block). The step captures context
 // bag variables by appending `name=value` lines to the file at
 // `$REHEARSE_CAPTURES` (REQ: context-bag).
 package bash
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 
 	"github.com/specscore/specscore-cli/internal/rehearse/blocks"
@@ -56,6 +60,11 @@ func (*Executor) Run(ctx blocks.StepCtx) blocks.StepResult {
 
 	runErr := cmd.Run()
 	res := blocks.StepResult{Status: blocks.StatusPass, Output: blocks.Truncate(out.String())}
+	if detail, missing := missingCommand(runErr, out.String()); missing {
+		res.Status = blocks.StatusInconclusive
+		res.Detail = detail
+		return res
+	}
 	if runErr != nil {
 		res.Status = blocks.StatusFail
 		res.Detail = fmt.Sprintf("bash step failed: %v", runErr)
@@ -69,6 +78,31 @@ func (*Executor) Run(ctx blocks.StepCtx) blocks.StepResult {
 	}
 	res.Captures = captures
 	return res
+}
+
+// commandNotFound matches bash's report for a command it cannot find, such as
+// "bash: line 2: lake: command not found".
+var commandNotFound = regexp.MustCompile(`(?m)^bash: (?:line \d+: )?(.+): command not found$`)
+
+// missingCommand reports whether runErr means the step could not run because
+// a binary it needs is missing: bash itself is not on PATH, or bash exited
+// with 127, its "command not found" status. The detail names the binary when
+// bash reported it; with several, the last one is the command that stopped
+// the step.
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run#req:bash-block
+func missingCommand(runErr error, output string) (string, bool) {
+	if errors.Is(runErr, exec.ErrNotFound) {
+		return `inconclusive: the step needs "bash", which is not on PATH`, true
+	}
+	var exitErr *exec.ExitError
+	if !errors.As(runErr, &exitErr) || exitErr.ExitCode() != 127 {
+		return "", false
+	}
+	matches := commandNotFound.FindAllStringSubmatch(output, -1)
+	if len(matches) == 0 {
+		return "inconclusive: a command the step needs was not found (bash exit 127)", true
+	}
+	return fmt.Sprintf("inconclusive: the step needs %q, which is not on PATH (bash exit 127)", matches[len(matches)-1][1]), true
 }
 
 // parseCaptures reads the step's $REHEARSE_CAPTURES file: one `name=value`

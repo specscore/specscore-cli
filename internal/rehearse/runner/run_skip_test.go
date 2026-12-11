@@ -28,11 +28,11 @@ func noLookPath(t *testing.T) {
 	t.Cleanup(func() { lookPathFn = restore })
 }
 
-// TestRun_MissingBinarySkipsScenarioUpfront pins REQ hurl-block's upfront
-// scan: a scenario containing a hurl-derived block is skipped before ANY of
-// its steps run — including an earlier bash-like step — and the warning
-// names the missing binary.
-func TestRun_MissingBinarySkipsScenarioUpfront(t *testing.T) {
+// TestRun_MissingBinaryIsInconclusiveUpfront pins REQ hurl-block's upfront
+// scan: a scenario containing a hurl-derived block is reported inconclusive
+// before ANY of its steps run — including an earlier bash-like step — the
+// detail names the missing binary, and the run counts it, so it exits non-zero.
+func TestRun_MissingBinaryIsInconclusiveUpfront(t *testing.T) {
 	noLookPath(t)
 	executed := false
 	reg := blocks.NewRegistry(
@@ -49,21 +49,69 @@ func TestRun_MissingBinarySkipsScenarioUpfront(t *testing.T) {
 	writeFile(t, file, "**Verifies:** demo/x#ac:one\n\n```bash\necho first\n```\n\n```hurl\nGET http://x\n```\n")
 
 	r := Run(reg, []string{file})[0]
-	if r.Status != StatusSkipped {
-		t.Fatalf("status = %q, want skipped (detail: %s)", r.Status, r.Detail)
+	if r.Status != StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", r.Status, r.Detail)
 	}
 	if executed {
-		t.Error("a step executed despite the upfront skip")
+		t.Error("a step executed despite the upfront scan")
 	}
 	if len(r.Steps) != 0 {
 		t.Errorf("steps = %+v, want none reported (none ran)", r.Steps)
 	}
 	if !strings.Contains(r.Detail, `"hurl"`) || !strings.Contains(r.Detail, "not on PATH") {
-		t.Errorf("warning does not name the missing binary: %q", r.Detail)
+		t.Errorf("detail does not name the missing binary: %q", r.Detail)
 	}
-	// Skips do not affect the exit code.
-	if CountFailed([]ScenarioReport{r}) != 0 {
-		t.Error("a skipped scenario must not count as failed")
+	if CountInconclusive([]ScenarioReport{r}) != 1 {
+		t.Error("a missing binary must count as inconclusive, which fails the run")
+	}
+}
+
+// TestRun_MissingCommandMakesScenarioInconclusive: a bash step that calls a
+// command not on PATH makes the whole scenario inconclusive, never fail or
+// pass, and later steps do not run (REQ: bash-block).
+func TestRun_MissingCommandMakesScenarioInconclusive(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "needs-tool.md")
+	writeFile(t, file, "```bash\nrehearse-no-such-tool build\n```\n\n```bash\necho later\n```\n")
+
+	r := Run(bashRegistry(), []string{file})[0]
+	if r.Status != StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", r.Status, r.Detail)
+	}
+	if !strings.Contains(r.Detail, `"rehearse-no-such-tool"`) {
+		t.Errorf("detail does not name the missing command: %q", r.Detail)
+	}
+	if len(r.Steps) != 2 || r.Steps[0].Status != blocks.StatusInconclusive || r.Steps[1].Status != StepStatusSkipped {
+		t.Errorf("steps = %+v, want the inconclusive step then one skipped-after-failure", r.Steps)
+	}
+}
+
+// TestRun_MissingCommandNotInvertedByExpectFail: **Expect:** fail inverts
+// only pass and fail, so a scenario whose tool is missing stays inconclusive
+// instead of passing (cli/rehearse/expected-fail).
+func TestRun_MissingCommandNotInvertedByExpectFail(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "expect-fail.md")
+	writeFile(t, file, "**Expect:** fail\n\n```bash\nrehearse-no-such-tool check\n```\n")
+
+	r := Run(bashRegistry(), []string{file})[0]
+	if r.Status != StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", r.Status, r.Detail)
+	}
+}
+
+// TestRun_MissingCommandInCheckIsInconclusive: a **Use:** check whose command
+// is missing makes the scenario inconclusive too.
+func TestRun_MissingCommandInCheckIsInconclusive(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "tool.check.md"), "# Check: tool\n\n```bash\nrehearse-no-such-tool verify\n```\n")
+	file := filepath.Join(dir, "s.md")
+	writeFile(t, file, "```bash\necho hi\n```\n\n**Use:** [tool](./tool.check.md)\n")
+
+	r := Run(bashRegistry(), []string{file})[0]
+	if r.Status != StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (steps %+v)", r.Status, r.Steps)
+	}
+	if !strings.Contains(r.Detail, "tool.check.md") || !strings.Contains(r.Detail, `"rehearse-no-such-tool"`) {
+		t.Errorf("detail must name the check and the command: %q", r.Detail)
 	}
 }
 

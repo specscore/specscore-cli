@@ -12,6 +12,10 @@ const MaxStepOutput = 8 * 1024
 const (
 	StatusPass = "pass"
 	StatusFail = "fail"
+	// StatusInconclusive marks a step that could not run because a binary it
+	// needs is missing. It is neither a pass nor a failure of the behavior
+	// under test; the runner reports the whole scenario inconclusive.
+	StatusInconclusive = "inconclusive"
 )
 
 // StepCtx carries everything a block executor needs to run one step.
@@ -69,9 +73,9 @@ type Block interface {
 // BinaryDependent is implemented by executors that delegate to an external
 // binary (hurl and the hurl-derived graphql). The runner scans a scenario's
 // step kinds upfront, before executing step 1: when a required binary is not
-// on PATH the whole scenario is reported skipped — none of its steps run,
-// including earlier bash steps — with a warning naming the binary; skips do
-// not affect the exit code (REQ: hurl-block, REQ: graphql-block).
+// on PATH the whole scenario is reported inconclusive — none of its steps
+// run, including earlier bash steps — with a detail naming the binary, and
+// the run exits non-zero (REQ: hurl-block, REQ: graphql-block).
 type BinaryDependent interface {
 	// RequiredBinary returns the name of the external binary the executor
 	// needs on PATH.

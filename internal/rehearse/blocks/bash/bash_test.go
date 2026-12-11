@@ -159,3 +159,43 @@ func TestRun_RepoRootEnvVar(t *testing.T) {
 		t.Fatalf("expected REHEARSE_REPO_ROOT=%q: %+v", repoRoot, resSet)
 	}
 }
+
+// A command bash cannot find (exit 127) means the step could not run, not that
+// the behavior under test is wrong: the step is inconclusive and names the
+// missing command (REQ: bash-block).
+func TestRun_MissingCommandIsInconclusive(t *testing.T) {
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: "echo before\nrehearse-no-such-tool --version\necho after"})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", res.Status, res.Detail)
+	}
+	if !strings.Contains(res.Detail, `"rehearse-no-such-tool"`) || !strings.Contains(res.Detail, "exit 127") {
+		t.Errorf("detail does not name the missing command: %q", res.Detail)
+	}
+	if !strings.Contains(res.Output, "before") || strings.Contains(res.Output, "after") {
+		t.Errorf("errexit must stop at the missing command: %q", res.Output)
+	}
+}
+
+// An exit 127 without bash's "command not found" line is still the
+// command-not-found status: inconclusive, without a command name.
+func TestRun_Exit127IsInconclusive(t *testing.T) {
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: "exit 127"})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive", res.Status)
+	}
+	if !strings.Contains(res.Detail, "exit 127") || strings.Contains(res.Detail, `""`) {
+		t.Errorf("detail = %q", res.Detail)
+	}
+}
+
+// bash itself is the step's required binary.
+func TestRun_MissingBashIsInconclusive(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: "echo hi"})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", res.Status, res.Detail)
+	}
+	if !strings.Contains(res.Detail, `"bash"`) || !strings.Contains(res.Detail, "not on PATH") {
+		t.Errorf("detail does not name bash: %q", res.Detail)
+	}
+}
