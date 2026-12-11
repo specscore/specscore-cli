@@ -59,6 +59,10 @@ type ModelEvidence struct {
 	DependencyManifestDigest string                `json:"dependency_manifest_digest"`
 	Inputs                   FormalInputs          `json:"inputs"`
 	Declarations             []DeclarationEvidence `json:"declarations"`
+	// Staleness is the run's own judgement of statement approval, in the
+	// form an excluded run reports it: the requirement text against the
+	// approval record's digests, and the declarations' approvals.
+	Staleness *FormalStaleness `json:"staleness,omitempty"`
 	// ProviderOutput is the provider's check output, unchanged.
 	ProviderOutput jsonv1.RawMessage `json:"provider_output"`
 
@@ -140,9 +144,25 @@ type FormalInputs struct {
 	ImplementationDigest string `json:"implementation_digest,omitempty"`
 	// RequirementDigests (model records only) maps each linked declaration
 	// to the digest of each REQ or AC it formalizes, by link (see
-	// formal_requirements.go for the definition). Absent in a record written
-	// before requirement text was tracked.
+	// formal_requirements.go for the definition), as the text read when the
+	// record was made. Absent in a record written before requirement text was
+	// tracked. Its links are the ones judged; the baseline is the approval
+	// record's (formal_approvals.go).
 	RequirementDigests map[string]map[string]string `json:"requirement_digests,omitempty"`
+	// Approvals (model records only) is the approval record the check
+	// compared with, repository-relative; empty when it had none or named one
+	// outside the repository.
+	Approvals string `json:"approvals,omitempty"`
+	// ApprovedRequirementDigests (model records only) is the approved
+	// baseline, read from that record when the check ran (wherever it was,
+	// the reusable workflow's trusted copy included): per declaration whose
+	// approved fingerprint is the check's, the digest approved for each of
+	// its links. Never taken from the current text.
+	ApprovedRequirementDigests map[string]map[string]string `json:"approved_requirement_digests,omitempty"`
+	// UnapprovedDeclarations (model records only) are the declarations the
+	// provider did not report approved as they stood, sorted: their statement
+	// approval stays reconfirm in every later judgement of the record.
+	UnapprovedDeclarations []string `json:"unapproved_declarations,omitempty"`
 }
 
 // formalProvider describes where a provider keeps the files Rehearse digests.
@@ -182,12 +202,16 @@ var formalProviders = map[string]formalProvider{
 }
 
 // providerOutput is the decoded part of a provider check output that Rehearse
-// relies on. Other keys (modules, approvals, statement, model_deps, …) are
-// tolerated and kept in the raw output.
+// relies on. Other keys (modules, statement, model_deps, …) are tolerated and
+// kept in the raw output.
 type providerOutput struct {
-	Provider     string                `json:"provider"`
-	Toolchain    string                `json:"toolchain"`
-	Project      string                `json:"project"`
+	Provider  string `json:"provider"`
+	Toolchain string `json:"toolchain"`
+	Project   string `json:"project"`
+	// Approvals is the approval record the check compared with, as given to
+	// it: relative to the formal project (the directory it ran in) or
+	// absolute; null when it had none.
+	Approvals    *string               `json:"approvals"`
 	Policy       providerPolicy        `json:"policy"`
 	KernelCheck  *providerKernelCheck  `json:"kernel_check"`
 	Declarations []providerDeclaration `json:"declarations"`
@@ -319,7 +343,23 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		projErr = bindFormalProject(root, named, out.Provider, out.Project, claimedLinks(links))
 	}
 	inputs.RequirementDigests = requirementDigests(root, out.Provider, out.Project, links)
+	approvals := approvalsFile(root, out.Project, out.Approvals)
+	inputs.Approvals = repoRelative(root, approvals)
+	// A record in the repository counts as committed, as for an excluded run;
+	// only one outside it (the workflow's trusted copy) is read from disk.
+	approved := readApprovalFile(approvals)
+	if inputs.Approvals != "" {
+		approved = readApprovalRecord(root, sha, inputs.Approvals)
+	}
+	inputs.ApprovedRequirementDigests = snapshotApproved(approved, inputs.Fingerprints, inputs.ModelDigests, links)
+	for _, d := range out.Declarations {
+		if !d.approved() {
+			inputs.UnapprovedDeclarations = append(inputs.UnapprovedDeclarations, d.Declaration)
+		}
+	}
+	slices.Sort(inputs.UnapprovedDeclarations)
 	rec.Inputs = inputs
+	rec.Staleness = liveStaleness(inputs)
 	rec.DependencyManifestDigest = inputs.DependencyManifestDigest
 	if projErr != nil {
 		rec.Result = formalResultInconclusive
@@ -601,7 +641,14 @@ func parseProviderOutput(data []byte) (providerOutput, error) {
 	if !isFormalResult(out.Result) {
 		return out, fmt.Errorf("unknown result %q", out.Result)
 	}
+	seen := map[string]bool{}
 	for i, d := range out.Declarations {
+		// One row per declaration: a repeated one would let a later row's
+		// links stand in for an earlier row's in binding (#267).
+		if seen[d.Declaration] {
+			return out, fmt.Errorf("declarations[%d]: declaration %q repeated", i, d.Declaration)
+		}
+		seen[d.Declaration] = true
 		if strings.TrimSpace(d.Declaration) == "" || len(d.Formalizes) == 0 || slices.ContainsFunc(d.Formalizes, isBlank) ||
 			strings.TrimSpace(d.Fingerprint) == "" || strings.TrimSpace(d.Model) == "" {
 			return out, fmt.Errorf("declarations[%d]: declaration, formalizes, fingerprint and model must be non-empty", i)

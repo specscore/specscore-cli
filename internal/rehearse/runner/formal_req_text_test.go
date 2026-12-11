@@ -46,16 +46,9 @@ func reqTextRepo(t *testing.T, extraLinks ...string) (string, RunReport) {
 	writeFile(t, filepath.Join(root, "spec", "features", "wallet", "README.md"), walletSpec)
 	writeFile(t, filepath.Join(root, "go", "a.go"), "package a\n")
 	gitAt(t, root, "c1")
-	check := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) {
-		for _, d := range m["declarations"].([]any) {
-			d.(map[string]any)["formalizes"] = []any{reqReserve}
-		}
-		first := []any{reqReserve, reqCashOut}
-		for _, l := range extraLinks {
-			first = append(first, l)
-		}
-		firstDecl(m)["formalizes"] = first
-	})
+	check := walletCheck(t, extraLinks...)
+	// A person approved the check, its requirement text included.
+	approve(t, root, ".", check, true)
 	rep, status := runModel(t, check, root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
 	if status != StatusPass || rep.ModelEvidence == nil {
 		t.Fatalf("model check: %s %+v", status, rep)
@@ -67,6 +60,65 @@ func reqTextRepo(t *testing.T, extraLinks ...string) (string, RunReport) {
 	conf.ConformanceEvidence.Inputs.ImplementationDigest = implementationDigest(root, []string{"go"}, "c1", false)
 	// Round-trip through JSON, as a persisted --report-out report is read.
 	return root, roundTrip(t, RunReport{Scenarios: []ScenarioReport{rep, conf}})
+}
+
+// walletCheck is the passing provider output with the first declaration
+// formalizing reqReserve, reqCashOut and extraLinks, and every other one
+// reqReserve.
+func walletCheck(t *testing.T, extraLinks ...string) []byte {
+	t.Helper()
+	return mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) {
+		for _, d := range m["declarations"].([]any) {
+			d.(map[string]any)["formalizes"] = []any{reqReserve}
+		}
+		first := []any{reqReserve, reqCashOut}
+		for _, l := range extraLinks {
+			first = append(first, l)
+		}
+		firstDecl(m)["formalizes"] = first
+	})
+}
+
+// approve writes the approval record for check (a provider output) at
+// root/project/formal-approvals.json, as the Lean checker's --write-approvals
+// writes it, and, when withDigests, each declaration's requirement digests
+// as the record holds them after `specscore rehearse requirement-digests`.
+func approve(t *testing.T, root, project string, check []byte, withDigests bool) {
+	t.Helper()
+	approveAt(t, filepath.Join(root, filepath.FromSlash(project), "formal-approvals.json"), root, project, check, withDigests)
+}
+
+// approveAt writes that approval record at path, which may lie outside the
+// repository (the reusable workflow's /trusted copy).
+func approveAt(t *testing.T, path, root, project string, check []byte, withDigests bool) {
+	t.Helper()
+	var out struct {
+		Declarations []struct {
+			Declaration, Fingerprint, Model, Statement string
+			Formalizes                                 []string
+		}
+	}
+	if err := jsonv1.Unmarshal(check, &out); err != nil {
+		t.Fatal(err)
+	}
+	links := map[string][]string{}
+	for _, d := range out.Declarations {
+		links[d.Declaration] = d.Formalizes
+	}
+	digests := requirementDigests(root, "lean4", project, links)
+	approved := map[string]any{}
+	for _, d := range out.Declarations {
+		e := map[string]any{"fingerprint": d.Fingerprint, "statement": d.Statement, "model": d.Model, "formalizes": d.Formalizes}
+		if withDigests {
+			e["requirement_digests"] = digests[d.Declaration]
+		}
+		approved[d.Declaration] = e
+	}
+	data, err := jsonv1.MarshalIndent(map[string]any{"digest": "sha256-structural-1", "toolchain": "4.36.0", "approved": approved}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, path, string(data)+"\n")
 }
 
 func roundTrip(t *testing.T, rep RunReport) RunReport {
@@ -267,8 +319,8 @@ func TestRequirementDigestResolution(t *testing.T) {
 			t.Errorf("%s resolved: %q", link, digests[link])
 		}
 	}
-	if !requirementTextChanged(map[string]map[string]string{"d": {"l": ""}}, map[string]map[string]string{"d": {"l": ""}}) {
-		t.Fatal("an unknown recorded digest is never current")
+	if _, missing := requirementTextStatus(map[string]map[string]string{"d": {"l": ""}}, map[string]map[string]string{"d": {"l": ""}}); !missing {
+		t.Fatal("an unknown approved digest is never current")
 	}
 }
 
@@ -405,36 +457,7 @@ func TestReqTextUnresolvableEndToEnd(t *testing.T) {
 
 // An empty per-declaration map is unknown, never current (review minor 2).
 func TestReqTextEmptyInnerMap(t *testing.T) {
-	if !requirementTextChanged(map[string]map[string]string{"d": {}}, map[string]map[string]string{"d": {}}) {
+	if _, missing := requirementTextStatus(map[string]map[string]string{"d": {}}, map[string]map[string]string{"d": {}}); !missing {
 		t.Fatal("an empty per-declaration map counted as current")
-	}
-}
-
-// KNOWN LIMIT (review of #265, major 3; a design question for the founder):
-// the requirement-text baseline lives in the previous report. A fresh model
-// run records the current text as its baseline and does not carry an earlier
-// pending re-approval, so after a rerun the excluded run shows statement
-// approval current again. This test pins that behaviour; change it only with
-// the design.
-func TestReqTextKnownLimit_FreshRunResetsBaseline(t *testing.T) {
-	root, prior := reqTextRepo(t)
-	editSpec(t, root, "Reserving never overdraws the paid balance.", "Reserving may overdraw the bonus.")
-	if model, _ := judgeReqText(t, root, prior); model["statement_approval"] != ApprovalReconfirm {
-		t.Fatalf("against the recorded evidence the change is flagged: %v", model)
-	}
-	check := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) {
-		for _, d := range m["declarations"].([]any) {
-			d.(map[string]any)["formalizes"] = []any{reqReserve}
-		}
-		firstDecl(m)["formalizes"] = []any{reqReserve, reqCashOut}
-	})
-	rep, status := runModel(t, check, root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
-	if status != StatusPass {
-		t.Fatalf("rerun: %s %q", status, rep.Detail)
-	}
-	rep.File, rep.Formal = filepath.Join(root, "m.md"), "model"
-	prior2 := roundTrip(t, RunReport{Scenarios: []ScenarioReport{rep, prior.Scenarios[1]}})
-	if model, _ := judgeReqText(t, root, prior2); model["statement_approval"] != FormalCurrent || model["status"] != FormalCurrent {
-		t.Fatalf("known limit changed: after a fresh run the pending re-approval is %v", model)
 	}
 }

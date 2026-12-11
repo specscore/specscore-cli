@@ -141,6 +141,10 @@ func gitAt(t *testing.T, root, sha string) {
 		case "status --porcelain":
 			return nil, nil
 		}
+		// The tree is clean, so a file at the commit is the file on disk.
+		if len(args) == 2 && args[0] == "show" && strings.HasPrefix(args[1], sha+":") {
+			return os.ReadFile(filepath.Join(root, filepath.FromSlash(strings.TrimPrefix(args[1], sha+":"))))
+		}
 		return nil, errors.New("unexpected git call")
 	})
 }
