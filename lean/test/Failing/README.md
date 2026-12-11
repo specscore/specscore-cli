@@ -10,7 +10,7 @@ Each module cheats in one way; none is a default target. [run-tests.sh](../run-t
 | [UnsafeDef](UnsafeDef.lean) | `unsafe def` instead of a theorem | `declaration-is-not-a-theorem` |
 | [NotAProposition](NotAProposition.lean) | a link on a model definition | `declaration-is-not-a-proposition` |
 | [Vacuous](Vacuous.lean) | hypotheses that can never hold | `no-nonvacuity-witness` |
-| [HiddenVacuous](HiddenVacuous.lean) | the same, behind a `let`, an `abbrev`, a `def` of the implication and a `def` of the whole claim | `no-nonvacuity-witness` (twice), `nonvacuity-not-checkable` (twice) |
+| [HiddenVacuous](HiddenVacuous.lean) | the same, behind a `let`, an `abbrev`, a `def` and an `@[irreducible] def` of the implication, and a `def` of the whole claim | `no-nonvacuity-witness` (twice), `nonvacuity-not-checkable` (three times) |
 | [BadWitness](BadWitness.lean) | vacuous, with a witness that proves `True` | `nonvacuity-witness-wrong-statement` |
 | [Weakened](Weakened.lean) | easier statement under the approved name | `statement-changed-since-approval`, `approved-proposition-missing` |
 | [CompiledOverride](CompiledOverride.lean) | sound proofs, but compiled code runs something else | `model-uses-implemented-by`, `model-csimp-…-uses-sorry`, `project-csimp-rewrites-toolchain` |

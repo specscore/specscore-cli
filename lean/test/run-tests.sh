@@ -293,9 +293,10 @@ audit_tests() {
   # Behind a let and behind an abbrev: no witness; behind a def: not checkable.
   [ "$(grep -o '"no-nonvacuity-witness"' "$work/HiddenVacuous.json" | wc -l | tr -d ' ')" = 2 ] ||
     { cat "$work/HiddenVacuous.json" >&2; fail "Failing.HiddenVacuous: want two no-nonvacuity-witness"; }
-  # Behind a def: of the implication, or of the whole claim, not checkable.
-  [ "$(grep -o '"nonvacuity-not-checkable"' "$work/HiddenVacuous.json" | wc -l | tr -d ' ')" = 2 ] ||
-    { cat "$work/HiddenVacuous.json" >&2; fail "Failing.HiddenVacuous: want two nonvacuity-not-checkable"; }
+  # Behind a def (of the implication, irreducible or not, or of the whole
+  # claim): not checkable.
+  [ "$(grep -o '"nonvacuity-not-checkable"' "$work/HiddenVacuous.json" | wc -l | tr -d ' ')" = 3 ] ||
+    { cat "$work/HiddenVacuous.json" >&2; fail "Failing.HiddenVacuous: want three nonvacuity-not-checkable"; }
   expect_rejected BadWitness 'nonvacuity-witness-wrong-statement"'
   expect_rejected CompiledOverride 'model-uses-implemented-by:Failing\.CompiledOverride\.spendableOverridden"'
   expect_in '"model-csimp-Failing.CompiledOverride.spendableRewritten_is_nothing-uses-sorry"' "$work/CompiledOverride.json" "Failing.CompiledOverride"
@@ -552,6 +553,24 @@ audit_tests() {
    expect_code 2 "$work/modsys-changed.json" "module system, private part changed")
   expect_in '"artifact-changed:.lake/build/lib/lean/Wallet/Extra.olean.private"' "$work/modsys-changed.json" "module system, private part changed"
   ok "module-system module: all parts verified (pass; a changed .olean.private inconclusive)"
+
+  # A toolchain module's imports are followed too: a library directory that
+  # shadows a module only the toolchain imports (Std, imported here through
+  # Lean.Data.PrefixTree) is verified, and refused, not loaded unchecked.
+  local shadow="$work/shadow"
+  copy_sources "$shadow"
+  printf 'import Lean.Data.PrefixTree\n' >> "$shadow/Wallet.lean"
+  (cd "$shadow" && lake build Wallet > "$work/shadow.build.log" 2>&1) || { cat "$work/shadow.build.log" >&2; fail "shadow copy should build"; }
+  (cd "$shadow" && kernel_report "$work/k-shadow.json"
+   run_checker "$work/shadow-pass.json" "$CHECKER" \
+     --kernel-check-report "$work/k-shadow.json" --approvals formal-approvals.json Wallet
+   expect_code 0 "$work/shadow-pass.json" "toolchain imports followed"
+   ln -s "$(lean --print-prefix)/lib/lean/Std" .lake/build/lib/lean/Std
+   run_checker "$work/shadow.json" "$CHECKER" \
+     --kernel-check-report "$work/k-shadow.json" --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/shadow.json" "library directory shadowing Std")
+  expect_in '"artifact-path-indirect:.lake/build/lib/lean/Std/' "$work/shadow.json" "library directory shadowing Std"
+  ok "a library directory shadowing a module only the toolchain imports: verified, refused"
 
   # A project module under a toolchain name is a project module: its @[csimp]
   # rewrite of a model definition is audited (by name, it would pass as Std's).

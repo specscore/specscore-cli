@@ -3,8 +3,9 @@ import Wallet.Model
 /-! Unacceptable: the vacuous proposition of [Vacuous](Vacuous.lean), with its
 hypotheses moved where a check that reads only the leading `∀` binders does not
 look. Behind a `let` and behind an `abbrev` they are found, and no witness can
-be written: `no-nonvacuity-witness`. Behind an ordinary definition, of the
-implication or of the whole claim, they cannot be read as hypotheses:
+be written: `no-nonvacuity-witness`. Behind an ordinary or irreducible
+definition, of the implication or of the whole claim, they cannot be read as
+hypotheses:
 `nonvacuity-not-checkable`. -/
 
 namespace Failing.HiddenVacuous
@@ -54,6 +55,20 @@ def Claim : Prop :=
 -/
 theorem behind_def_claim : Claim := by
   intro c c' h hr
+  simp [reserve] at hr
+
+/-- An implication under another name that elaboration may not unfold; the
+kernel unfolds it all the same. -/
+@[irreducible] def Hidden (p q : Prop) : Prop := p → q
+
+/-- The same, through an irreducible definition of the implication.
+
+-- FORMALIZES https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:cash-out-forfeits-bonus
+-/
+theorem behind_irreducible (c c' : Credits) (h : Hold) :
+    Hidden (reserve c 0 = .ok (c', h)) (c'.bonus = 0) := by
+  unfold Hidden
+  intro hr
   simp [reserve] at hr
 
 end Failing.HiddenVacuous

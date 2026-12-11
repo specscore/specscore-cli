@@ -66,10 +66,11 @@ inductive WitnessGoal where
   | goal (e : Expr)
   | unsupported
 
-/-- Whether a conclusion, unfolded through any definition, hides a hypothesis:
-a proposition binder, except the last one of a negation (`¬ p`, `a ≠ b`). -/
+/-- Whether a conclusion, unfolded through any definition (irreducible ones
+too: the kernel unfolds them), hides a hypothesis: a proposition binder, except
+the last one of a negation (`¬ p`, `a ≠ b`). -/
 def hidesHypothesis (body : Expr) : MetaM Bool :=
-  withDefault <| forallTelescopeReducing body fun ys tail => do
+  withTransparency .all <| forallTelescopeReducing body fun ys tail => do
     let mut props : Array Nat := #[]
     for h : i in [:ys.size] do
       if ← isProp (← inferType ys[i]) then props := props.push i

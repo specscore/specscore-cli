@@ -309,8 +309,9 @@ def isToolchainOLean (sysLib olean : FilePath) : IO Bool := do
 
 /-- Loads the modules `lake check` replayed in the project in the current
 directory, from the files it left: `roots` (the default targets' modules) and
-every module they import. Every project module's files are verified against
-`recorded` before any is read; toolchain modules are read from `sysroot`. -/
+every module they import, through toolchain modules too. Every project module's
+files are verified against `recorded` before any is read; toolchain modules are
+read from `sysroot`. -/
 def loadReplayed (roots : Array Name) (libs : Array FilePath) (sysroot : FilePath)
     (recorded : Std.HashMap String String) : IO (Except String (Environment × ToolchainModules)) := do
   let dir : FilePath := "."
@@ -324,7 +325,12 @@ def loadReplayed (roots : Array Name) (libs : Array FilePath) (sysroot : FilePat
     if seen.contains m then continue
     seen := seen.insert m
     let olean ← try findOLean m catch _ => return .error s!"module-not-found:{m}"
-    if ← isToolchainOLean sysLib olean then continue
+    if ← isToolchainOLean sysLib olean then
+      -- Trusted, but its imports are followed too: a library directory ahead
+      -- of the toolchain's on the search path could shadow one of them.
+      let (md, _) ← readModuleData olean
+      todo := todo ++ md.imports.map (·.module)
+      continue
     if let .error why ← verifyModuleFiles dir olean recorded then return .error why
     todo := todo ++ (← moduleImports olean)
   let env ← importModules (roots.map ({ module := · })) {}
