@@ -367,3 +367,26 @@ func TestRunWithCCI_SetsRepoRootToGitTopLevel(t *testing.T) {
 		t.Fatalf("expected REHEARSE_REPO_ROOT=%q to pass under RunWithCCI, got %+v", root, reps)
 	}
 }
+
+func TestRunWithCCI_AmbientStoreSkipsTestWorktree(t *testing.T) {
+	ambientCCI := t.TempDir()
+	t.Setenv("WB_CCI_DIR", ambientCCI)
+	t.Setenv("WB_CCI_LEDGER", "")
+	t.Setenv("WB_CCI_PRINCIPAL", "agent:test")
+
+	root := t.TempDir()
+	scen := filepath.Join(root, "s.md")
+	writeFile(t, scen, "**Verifies:** x#ac:ambient\n\n```bash\necho ok\n```\n")
+	stubExecCommand(t, strings.Repeat("f", 40), false)
+
+	reps, err := RunWithCCI(bashRegistry(), []string{scen}, RunOptions{}, CCIConfig{
+		Enabled:       true,
+		RunnerVersion: "v0.66.0",
+	})
+	if err != nil || len(reps) != 1 || reps[0].Status != StatusPass {
+		t.Fatalf("RunWithCCI ambient skip got (%+v, %v)", reps, err)
+	}
+	if _, err := os.Stat(filepath.Join(ambientCCI, "ledger.jsonl")); !os.IsNotExist(err) {
+		t.Fatalf("ambient CCI ledger %s must not be created from Go test worktree", filepath.Join(ambientCCI, "ledger.jsonl"))
+	}
+}

@@ -220,6 +220,7 @@
               "path": "specscore cci report",
               "flags": [
                 "--format",
+                "--include-test-entries",
                 "--ledger"
               ],
               "modes": []

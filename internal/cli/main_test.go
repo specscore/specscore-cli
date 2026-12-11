@@ -3,10 +3,14 @@ package cli
 import (
 	"net"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
-// TestMain makes the CLI test suite offline-by-default for template fetches.
+var testMainCCIDir string
+
+// TestMain makes the CLI test suite offline-by-default for template fetches
+// and isolates process-wide CCI env vars into an ephemeral temp directory.
 //
 // The `… new` scaffolders fetch their template from the gallery
 // (cli-template-runtime-fetch); pointing SPECSCORE_TEMPLATE_BASE_URL at a
@@ -29,5 +33,15 @@ func TestMain(m *testing.M) {
 	// download to return nothing, so instruction-file tests don't hit GitHub.
 	// Tests exercising skill copying override fetchSkillBundleFn themselves.
 	fetchSkillBundleFn = func(string) ([]skillFile, error) { return nil, nil }
-	os.Exit(m.Run())
+	if cciTmp, err := os.MkdirTemp("", "specscore-cli-test-cci-*"); err == nil {
+		testMainCCIDir = cciTmp
+		_ = os.Setenv("WB_CCI_DIR", cciTmp)
+		_ = os.Setenv("WB_CCI_LEDGER", filepath.Join(cciTmp, "ledger.jsonl"))
+		_ = os.Setenv("CODEGRAPH_CCI_DIR", "")
+	}
+	code := m.Run()
+	if testMainCCIDir != "" {
+		_ = os.RemoveAll(testMainCCIDir)
+	}
+	os.Exit(code)
 }

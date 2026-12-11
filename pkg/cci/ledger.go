@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -106,6 +107,7 @@ type BLK06Config struct {
 	MaxPassRateMarginTenths int64 `json:"max_pass_rate_margin_tenths"`
 	MinAuditedHits          int   `json:"min_audited_hits"`
 	MaxAuditMismatches      int   `json:"max_audit_mismatches"`
+	IncludeTestEntries      bool  `json:"include_test_entries,omitempty"`
 }
 
 // DefaultBLK06Config returns the canonical BLK-06 empirical thresholds:
@@ -143,27 +145,64 @@ type BLK06Report struct {
 	TaskPassRateTenths       int64                  `json:"task_pass_rate_tenths"`
 	AuditedHits              int                    `json:"audited_hits"`
 	AuditMismatches          int                    `json:"audit_mismatches"`
+	ExcludedTestEntries      int                    `json:"excluded_test_entries,omitempty"`
 	Predicates               []BLK06PredicateResult `json:"predicates"`
 }
 
-// EvaluateBLK06 evaluates all 5 BLK-06 empirical gate predicates over entries.
+var goTestTempSegmentPattern = regexp.MustCompile(`^Test[A-Za-z0-9_-]*[0-9]+$`)
+
+// IsTestWorktree reports whether worktree points inside a system temp directory
+// under a Go testing.T.TempDir() segment (e.g. /var/folders/.../T/TestFoo123/001).
+func IsTestWorktree(worktree string) bool {
+	norm := strings.ReplaceAll(strings.TrimSpace(worktree), "\\", "/")
+	if norm == "" {
+		return false
+	}
+	inTempRoot := false
+	for _, prefix := range []string{"/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/"} {
+		if strings.HasPrefix(norm, prefix) {
+			inTempRoot = true
+			break
+		}
+	}
+	if !inTempRoot {
+		if sysTmp := strings.TrimRight(strings.ReplaceAll(os.TempDir(), "\\", "/"), "/"); sysTmp != "" && strings.HasPrefix(norm, sysTmp+"/") {
+			inTempRoot = true
+		}
+	}
+	if !inTempRoot {
+		return false
+	}
+	for seg := range strings.SplitSeq(norm, "/") {
+		if goTestTempSegmentPattern.MatchString(seg) {
+			return true
+		}
+	}
+	return false
+}
+
+// EvaluateBLK06 evaluates all 5 BLK-06 empirical gate predicates over entries,
+// excluding synthetic entries whose Worktree is a temporary Go test directory.
 func EvaluateBLK06(entries []LedgerEntry, cfg BLK06Config) BLK06Report {
 	cfg = normalizeBLK06Config(cfg)
-	rep := BLK06Report{
-		EntryCount: len(entries),
-	}
+	var rep BLK06Report
 
 	principals := make(map[string]struct{})
 	var minTs, maxTs int64
 	var passedTasks int64
 
-	for i, e := range entries {
-		if i == 0 || e.TimestampUnix < minTs {
+	for _, e := range entries {
+		if !cfg.IncludeTestEntries && IsTestWorktree(e.Worktree) {
+			rep.ExcludedTestEntries++
+			continue
+		}
+		if rep.EntryCount == 0 || e.TimestampUnix < minTs {
 			minTs = e.TimestampUnix
 		}
-		if i == 0 || e.TimestampUnix > maxTs {
+		if rep.EntryCount == 0 || e.TimestampUnix > maxTs {
 			maxTs = e.TimestampUnix
 		}
+		rep.EntryCount++
 		if p := strings.TrimSpace(e.PrincipalID); p != "" {
 			principals[p] = struct{}{}
 		}
@@ -180,7 +219,7 @@ func EvaluateBLK06(entries []LedgerEntry, cfg BLK06Config) BLK06Report {
 		}
 	}
 
-	if len(entries) > 0 && maxTs >= minTs {
+	if rep.EntryCount > 0 && maxTs >= minTs {
 		rep.ObservationDays = (maxTs - minTs) / 86400
 	}
 	rep.DistinctPrincipals = len(principals)
@@ -188,11 +227,11 @@ func EvaluateBLK06(entries []LedgerEntry, cfg BLK06Config) BLK06Report {
 	if rep.BaselineCostMicros > 0 {
 		rep.PercentageSavedTenths = (rep.TotalSavedCostMicros * 1000) / rep.BaselineCostMicros
 	}
-	if len(entries) > 0 {
-		rep.TaskPassRateTenths = (passedTasks * 1000) / int64(len(entries))
+	if rep.EntryCount > 0 {
+		rep.TaskPassRateTenths = (passedTasks * 1000) / int64(rep.EntryCount)
 	}
 
-	p1Pass := len(entries) > 0 && (maxTs-minTs) >= cfg.MinObservationDays*86400
+	p1Pass := rep.EntryCount > 0 && (maxTs-minTs) >= cfg.MinObservationDays*86400
 	p1Reason := fmt.Sprintf("%d days observed (need >= %d days)", rep.ObservationDays, cfg.MinObservationDays)
 
 	p2Pass := rep.DistinctPrincipals >= cfg.MinDistinctPrincipals
@@ -204,7 +243,7 @@ func EvaluateBLK06(entries []LedgerEntry, cfg BLK06Config) BLK06Report {
 		cfg.MinSavingsTenths/10, abs64(cfg.MinSavingsTenths%10))
 
 	minPassTenths := cfg.BaselinePassRateTenths - cfg.MaxPassRateMarginTenths
-	p4Pass := len(entries) > 0 && rep.TaskPassRateTenths >= minPassTenths
+	p4Pass := rep.EntryCount > 0 && rep.TaskPassRateTenths >= minPassTenths
 	p4Reason := fmt.Sprintf("%d.%d%% task pass rate (need >= %d.%d%%)",
 		rep.TaskPassRateTenths/10, abs64(rep.TaskPassRateTenths%10),
 		minPassTenths/10, abs64(minPassTenths%10))

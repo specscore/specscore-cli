@@ -222,8 +222,8 @@ func TestRehearseRun_CCIFlagsIntegrationWithCCIReport(t *testing.T) {
 		t.Fatalf("expected cache_hit=true report, got err=%v out=%s", err, jsonOut)
 	}
 
-	// specscore cci report counts the Category F ledger entries.
-	cciJSON, err := runCCICmd(t, "report", "--ledger", ledgerPath, "--format", "json")
+	// specscore cci report counts the Category F ledger entries when test worktrees are explicitly included.
+	cciJSON, err := runCCICmd(t, "report", "--ledger", ledgerPath, "--include-test-entries", "--format", "json")
 	if err != nil {
 		t.Fatalf("cci report: %v", err)
 	}
