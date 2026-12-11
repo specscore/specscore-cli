@@ -163,3 +163,26 @@ func TestFormalBlockAliasToNullIsEmpty(t *testing.T) {
 		t.Fatalf("formal: *empty must be a hard error naming formal: %v", err)
 	}
 }
+
+// presence is decided on the merged mapping, so a formal inherited through a
+// YAML merge is still checked (review round 5).
+func TestFormalBlockThroughMergeIsChecked(t *testing.T) {
+	for name, body := range map[string]string{
+		"merged null":      "defaults: &defaults {formal: null}\n<<: *defaults\n",
+		"merged empty":     "defaults: &defaults {formal: {}}\n<<: *defaults\n",
+		"merged then null": "empty: &e null\ndefaults: &defaults {formal: *e}\n<<: *defaults\n",
+		"unknown provider": "defaults: &defaults {formal: {lean5: {projects: [x]}}}\n<<: *defaults\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := formalRoot(t, body)
+			_, err := ReadSpecConfig(root)
+			if _, ok := AsFormalConfigError(err); !ok {
+				t.Fatalf("an inherited formal block must be checked: %v", err)
+			}
+		})
+	}
+	root := formalRoot(t, "defaults: &defaults {formal: {lean4: {projects: [specs/credits/formal]}}}\n<<: *defaults\n")
+	if cfg, err := ReadSpecConfig(root); err != nil || cfg.Formal == nil {
+		t.Fatalf("a valid inherited block loads: %+v %v", cfg.Formal, err)
+	}
+}

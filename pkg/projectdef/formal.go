@@ -344,24 +344,17 @@ func isSameOrAncestor(ancestor, dir string) bool {
 	}
 }
 
-// formalBlockIsNull reports whether the top-level `formal:` key is present
-// with no value (null). yaml.v3 decodes that, like an absent key, to a nil
-// pointer, and treating it as "not opted in" would hide a half-written block.
+// formalBlockIsNull reports whether `formal` is present with no value (null).
+// yaml.v3 decodes that, like an absent key, to a nil pointer, and treating it as
+// "not opted in" would hide a half-written block. Presence is decided on the
+// merged mapping, so a null reached through an alias or a `<<` merge counts.
 func formalBlockIsNull(data []byte) bool {
-	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil || doc.Kind != yaml.DocumentNode || len(doc.Content) == 0 {
+	var top map[string]any
+	if err := yaml.Unmarshal(data, &top); err != nil {
 		return false
 	}
-	root := doc.Content[0]
-	if root.Kind != yaml.MappingNode {
-		return false
-	}
-	for i := 0; i+1 < len(root.Content); i += 2 {
-		if root.Content[i].Value == "formal" {
-			return resolveAlias(root.Content[i+1]).Tag == "!!null"
-		}
-	}
-	return false
+	value, present := top["formal"]
+	return present && value == nil
 }
 
 // AsFormalConfigError reports whether err is, or wraps, a *FormalConfigError.

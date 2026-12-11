@@ -311,3 +311,16 @@ func TestLocalResolverTargetKeyPinCannotBeForgedByFragment(t *testing.T) {
 		t.Fatal("a fragment must not be able to spell a revision pin")
 	}
 }
+
+// A line with no formalizes in it parses as it does on origin/main: the first
+// `specscore:` token wins over a leading URL (review round 5).
+func TestLegacyExtractionKeepsOriginMainPrecedence(t *testing.T) {
+	line := "// https://specscore.org/github.com/acme/orders/spec/features/missing#req:x see specscore:feature/credits#req:x"
+	d, err := ParseDirective(line)
+	if err != nil || d.Relation != RelationReferences || !strings.HasSuffix(d.Target.ResolvedPath, "spec/features/credits") {
+		t.Fatalf("the short citation is the target: %+v %v", d, err)
+	}
+	if got := ExtractReference(line); got != "specscore:feature/credits#req:x" {
+		t.Fatalf("ExtractReference = %q", got)
+	}
+}

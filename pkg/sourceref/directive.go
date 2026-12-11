@@ -30,9 +30,10 @@ type Directive struct {
 
 var (
 	directiveRe = regexp.MustCompile(`\bspecscore:(implements|verifies|references)\s+([^\s]+)`)
-	// formalizesRe matches a formalizes directive only directly after a comment
-	// prefix, so prose that mentions the relation after another citation never
-	// reads as one. The group captures the target ("" when it is missing).
+	// formalizesProseRe finds the words anywhere in a line; formalizesRe matches
+	// a directive only directly after a comment prefix, capturing its target
+	// ("" when it is missing).
+	formalizesProseRe  = regexp.MustCompile(`specscore:formalizes\b`)
 	formalizesRe       = regexp.MustCompile(`^\s*(?://|#|--|/\*|\*|%|;)\s*specscore:formalizes(?:\s+([^\s]+))?(?:\s|$)`)
 	unknownDirectiveRe = regexp.MustCompile(`\bspecscore:([A-Za-z][A-Za-z-]*)\s+(?:(?:https://specscore\.org/)|(?:specscore:)|(?:feature|plan|doc)/)`)
 )
@@ -52,6 +53,10 @@ func ParseDirective(line string) (*Directive, error) {
 		}
 		return &Directive{Relation: RelationFormalizes, Target: target}, nil
 	}
+	// Past the first token, formalizes is plain prose: it never changes the
+	// target of a citation and is never a directive. Take it out, and the line
+	// parses exactly as it did before the relation existed.
+	line = formalizesProseRe.ReplaceAllString(line, "")
 	if m := directiveRe.FindStringSubmatch(line); m != nil {
 		target, err := parseDirectiveTarget(m[2])
 		if err != nil {
@@ -62,9 +67,7 @@ func ParseDirective(line string) (*Directive, error) {
 	if strings.Contains(line, "specscore:implements") || strings.Contains(line, "specscore:verifies") || strings.Contains(line, "specscore:references") {
 		return nil, fmt.Errorf("malformed specscore directive: expected relation and target")
 	}
-	// formalizes is a known relation: a mention of it in prose after a legacy
-	// citation is not an unknown one.
-	if m := unknownDirectiveRe.FindStringSubmatch(line); m != nil && m[1] != string(RelationFormalizes) {
+	if m := unknownDirectiveRe.FindStringSubmatch(line); m != nil {
 		return nil, fmt.Errorf("unknown source relation %q", m[1])
 	}
 

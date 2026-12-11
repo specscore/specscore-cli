@@ -120,17 +120,6 @@ func DetectReference(line string) bool {
 
 // ExtractReference extracts the reference string from a line.
 func ExtractReference(line string) string {
-	// A citation sits directly after the comment prefix; prose that follows it
-	// may mention another one. When the line starts with a token, only that
-	// token is the reference.
-	if lead := leadRe.FindStringIndex(line); lead != nil {
-		rest := line[lead[1]:]
-		for _, d := range domains {
-			if urlPrefix := "https://" + d + "/"; strings.HasPrefix(rest, urlPrefix) {
-				return firstField(rest)
-			}
-		}
-	}
 	for _, p := range prefixes {
 		prefix := p + ":"
 		if idx := strings.Index(line, prefix); idx != -1 {
@@ -149,21 +138,14 @@ func ExtractReference(line string) string {
 	for _, d := range domains {
 		urlPrefix := "https://" + d + "/"
 		if idx := strings.Index(line, urlPrefix); idx != -1 {
-			return firstField(line[idx:])
+			extracted := line[idx:]
+			if endIdx := strings.IndexAny(extracted, " \t\n\r"); endIdx != -1 {
+				extracted = extracted[:endIdx]
+			}
+			return extracted
 		}
 	}
 	return ""
-}
-
-// leadRe matches a line's comment prefix and the whitespace after it.
-var leadRe = regexp.MustCompile(`^\s*(?://|#|--|/\*|\*|%|;)\s*`)
-
-// firstField returns s up to its first whitespace.
-func firstField(s string) string {
-	if end := strings.IndexAny(s, " \t\n\r"); end != -1 {
-		return s[:end]
-	}
-	return s
 }
 
 // ParseReference parses an extracted reference string and returns a Reference.

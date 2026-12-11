@@ -303,3 +303,14 @@ func TestCodeDeps_CheckLegacyMissingTargetKeepsOldDiagnostic(t *testing.T) {
 		t.Fatalf("legacy diagnostic changed: %v", err)
 	}
 }
+
+// A legacy comment is read as on origin/main, with no formal: block or
+// formalizes directive in the project (review round 5).
+func TestCodeDeps_CheckLegacyURLThenShortCitationUsesShort(t *testing.T) {
+	root := formalizesProject(t, "-- https://specscore.org/github.com/acme/credits/spec/features/missing#req:x see specscore:feature/credits#req:paid-first\n", "")
+	withCwd(t, root)
+	out, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check")
+	if err != nil || out != "spec/features/credits#req:paid-first\n" {
+		t.Fatalf("output %q, err %v", out, err)
+	}
+}
