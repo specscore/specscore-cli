@@ -71,13 +71,13 @@ jobs:
         run: go vet ./...
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@v9
         with:
           # Pin to a golangci-lint v2 release built for the module's Go
           # toolchain; the action's default is a v1 build that fails to run
           # against this Go version (the reason this step was previously
           # non-blocking). Blocking again now that the backlog is zero.
-          version: v2.13.1
+          version: v2.16.0
 
       - name: go build
         run: go build ./...
