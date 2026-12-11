@@ -80,7 +80,14 @@ func WriteFormalLines(w io.Writer, r ScenarioReport) {
 	}
 	writeIndented(w, r.Detail)
 	for _, p := range r.PriorEvidence {
-		line := fmt.Sprintf("last %s evidence (commit %s, result %s): %s", p.Formal, shortSHA(p.Commit), p.Result, p.Staleness.Status)
+		commit := shortSHA(p.Commit)
+		if p.GitDirty {
+			commit += ", dirty"
+		}
+		line := fmt.Sprintf("last %s evidence (commit %s, %s, result %s): %s", p.Formal, commit, firstNonEmpty(p.EvidenceClass, "no class"), p.Result, p.Staleness.Status)
+		if p.Staleness.Reason != "" {
+			line += " — " + p.Staleness.Reason
+		}
 		if len(p.Staleness.Changes) > 0 {
 			line += " — changed: " + strings.Join(p.Staleness.Changes, ", ")
 		}

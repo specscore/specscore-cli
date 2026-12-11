@@ -108,10 +108,18 @@ func TestRehearseRun_FormalWalletEvidenceAndExclusion(t *testing.T) {
 		}
 	}
 	second := readRunReport(t, report)
+	staleness := map[string]string{}
 	for _, s := range second.Scenarios {
 		if s.Formal != "" && (s.Status != runner.StatusNotRun || s.EvidenceClass != "" || len(s.PriorEvidence) != 1) {
 			t.Fatalf("excluded scenario in the report: %+v", s)
 		}
+		if s.Formal != "" {
+			staleness[filepath.Base(s.File)] = s.PriorEvidence[0].Staleness.Status
+		}
+	}
+	// The persisted report carries the judgement, not only the human output.
+	if staleness["model.md"] != runner.FormalCurrent || staleness["conformance.md"] != runner.FormalStale {
+		t.Fatalf("persisted staleness: %v", staleness)
 	}
 
 	// A second excluded run against the report the first one wrote still
@@ -151,6 +159,23 @@ func TestRehearseRun_FormalWalletEvidenceAndExclusion(t *testing.T) {
 	out, _, err = runRehearseCmd(t, "run", "--filter", "wallet#ac:model-sound", "--exclude-tag", "formal", "tests")
 	if err != nil || !strings.Contains(out, "[filter-match] not-run") || !strings.Contains(out, ", 1 not run\n") {
 		t.Fatalf("filtered human run: %v\n%s", err, out)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:model-evidence-sets-no-implementation-status — a run of model scenarios only records no run-level evidence class or authority
+func TestRehearseRun_ModelOnlyRunHasNoRunEvidence(t *testing.T) {
+	root := formalWalletRepo(t)
+	t.Chdir(root)
+	report := filepath.Join(t.TempDir(), "latest.json")
+	if out, _, err := runRehearseCmd(t, "run", "--report-out", report, "tests/model.md"); err != nil {
+		t.Fatalf("model-only run: %v\n%s", err, out)
+	}
+	rep := readRunReport(t, report)
+	if len(rep.Scenarios) != 1 || rep.Scenarios[0].EvidenceClass != "model_proved" {
+		t.Fatalf("model scenario: %+v", rep.Scenarios)
+	}
+	if rep.EvidenceClass != "" || rep.EvidenceAuthority != "" {
+		t.Fatalf("run-level evidence from a model-only run: %q/%q", rep.EvidenceClass, rep.EvidenceAuthority)
 	}
 }
 

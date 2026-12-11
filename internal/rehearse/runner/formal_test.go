@@ -262,7 +262,9 @@ func TestFormalProvenance(t *testing.T) {
 }
 
 func TestProviderOutcomeHelpers(t *testing.T) {
-	o := providerOutput{Result: formalResultPass, Declarations: []providerDeclaration{{Declaration: "d", Result: formalResultPass}}}
+	approval := "1"
+	o := providerOutput{Result: formalResultPass, Declarations: []providerDeclaration{{Declaration: "d", Result: formalResultPass,
+		Fingerprint: "1", Model: "1", ApprovedFingerprint: &approval, ApprovedModel: &approval}}}
 	if o.outcome() != formalResultPass || o.reasons() != "result pass" {
 		t.Fatalf("clean: %s %q", o.outcome(), o.reasons())
 	}
@@ -401,6 +403,9 @@ func TestConformanceEvidenceRejected(t *testing.T) {
 		"implementation":  func(m map[string]any) { m["implementation"] = map[string]any{"name": " "} },
 		"reference model": func(m map[string]any) { m["reference_model"].(map[string]any)["declarations"] = []any{} },
 		"generator":       func(m map[string]any) { m["generator"] = "" },
+		"escaping path": func(m map[string]any) {
+			m["implementation"] = map[string]any{"name": "go:credits", "paths": []any{"../outside"}}
+		},
 		"null exclusions": func(m map[string]any) { m["exclusions"] = nil },
 		"negative cases":  func(m map[string]any) { m["cases"] = -1 },
 		"too many mismatches": func(m map[string]any) {
@@ -488,10 +493,12 @@ func TestImplementationDigest(t *testing.T) {
 	if got := implementationDigest(root, nil, "abc", false); got != "commit:abc" {
 		t.Fatal(got)
 	}
-	if got := implementationDigest(root, nil, "abc", true); got != "commit:abc+dirty" {
+	// Without paths, a dirty tree or an unknown commit leaves the
+	// implementation unknown.
+	if got := implementationDigest(root, nil, "abc", true); got != "" {
 		t.Fatal(got)
 	}
-	if got := implementationDigest(root, nil, "", false); got != "commit:+dirty" {
+	if got := implementationDigest(root, nil, "", false); got != "" {
 		t.Fatal(got)
 	}
 	d1 := implementationDigest(root, []string{"go", "missing"}, "abc", false)

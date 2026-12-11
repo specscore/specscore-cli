@@ -63,6 +63,9 @@ type ModelEvidence struct {
 
 	// provider holds the decoded output until the class is derived.
 	provider providerOutput
+	// stepStatus is the steps' raw outcome, before **Expect:** inversion:
+	// only a check whose steps all passed can prove anything.
+	stepStatus string
 }
 
 // DeclarationEvidence is Rehearse's derivation for one linked declaration.
@@ -170,7 +173,10 @@ type providerOutput struct {
 }
 
 type providerPolicy struct {
-	ID string `json:"id"`
+	ID                       string   `json:"id"`
+	AllowedAxioms            []string `json:"allowed_axioms"`
+	RequireTheorem           bool     `json:"require_theorem"`
+	RequireNonvacuityWitness bool     `json:"require_nonvacuity_witness"`
 }
 
 type providerDeclaration struct {
@@ -180,6 +186,10 @@ type providerDeclaration struct {
 	ApprovedFingerprint *string  `json:"approved_fingerprint"`
 	Model               string   `json:"model"`
 	ApprovedModel       *string  `json:"approved_model"`
+	Kind                string   `json:"kind"`
+	Axioms              []string `json:"axioms"`
+	Placeholders        bool     `json:"placeholders"`
+	Nonvacuous          *bool    `json:"nonvacuous"`
 	Violations          []string `json:"violations"`
 	Result              string   `json:"result"`
 }
@@ -260,6 +270,7 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		ProviderOutput: jsonv1.RawMessage(data),
 		Declarations:   []DeclarationEvidence{},
 		provider:       out,
+		stepStatus:     stepStatus,
 	}
 	inputs, projErr := inspectFormalProject(out.Provider, root, out.Project)
 	inputs.Fingerprints = map[string]string{}
@@ -292,25 +303,25 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 func finishModelEvidence(rep *ScenarioReport, status string) string {
 	rec := rep.ModelEvidence
 	if rec == nil {
-		return cci.DeriveEvidenceClass(cci.EvidenceInputs{ArtifactKind: cci.ArtifactKindFormalModel, Outcome: status})
+		return cci.DeriveEvidenceClassFromInputs(cci.EvidenceInputs{ArtifactKind: cci.ArtifactKindFormalModel, Outcome: status})
 	}
 	out := rec.provider
 	clean := rec.Commit != "" && !rec.GitDirty
-	recordPassed := status == StatusPass && rec.Result == formalResultPass
+	recordPassed := status == StatusPass && rec.stepStatus == StatusPass && rec.Result == formalResultPass
 	allApproved := len(out.Declarations) > 0
 	rec.Declarations = rec.Declarations[:0]
 	for _, d := range out.Declarations {
 		approved := d.approved()
 		allApproved = allApproved && approved
 		outcome := formalResultFail
-		if recordPassed && d.Result == formalResultPass {
+		if r, _ := out.declarationResult(d); recordPassed && r == formalResultPass {
 			outcome = formalResultPass
 		}
 		rec.Declarations = append(rec.Declarations, DeclarationEvidence{
 			Declaration: d.Declaration,
 			Formalizes:  nonNilStrings(d.Formalizes),
 			Approved:    approved,
-			EvidenceClass: cci.DeriveEvidenceClass(cci.EvidenceInputs{
+			EvidenceClass: cci.DeriveEvidenceClassFromInputs(cci.EvidenceInputs{
 				ArtifactKind:     cci.ArtifactKindFormalModel,
 				DeterminismClass: cci.DeterminismPureDeterministic,
 				Outcome:          outcome,
@@ -323,7 +334,7 @@ func finishModelEvidence(rep *ScenarioReport, status string) string {
 	if recordPassed {
 		outcome = formalResultPass
 	}
-	rec.EvidenceClass = cci.DeriveEvidenceClass(cci.EvidenceInputs{
+	rec.EvidenceClass = cci.DeriveEvidenceClassFromInputs(cci.EvidenceInputs{
 		ArtifactKind:     cci.ArtifactKindFormalModel,
 		DeterminismClass: cci.DeterminismPureDeterministic,
 		Outcome:          outcome,
@@ -336,18 +347,51 @@ func finishModelEvidence(rep *ScenarioReport, status string) string {
 // approved reports whether the declaration carries a recorded approval that
 // matches its current statement fingerprint and model digest.
 func (d providerDeclaration) approved() bool {
-	if d.ApprovedFingerprint == nil || d.ApprovedModel == nil || slices.Contains(d.Violations, "not-approved") {
+	if d.ApprovedFingerprint == nil || d.ApprovedModel == nil || d.Fingerprint == "" || d.Model == "" ||
+		slices.Contains(d.Violations, "not-approved") {
 		return false
 	}
 	return *d.ApprovedFingerprint == d.Fingerprint && *d.ApprovedModel == d.Model
 }
 
-// outcome is the worst of the provider's result, its per-declaration results,
-// its violations (fail) and its inconclusive reasons.
+// declarationResult is the declaration's result as Rehearse reads its facts:
+// the provider's result, made fail by any reported violation, a missing or
+// stale approval, placeholders, a kind or an axiom the policy does not allow,
+// or a vacuous statement where the policy requires a witness. It never trusts
+// a provider's pass over its own facts. reasons names what failed it.
+func (o providerOutput) declarationResult(d providerDeclaration) (string, []string) {
+	var reasons []string
+	reasons = append(reasons, d.Violations...)
+	if !d.approved() && !slices.Contains(d.Violations, "not-approved") {
+		reasons = append(reasons, "not-approved")
+	}
+	if d.Placeholders {
+		reasons = append(reasons, "placeholders")
+	}
+	if o.Policy.RequireTheorem && d.Kind != "theorem" {
+		reasons = append(reasons, "not-a-theorem")
+	}
+	if o.Policy.RequireNonvacuityWitness && d.Nonvacuous != nil && !*d.Nonvacuous {
+		reasons = append(reasons, "vacuous")
+	}
+	for _, a := range d.Axioms {
+		if !slices.Contains(o.Policy.AllowedAxioms, a) {
+			reasons = append(reasons, "axiom "+a+" not allowed")
+		}
+	}
+	if len(reasons) > 0 {
+		return formalResultFail, reasons
+	}
+	return d.Result, nil
+}
+
+// outcome is the worst of the provider's result, its per-declaration results
+// as Rehearse reads them, its violations (fail) and its inconclusive reasons.
 func (o providerOutput) outcome() string {
 	worst := o.Result
 	for _, d := range o.Declarations {
-		worst = worseResult(worst, d.Result)
+		r, _ := o.declarationResult(d)
+		worst = worseResult(worst, r)
 	}
 	if len(o.Violations) > 0 {
 		worst = formalResultFail
@@ -364,7 +408,8 @@ func (o providerOutput) reasons() string {
 	parts = append(parts, o.Violations...)
 	parts = append(parts, o.Inconclusive...)
 	for _, d := range o.Declarations {
-		for _, v := range d.Violations {
+		_, why := o.declarationResult(d)
+		for _, v := range why {
 			parts = append(parts, d.Declaration+": "+v)
 		}
 	}
@@ -407,6 +452,9 @@ func parseProviderOutput(data []byte) (providerOutput, error) {
 	if err := cciJSONUnmarshalFn(data, &top); err != nil {
 		return out, fmt.Errorf("not a JSON object: %v", err)
 	}
+	if err := rejectSuppliedClass(top, "provider output"); err != nil {
+		return out, err
+	}
 	if err := checkKeys(top, providerRequiredKeys, "provider output"); err != nil {
 		return out, err
 	}
@@ -425,15 +473,16 @@ func parseProviderOutput(data []byte) (providerOutput, error) {
 	if _, ok := formalProviders[out.Provider]; !ok {
 		return out, fmt.Errorf("unsupported provider %q", out.Provider)
 	}
-	if strings.TrimSpace(out.Toolchain) == "" || strings.TrimSpace(out.Policy.ID) == "" {
-		return out, fmt.Errorf("toolchain and policy.id must be non-empty")
+	if strings.TrimSpace(out.Toolchain) == "" || strings.TrimSpace(out.Policy.ID) == "" || strings.TrimSpace(out.Project) == "" {
+		return out, fmt.Errorf("toolchain, project and policy.id must be non-empty")
 	}
 	if !isFormalResult(out.Result) {
 		return out, fmt.Errorf("unknown result %q", out.Result)
 	}
 	for i, d := range out.Declarations {
-		if strings.TrimSpace(d.Declaration) == "" || len(d.Formalizes) == 0 {
-			return out, fmt.Errorf("declarations[%d]: declaration and formalizes must be non-empty", i)
+		if strings.TrimSpace(d.Declaration) == "" || len(d.Formalizes) == 0 ||
+			strings.TrimSpace(d.Fingerprint) == "" || strings.TrimSpace(d.Model) == "" {
+			return out, fmt.Errorf("declarations[%d]: declaration, formalizes, fingerprint and model must be non-empty", i)
 		}
 		if !isFormalResult(d.Result) {
 			return out, fmt.Errorf("declarations[%d]: unknown result %q", i, d.Result)
@@ -442,12 +491,49 @@ func parseProviderOutput(data []byte) (providerOutput, error) {
 	return out, nil
 }
 
-// checkKeys rejects an object that supplies evidence_class (the runner derives
-// it, cci-action-envelope derived-evidence-class) or lacks a required key.
-func checkKeys(obj map[string]jsonv1.RawMessage, required []string, what string) error {
-	if _, ok := obj["evidence_class"]; ok {
-		return fmt.Errorf("%s supplies evidence_class; Rehearse derives it", what)
+// rejectSuppliedClass rejects output that supplies an evidence class or
+// authority anywhere: at any depth, in any object, in any letter case. The
+// runner derives the class (cci-action-envelope derived-evidence-class), and
+// a class kept in the stored output could be read as one.
+func rejectSuppliedClass(top map[string]jsonv1.RawMessage, what string) error {
+	doc := make(map[string]any, len(top))
+	for k, raw := range top {
+		var v any
+		// raw was decoded from valid JSON, so it decodes again.
+		_ = cciJSONUnmarshalFn(raw, &v)
+		doc[k] = v
 	}
+	if key, ok := findClassKey(doc); ok {
+		return fmt.Errorf("%s supplies %s; Rehearse derives the evidence class", what, key)
+	}
+	return nil
+}
+
+// findClassKey returns the first evidence_class or evidence_authority key
+// (case-insensitive) in v.
+func findClassKey(v any) (string, bool) {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, child := range x {
+			if strings.EqualFold(k, "evidence_class") || strings.EqualFold(k, "evidence_authority") {
+				return k, true
+			}
+			if key, ok := findClassKey(child); ok {
+				return key, true
+			}
+		}
+	case []any:
+		for _, child := range x {
+			if key, ok := findClassKey(child); ok {
+				return key, true
+			}
+		}
+	}
+	return "", false
+}
+
+// checkKeys rejects an object that lacks a required key.
+func checkKeys(obj map[string]jsonv1.RawMessage, required []string, what string) error {
 	for _, k := range required {
 		if _, ok := obj[k]; !ok {
 			return fmt.Errorf("%s has no %q", what, k)
@@ -538,6 +624,9 @@ func parseConformanceOutput(data []byte) (conformanceOutput, string, error) {
 	if err := cciJSONUnmarshalFn(data, &top); err != nil {
 		return out, "", fmt.Errorf("not a JSON object: %v", err)
 	}
+	if err := rejectSuppliedClass(top, "conformance output"); err != nil {
+		return out, "", err
+	}
 	if err := checkKeys(top, conformanceRequiredKeys, "conformance output"); err != nil {
 		return out, "", err
 	}
@@ -554,6 +643,8 @@ func parseConformanceOutput(data []byte) (conformanceOutput, string, error) {
 		return out, "", fmt.Errorf("method %q is not one of %s", out.Method, strings.Join(conformanceMethods, ", "))
 	case strings.TrimSpace(out.Implementation.Name) == "":
 		return out, "", fmt.Errorf("implementation.name must be non-empty")
+	case slices.ContainsFunc(out.Implementation.Paths, func(p string) bool { return !insideRepository(p) }):
+		return out, "", fmt.Errorf("implementation.paths must be paths inside the repository")
 	case ref.Provider == "" || ref.Project == "" || ref.Toolchain == "" || len(ref.Declarations) == 0:
 		return out, "", fmt.Errorf("reference_model needs provider, project, toolchain and declarations")
 	case strings.TrimSpace(out.Generator) == "" || strings.TrimSpace(out.Domain) == "":
@@ -596,10 +687,10 @@ func inspectFormalProject(provider, root, project string) (FormalInputs, error) 
 	if !ok {
 		return in, fmt.Errorf("unsupported provider %q", provider)
 	}
-	rel := filepath.Clean(filepath.FromSlash(project))
-	if filepath.IsAbs(project) || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if !insideRepository(project) {
 		return in, fmt.Errorf("project %q must be a path inside the repository", project)
 	}
+	rel := filepath.Clean(filepath.FromSlash(project))
 	dir := filepath.Join(root, rel)
 	pin, err := osReadFileFn(filepath.Join(dir, p.toolchainFile))
 	if err != nil {
@@ -627,11 +718,12 @@ func inspectFormalProject(provider, root, project string) (FormalInputs, error) 
 // dirty tree, so any commit or uncommitted change counts as a change.
 func implementationDigest(root string, paths []string, sha string, dirty bool) string {
 	if len(paths) == 0 {
-		id := "commit:" + sha
+		// Without declared paths only a clean, known commit identifies the
+		// implementation; otherwise it is unknown (""), which is never current.
 		if dirty || sha == "" {
-			id += "+dirty"
+			return ""
 		}
-		return id
+		return "commit:" + sha
 	}
 	h := sha256.New()
 	for _, p := range slices.Sorted(slices.Values(paths)) {
@@ -681,6 +773,27 @@ func digestTree(dir string, keep func(rel string) bool) (string, error) {
 		_, _ = fmt.Fprintf(h, "%s\x00%s\n", e.rel, e.sum)
 	}
 	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// insideRepository reports whether p is a relative path that stays inside the
+// directory it is resolved from.
+func insideRepository(p string) bool {
+	rel := filepath.Clean(filepath.FromSlash(p))
+	return p != "" && !filepath.IsAbs(p) && !strings.HasPrefix(p, "/") && rel != ".." &&
+		!strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// isModelEvidence reports whether a scenario report carries model evidence
+// by any sign: its formal kind, a model record, or a model_proved class.
+func isModelEvidence(r ScenarioReport) bool {
+	return r.Formal == scenario.FormalModel || r.ModelEvidence != nil ||
+		r.EvidenceClass == cci.EvidenceModelProved || r.EvidenceAuthority == cci.EvidenceModelProved
+}
+
+// isFormalScenarioFile reports whether file parses as a formal scenario.
+func isFormalScenarioFile(file string) bool {
+	sc, err := scenario.Parse(file)
+	return err == nil && sc.Formal != ""
 }
 
 func nonNilStrings(s []string) []string {

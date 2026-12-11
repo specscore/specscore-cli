@@ -221,16 +221,21 @@ func TestAttachPriorEvidence(t *testing.T) {
 	}
 }
 
-func TestPriorKeyAndRoots(t *testing.T) {
-	if got := priorKey("a/b.md", ""); got != "a/b.md" {
-		t.Fatal(got)
-	}
-	if got := priorKey("/repo/a/b.md", "/repo"); got != "a/b.md" {
-		t.Fatal(got)
-	}
-	// A relative scenario path cannot be related to an absolute root: kept.
-	if got := priorKey("a/b.md", "/repo"); got != "a/b.md" {
-		t.Fatal(got)
+func TestSamePriorFileAndRoots(t *testing.T) {
+	// Paths that do not exist are compared cleaned.
+	for _, c := range []struct {
+		file, prior, cwd, root string
+		want                   bool
+	}{
+		{"/repo/a/b.md", "a/b.md", "/repo", "", true},
+		{"/repo/a/b.md", "a/b.md", "/repo/a", "/repo", true},
+		{"/repo/a/b.md", "b.md", "/repo/a", "/repo", true},
+		{"/repo/a/b.md", "/repo/a/./b.md", "/elsewhere", "", true},
+		{"/repo/a/b.md", "a/c.md", "/repo", "/repo", false},
+	} {
+		if got := samePriorFile(c.file, c.prior, c.cwd, c.root); got != c.want {
+			t.Errorf("samePriorFile(%+v) = %v", c, got)
+		}
 	}
 
 	// Outside a repository the scenario's directory is the root.
@@ -239,11 +244,26 @@ func TestPriorKeyAndRoots(t *testing.T) {
 	makeLeanProject(t, root, "p")
 	in, _ := inspectFormalProject("lean4", root, "p")
 	prior := RunReport{Scenarios: []ScenarioReport{{File: filepath.Join(root, "m.md"), Formal: scenario.FormalModel,
-		ModelEvidence: &ModelEvidence{Inputs: in}}}}
+		ModelEvidence: &ModelEvidence{Commit: "c1", Inputs: in}}}}
 	got := []ScenarioReport{{File: filepath.Join(root, "m.md"), Status: StatusNotRun}}
 	AttachPriorEvidence(got, prior, root, nil)
 	if len(got[0].PriorEvidence) != 1 || got[0].PriorEvidence[0].Staleness.Status != FormalCurrent {
 		t.Fatalf("without git, unchanged sources: %+v", got[0].PriorEvidence)
+	}
+
+	// Evidence recorded without a commit, or from a dirty tree, is never
+	// current (review finding 3).
+	prior.Scenarios[0].ModelEvidence.Commit = ""
+	got = []ScenarioReport{{File: filepath.Join(root, "m.md"), Status: StatusNotRun}}
+	AttachPriorEvidence(got, prior, root, nil)
+	if st := got[0].PriorEvidence[0].Staleness; st.Status != FormalStale || st.Reason != "recorded_without_commit" {
+		t.Fatalf("no commit: %+v", st)
+	}
+	prior.Scenarios[0].ModelEvidence.Commit, prior.Scenarios[0].ModelEvidence.GitDirty = "c1", true
+	got = []ScenarioReport{{File: filepath.Join(root, "m.md"), Status: StatusNotRun}}
+	AttachPriorEvidence(got, prior, root, nil)
+	if st := got[0].PriorEvidence[0].Staleness; st.Status != FormalStale || st.Reason != "recorded_from_dirty_worktree" || !got[0].PriorEvidence[0].GitDirty {
+		t.Fatalf("dirty: %+v", got[0].PriorEvidence[0])
 	}
 }
 
@@ -331,7 +351,8 @@ func TestFormalRendering(t *testing.T) {
 		{File: "c.md", Status: StatusPass, ConformanceEvidence: &ConformanceEvidence{Method: "differential", Cases: 9, Seed: "7", Result: "pass"}},
 		{File: "x.md", Status: StatusNotRun, Detail: "not run: excluded by --exclude-tag formal", PriorEvidence: []PriorEvidence{
 			{Formal: "model", Commit: "0123456789abcdef", Result: "pass", Staleness: FormalStaleness{Status: FormalStale, Changes: []string{ChangeModel}}},
-			{Formal: "conformance", Commit: "abc", Result: "pass", Staleness: FormalStaleness{Status: FormalCurrent}},
+			{Formal: "conformance", Commit: "abc", Result: "pass", EvidenceClass: "deterministically_verified", GitDirty: true,
+				Staleness: FormalStaleness{Status: FormalStale, Reason: "recorded_from_dirty_worktree"}},
 			{Formal: "model", Result: "pass", Staleness: FormalStaleness{Status: FormalStale}},
 		}},
 	}
@@ -342,9 +363,9 @@ func TestFormalRendering(t *testing.T) {
 		"    conformance (differential): testing on 9 input(s), seed 7, 0 mismatch(es), result pass — not a proof\n",
 		"not-run   x.md",
 		"    not run: excluded by --exclude-tag formal\n",
-		"    last model evidence (commit 0123456789ab, result pass): stale — changed: model_definitions\n",
-		"    last conformance evidence (commit abc, result pass): current\n",
-		"    last model evidence (commit unknown, result pass): stale\n",
+		"    last model evidence (commit 0123456789ab, no class, result pass): stale — changed: model_definitions\n",
+		"    last conformance evidence (commit abc, dirty, deterministically_verified, result pass): stale — recorded_from_dirty_worktree\n",
+		"    last model evidence (commit unknown, no class, result pass): stale\n",
 		"Total: 3 scenario(s) — 2 pass, 0 fail, 0 skipped, 0 no-steps, 1 not run\n",
 	} {
 		if !strings.Contains(out, want) {
