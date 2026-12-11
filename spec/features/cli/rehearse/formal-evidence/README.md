@@ -51,25 +51,34 @@ metadata is a parse error. A formal scenario may not declare `**Evidence-Class:*
 
 The provider check output must be a JSON object with `provider`, `toolchain`,
 `project`, `policy`, `declarations` and `result`, and each declaration must carry the
-keys of the `formal-specifications` model evidence record. Output that is malformed,
-names an unsupported provider, has an empty `project`, a declaration without a
-fingerprint or model digest, or supplies an `evidence_class` or `evidence_authority`
-key anywhere (any depth, any letter case) is rejected: the scenario is inconclusive
-and nothing is recorded. Extra keys and `null` values the record allows are tolerated,
+keys of the `formal-specifications` model evidence record. Output that is malformed or
+not strict JSON (a duplicate key included), names an unsupported provider, has an
+empty `project`, a declaration without a fingerprint or model digest or with a blank
+`formalizes` link, or supplies an `evidence_class` or `evidence_authority` key
+anywhere (any depth, any letter case) is rejected: the scenario is inconclusive and
+nothing is recorded. The same holds for conformance output, where `cases` and
+`mismatches` must be numbers, never `null`. Extra keys and `null` values the record allows are tolerated,
 and the output is kept unchanged in the record.
 
 #### REQ: model-proved-derived
 
-Rehearse derives the class through `cci.DeriveEvidenceClass` with artifact kind
+Rehearse derives the class through `cci.DeriveEvidenceClassFromInputs` with artifact kind
 `formal_model_check`. A model scenario is `model_proved` only when its steps pass
-before any `**Expect:**` inversion, the provider check passes, every linked
+before any `**Expect:**` inversion, the provider check passes, its kernel check is
+present with result pass, exit code 0 and no reason (absent, null, failed or
+inconclusive is never `model_proved`), every linked
 declaration carries an approval matching its current fingerprint and model digest,
 and the run's commit is known and its tree clean. Rehearse reads each declaration's
 result from its facts, not only the provider's verdict: a declaration with a
 violation, a missing or stale approval, placeholders, an axiom outside the policy's
-allowed set, a kind other than `theorem` (when the policy requires theorems) or a
-vacuous statement (when the policy requires a witness) fails, and so does the check
-and the scenario. Anything else is `proposed_unapproved`, and no declaration of a
+allowed set, a kind other than `theorem` (when the policy requires theorems), a
+vacuous statement (when the policy requires a witness), or a null `placeholders` or
+`axioms` fact fails, and so does the check and the scenario. A null `nonvacuous`
+means a proposition without hypotheses, which needs no witness. The policy applied is
+the stricter of the reported one and the provider's minimum (for `lean4`,
+`lean4-default`: only `propext`, `Classical.choice` and `Quot.sound`, theorems only,
+a witness required); a reported policy that omits or nulls a field fails the check
+and can never loosen it. Anything else is `proposed_unapproved`, and no declaration of a
 failing check is `model_proved`. The record holds the commit, dirty
 flag, dependency manifest digest, toolchain pin, a digest of the formal project's
 sources (proofs included), each declaration's derived class and the provider output.
@@ -83,7 +92,8 @@ closed set it knows (the Studio adapter's validation before this feature) reject
 authority guard. A reader that only deny-lists unapproved classes does not reject
 it (see Open Questions). Model scenarios never contribute to the run-level class, and
 the Studio adapter emits no verified-behavior facts for them, whether a scenario is
-marked by its `formal` field, a model record or a `model_proved` class or authority.
+marked by its `formal` field, a model record, a `model_proved` or
+`proposed_unapproved` class, or a `model_proved` authority.
 No formal scenario reads or writes the CCI cache: its evidence depends on inputs the
 action digest does not cover.
 
@@ -129,8 +139,9 @@ carried forward (with its recorded inputs) into the new report, so consecutive e
 runs keep showing it. The scenario is matched to the earlier entry by the file both
 name, whether given relative to the working directory, relative to the repository root
 or absolute. Fingerprints from a model check of the same run are used only when that
-check passed its provider validation and saw the same sources, toolchain pin and
-dependency manifest. Without an exclusion, a formal
+check came out `model_proved` (its steps passed) and saw the same sources, toolchain
+pin and dependency manifest; checks of one project merge. A project with an empty
+toolchain pin is inconclusive. Without an exclusion, a formal
 scenario whose toolchain is missing is inconclusive.
 
 #### REQ: no-formal-unchanged
@@ -141,8 +152,9 @@ toolchain installed.
 
 ## Architecture & Components
 
-- `pkg/cci/envelope.go` — `DeriveEvidenceClass(EvidenceInputs)` gains the
-  `formal_model_check` kind and `model_proved`; `CanRead` knows the new class.
+- `pkg/cci/envelope.go` — `DeriveEvidenceClassFromInputs(EvidenceInputs)` gains the
+  `formal_model_check` kind and `model_proved` (`DeriveEvidenceClass` keeps its
+  signature and delegates); `CanRead` knows the new class.
 - `internal/rehearse/scenario/scenario.go` — `**Formal:**`, `**Evidence-Output:**`,
   `**Tags:**`.
 - `internal/rehearse/runner/formal.go` — provider and conformance output validation,
