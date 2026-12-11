@@ -24,9 +24,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/specscore/specscore-cli/pkg/lifecycle"
-	"github.com/specscore/specscore-cli/pkg/plan"
 )
 
 // TestLifecycleModelProperty_Matrix checks the matrix-only properties.
@@ -35,12 +32,8 @@ func TestLifecycleModelProperty_Matrix(t *testing.T) {
 	for _, kind := range lcKinds {
 		edges := lcProdEdges(kind)
 		next := map[string][]string{}
-		var noPredecessor []string
 		for _, e := range edges {
 			next[e.Status] = e.Next
-			if len(e.Previous) == 0 {
-				noPredecessor = append(noPredecessor, e.Status)
-			}
 			if slices.Contains(e.Next, e.Status) {
 				t.Errorf("%s: self-loop %s → %s (REQ not-idempotent)", kind, e.Status, e.Status)
 			}
@@ -71,14 +64,27 @@ func TestLifecycleModelProperty_Matrix(t *testing.T) {
 			}
 		}
 		for _, e := range edges {
+			why, listed := lcUnreachable[kind+" "+e.Status]
 			switch {
-			case reached[e.Status], slices.Contains(noPredecessor, e.Status):
-			case kind == "plan" && plan.IsExecutionBandStatus(lifecycle.Status(e.Status)):
-			default:
+			case reached[e.Status] && listed:
+				t.Errorf("%s: %q is listed as unreachable (%s) but is reachable from %q; drop it from lcUnreachable", kind, e.Status, why, start)
+			case !reached[e.Status] && !listed:
 				t.Errorf("%s: status %q is unreachable from %q (the `new` status)", kind, e.Status, start)
 			}
 		}
 	}
+}
+
+// lcUnreachable lists, per kind, the statuses deliberately not reachable by
+// change-status from the status `new` writes, with the reason. Exemptions are
+// explicit so that removing a status's last inbound arc fails the test instead
+// of silently exempting it.
+var lcUnreachable = map[string]string{
+	"feature Planned":  "legacy alias of Draft with no inbound arc (cli/feature/change-status; F-05)",
+	"plan Executing":   "execution band: derived by the status rollup, not set by change-status (plan#req:status-rollup)",
+	"plan Blocked":     "execution band: derived by the status rollup, not set by change-status (plan#req:status-rollup)",
+	"plan Implemented": "execution band: derived by the status rollup, not set by change-status (plan#req:status-rollup)",
+	"plan Failed":      "execution band: derived by the status rollup, not set by change-status (plan#req:status-rollup)",
 }
 
 // lcPropertyFixtures stages one checked template per (kind, status) plus the
@@ -241,8 +247,9 @@ func TestLifecycleModelProperty_Behavior(t *testing.T) {
 		for _, to := range next[fx.From] {
 			c, _, found := lcFirstAllowed(t, fx, to, work)
 			if !found {
-				// Plan/Idea arcs whose preconditions this fixture does not meet
-				// (e.g. an Idea's derived band without a promoting Feature).
+				if _, ok := lcArcPrerequisites[fx.Kind+" "+fx.From+" → "+to]; !ok {
+					t.Errorf("%s/%s → %s: a legal arc with no accepted variant (list it in lcArcPrerequisites with the prerequisite it needs)", fx.Kind, fx.Shape, to)
+				}
 				continue
 			}
 			first := lcRun(t, fx, c, work)
@@ -256,12 +263,16 @@ func TestLifecycleModelProperty_Behavior(t *testing.T) {
 					artifact = dir + pathBase(fx.Artifact)
 				}
 			}
-			if artifact != fx.Artifact {
-				continue // relocated: a repeat resolves no artifact (exit 3), outside this property
-			}
 			again := lcRunOn(t, fx, c, work, artifact)
-			if again.Exit != 4 || again.TreeChanged {
-				t.Errorf("%s/%s → %s repeated: exit %d (changed=%v), want 4 and no write", fx.Kind, fx.Shape, to, again.Exit, again.TreeChanged)
+			want := "4"
+			okExit := again.Exit == 4
+			if artifact != fx.Artifact {
+				// Relocated: the repeat either finds the archived artifact and
+				// refuses (4) or no longer resolves it (3).
+				want, okExit = "3 or 4", again.Exit == 3 || again.Exit == 4
+			}
+			if !okExit || again.TreeChanged {
+				t.Errorf("%s/%s → %s repeated: exit %d (changed=%v), want %s and no write", fx.Kind, fx.Shape, to, again.Exit, again.TreeChanged, want)
 			}
 		}
 	}

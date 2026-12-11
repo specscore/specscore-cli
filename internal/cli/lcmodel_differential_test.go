@@ -178,12 +178,14 @@ func lcStageAll(t *testing.T, base string) []lcFixture {
 		fx = append(fx, lcPlanFixture(t, base, s, true))
 	}
 	fx = append(fx, lcPlanFixture(t, base, "draft", false))
+	fx = append(fx, lcPlanCoordinatedFixture(t, base))
 	for _, s := range []string{"Draft", "In Review", "Approved"} {
 		fx = append(fx, lcDecisionFixture(t, base, s, true))
 	}
 	for _, s := range []string{"Rejected", "Superseded", "Deprecated", "draft"} {
 		fx = append(fx, lcDecisionFixture(t, base, s, false))
 	}
+	fx = append(fx, lcDecisionFixtureIn(t, base, "Approved", true, true))
 	fx = append(fx, lcSeedFixture(t, base, "queued", true))
 	for _, s := range []string{"Queued", "Implemented", "Rejected", "Stale", "promoted", "deprecated"} {
 		fx = append(fx, lcSeedFixture(t, base, s, false))
@@ -273,7 +275,7 @@ type lcOutcome struct {
 	Model  lcResult
 	Prod   lcObs
 	Facets []string // what differs; empty = agreement
-	Known  string   // the lcKnownMismatches id that claims it
+	Known  string   // the lcKnownMismatches ids that claim it, joined by "+"
 }
 
 // lcModelEffects renders the oracle's effects in lcObs's canonical form.
@@ -302,7 +304,15 @@ func lcModelEffects(m lcResult) (effects, taskFields []string, indexes []*string
 	return effects, taskFields, indexes, hasIndex
 }
 
-// lcCompare lists every facet on which production and the model disagree.
+// lcIndexedKinds are the kinds whose successful transition syncs an index entry
+// that carries the artifact's status. Seeds have no index (a relocated seed
+// changes no README), Tasks sync none, and the Issue index lists no rows.
+var lcIndexedKinds = []string{"idea", "feature", "plan", "decision", "lesson"}
+
+// lcCompare lists every facet on which production and the model disagree, plus
+// the facets on which production breaks its own success invariants. The
+// production-side checks run whenever production accepted, so a mismatch on
+// allowance can never hide a wrong status or an unexplained write.
 func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs) []string {
 	var f []string
 	switch o.Exit {
@@ -321,22 +331,54 @@ func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs) []string {
 	}
 	// A refusal (argument, state, not-found or contention exits) must write
 	// nothing. Exit 10 is a post-mutation failure: compensating verbs roll the
-	// artifact back (so it must be byte-identical), while Task and Plan
+	// artifact back (so it must be byte-identical, and anything else left
+	// behind is reported as rollback-residue, F-34), while Task and Plan
 	// transaction-profile verbs retain the commit by design
-	// (lifecycle-transitions#req:rollback-on-lint-failure). Other files touched
-	// by the post-mutation sync on exit 10 are outside the model (PILOT.md,
-	// exclusions; F-34).
+	// (lifecycle-transitions#req:rollback-on-lint-failure).
 	switch {
+	case o.Exit == 10 && (fx.Kind == "task" || fx.Kind == "plan"):
 	case o.Exit == 10:
-		if fx.Kind != "task" && fx.Kind != "plan" && slices.Contains(o.Changed, fx.Artifact) {
+		if slices.Contains(o.Changed, fx.Artifact) {
 			f = append(f, "wrote-on-refusal")
+		} else if o.TreeChanged {
+			f = append(f, "rollback-residue")
 		}
 	case o.Exit != 0 && o.TreeChanged:
 		f = append(f, "wrote-on-refusal")
 	}
-	if !m.Allowed || !prodAllowed {
+	if !prodAllowed {
 		return f
 	}
+
+	// Production's own success invariants, model or no model.
+	// The success line names the canonical spelling, so a seed read as
+	// `queued` reports `Queued`.
+	if !strings.EqualFold(o.SuccessFrom, req.From) || !strings.EqualFold(o.SuccessTo, req.To) {
+		f = append(f, "success-line")
+	}
+	if o.Status != o.SuccessTo {
+		f = append(f, "status")
+	}
+	if o.StatusSplit {
+		f = append(f, "status-split")
+	}
+	if o.ArtifactMissed {
+		f = append(f, "artifact-missing")
+	}
+	if len(o.Other) > 0 {
+		f = append(f, "other-files")
+	}
+	if o.NoteGlued {
+		f = append(f, "note-footer-glued")
+	}
+	if slices.Contains(lcIndexedKinds, fx.Kind) && o.Status != "" && len(o.IndexRows) == 0 {
+		f = append(f, "index-row")
+	}
+	if !m.Allowed {
+		return lcUniq(f)
+	}
+
+	// Agreement on success: compare what was done with what the model says.
 	if o.SuccessFrom != m.From || o.SuccessTo != m.To {
 		f = append(f, "success-line")
 	}
@@ -364,13 +406,17 @@ func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs) []string {
 	} else if len(o.Indexes) > 0 {
 		f = append(f, "index")
 	}
-	if len(o.Other) > 0 {
-		f = append(f, "other-files")
+	return lcUniq(f)
+}
+
+func lcUniq(f []string) []string {
+	out := []string{}
+	for _, x := range f {
+		if !slices.Contains(out, x) {
+			out = append(out, x)
+		}
 	}
-	if o.ArtifactMissed {
-		f = append(f, "artifact-missing")
-	}
-	return f
+	return out
 }
 
 func TestLifecycleModelDifferential(t *testing.T) {
@@ -452,6 +498,7 @@ func TestLifecycleModelDifferential(t *testing.T) {
 
 	// --- classification ---------------------------------------------------------
 	hits := map[string]int{}
+	entryHits := map[int]int{}
 	var unexpected []string
 	mismatches := 0
 	for i := range outcomes {
@@ -460,15 +507,38 @@ func TestLifecycleModelDifferential(t *testing.T) {
 			continue
 		}
 		mismatches++
-		for _, k := range lcKnownMismatches {
-			if k.Match(o) {
-				o.Known = k.ID
-				hits[k.ID]++
-				break
+		// Each facet must be claimed by an entry whose condition holds and
+		// whose every claimed facet is present: an entry never absorbs a
+		// facet it does not name, and every facet needs an owner.
+		var ids []string
+		var entries []int
+		claimed := map[string]bool{}
+		for ki, k := range lcKnownMismatches {
+			if !k.Match(o) || !lcSubset(k.Facets, o.Facets) {
+				continue
+			}
+			entries = append(entries, ki)
+			if !slices.Contains(ids, k.ID) {
+				ids = append(ids, k.ID)
+			}
+			for _, fc := range k.Facets {
+				claimed[fc] = true
 			}
 		}
-		if o.Known == "" {
+		all := true
+		for _, fc := range o.Facets {
+			all = all && claimed[fc]
+		}
+		if !all {
 			unexpected = append(unexpected, lcDescribe(o))
+			continue
+		}
+		o.Known = strings.Join(ids, "+")
+		for _, id := range ids {
+			hits[id]++
+		}
+		for _, ki := range entries {
+			entryHits[ki]++
 		}
 	}
 	tableHits := map[string]int{}
@@ -482,8 +552,8 @@ func TestLifecycleModelDifferential(t *testing.T) {
 		tableHits[id]++
 	}
 	var stale []string
-	for _, k := range lcKnownMismatches {
-		if hits[k.ID] == 0 {
+	for ki, k := range lcKnownMismatches {
+		if entryHits[ki] == 0 {
 			stale = append(stale, k.ID+" ("+k.Summary+")")
 		}
 	}
@@ -528,7 +598,7 @@ func lcDescribe(o *lcOutcome) string {
 		o.Fx.Kind, o.Fx.Kind, o.Fx.Shape, o.Case.Label, o.Facets, req,
 		o.Model.Allowed, o.Model.Exit, o.Model.Reason, o.Model.Status, o.Model.Effects,
 		o.Prod.Exit, o.Prod.Status, strings.TrimSpace(o.Prod.Stdout), o.Prod.Effects, o.Prod.TaskFields, o.Prod.Indexes, o.Prod.Other,
-		lcFirstLine(o.Prod.Stderr))
+		lcFirstLine(o.Prod.Stderr)) + fmt.Sprintf("\n  edits:   %v rows=%v split=%v glued=%v", o.Prod.OtherEdits, o.Prod.IndexRows, o.Prod.StatusSplit, o.Prod.NoteGlued)
 }
 
 func lcFirstLine(s string) string {
@@ -561,7 +631,8 @@ func lcDump(t *testing.T, outcomes []lcOutcome, tableDiffs []string) {
 			"request": o.Req, "model": o.Model,
 			"cli": map[string]any{"exit": o.Prod.Exit, "status": o.Prod.Status, "line": strings.TrimSpace(o.Prod.Stdout),
 				"effects": o.Prod.Effects, "fields": o.Prod.TaskFields, "indexes": o.Prod.Indexes, "other": o.Prod.Other, "changed": o.Prod.Changed,
-				"stderr": lcFirstLine(o.Prod.Stderr)},
+				"stderr": strings.TrimSpace(o.Prod.Stderr), "edits": o.Prod.OtherEdits, "rows": o.Prod.IndexRows,
+				"split": o.Prod.StatusSplit, "glued": o.Prod.NoteGlued},
 		})
 		b.Write(line)
 		b.WriteByte('\n')
@@ -781,11 +852,15 @@ func lcCompareTables(t *testing.T, tables map[string]lcKindTable, fixtures []lcF
 		// on an arc when some allowed run carried it and the same run without it
 		// was refused with exit 2.
 		for _, a := range m.Transitions {
-			var noteReq, succReq, any bool
+			var noteReq, succReq, any, staged bool
 			for _, fx := range fixtures {
-				if fx.Kind != kind || fx.From != a.From || !fx.Checked {
+				// The seed verb reads its source case-insensitively (`new` writes
+				// `queued`); the other verbs match exactly.
+				sameFrom := fx.From == a.From || (kind == "seed" && strings.EqualFold(fx.From, a.From))
+				if fx.Kind != kind || !sameFrom || !fx.Checked {
 					continue
 				}
+				staged = true
 				get := func(label string) (lcObs, bool) {
 					o, ok := seen[key{kind + "/" + fx.Shape, a.To, label}]
 					return o, ok
@@ -805,7 +880,19 @@ func lcCompareTables(t *testing.T, tables map[string]lcKindTable, fixtures []lcF
 				}
 			}
 			if !any {
-				continue // not a production arc for these fixtures; the arc diff reports it
+				// A model arc production lacks is reported by the arc diff. An arc
+				// both have must be exercised: no assertion may vanish because no
+				// variant happened to succeed.
+				if lcProdArc(kind, a.From, a.To) {
+					if !staged {
+						diffs = append(diffs, fmt.Sprintf("%s %s → %s: no checked fixture stages the source status", kind, a.From, a.To))
+					} else if why, ok := lcArcPrerequisites[kind+" "+a.From+" → "+a.To]; !ok {
+						diffs = append(diffs, fmt.Sprintf("%s %s → %s: no tested variant succeeds on a shared arc", kind, a.From, a.To))
+					} else {
+						_ = why
+					}
+				}
+				continue
 			}
 			if noteReq != a.NoteRequired {
 				diffs = append(diffs, fmt.Sprintf("%s %s → %s noteRequired: model %v, production %v", kind, a.From, a.To, a.NoteRequired, noteReq))
@@ -860,11 +947,11 @@ func lcWriteEvidence(t *testing.T, e lcEvidence) {
 		t.Errorf("read the Lean toolchain pin: %v", err)
 		return
 	}
-	commit := os.Getenv("LIFECYCLE_IMPL_COMMIT")
-	if commit == "" {
-		if out, err := exec.Command("git", "rev-parse", "HEAD").Output(); err == nil {
-			commit = strings.TrimSpace(string(out))
-		}
+	// The commit actually checked out and tested (a PR's merge commit in CI);
+	// the PR head, when known, is recorded separately.
+	commit := ""
+	if out, err := exec.Command("git", "rev-parse", "HEAD").Output(); err == nil {
+		commit = strings.TrimSpace(string(out))
 	}
 	exclusions := []string{}
 	for _, k := range lcKnownMismatches {
@@ -873,9 +960,10 @@ func lcWriteEvidence(t *testing.T, e lcEvidence) {
 	ev := map[string]any{
 		"method": "differential",
 		"implementation": map[string]any{
-			"name":   "go:specscore-cli change-status",
-			"commit": commit,
-			"paths":  []string{"internal/cli", "pkg/lifecycle", "pkg/idea", "pkg/feature", "pkg/plan", "pkg/decision", "pkg/sidekick", "pkg/issue", "pkg/lesson", "pkg/task"},
+			"name":    "go:specscore-cli change-status",
+			"commit":  commit,
+			"pr_head": os.Getenv("LIFECYCLE_PR_HEAD"),
+			"paths":   []string{"internal/cli", "pkg/lifecycle", "pkg/idea", "pkg/feature", "pkg/plan", "pkg/decision", "pkg/sidekick", "pkg/issue", "pkg/lesson", "pkg/task"},
 		},
 		"reference_model": map[string]any{
 			"provider":     "lean4",
@@ -913,23 +1001,23 @@ func lcWriteEvidence(t *testing.T, e lcEvidence) {
 	}
 }
 
+func lcSubset(sub, of []string) bool {
+	for _, x := range sub {
+		if !slices.Contains(of, x) {
+			return false
+		}
+	}
+	return true
+}
+
 // lcKnown is one expected mismatch: a confirmed finding (PILOT.md) and the
 // narrow set of cases it explains.
 type lcKnown struct {
 	ID      string // PILOT.md finding id
 	Class   string // model-bug, spec-ambiguity or production-bug
 	Summary string
-	Match   func(o *lcOutcome) bool
-}
-
-// lcFacetsAre reports whether o differs on exactly the given facets: a known
-// entry never absorbs a facet it does not explain.
-func lcFacetsAre(o *lcOutcome, want ...string) bool {
-	got := slices.Clone(o.Facets)
-	slices.Sort(got)
-	want = slices.Clone(want)
-	slices.Sort(want)
-	return slices.Equal(got, want)
+	Facets  []string                // the facets it explains; all must be present
+	Match   func(o *lcOutcome) bool // the condition that explains them
 }
 
 // lcProdArc reports whether production's matrix has from → to.
@@ -965,95 +1053,161 @@ func lcToIs(o *lcOutcome, targets ...string) bool {
 // that matches nothing fails the test (stale exclusion).
 var lcKnownMismatches = []lcKnown{
 	{
-		ID: "F-25", Class: "spec-ambiguity",
-		Summary: "decision change-status requires --note for Rejected, Superseded and Deprecated, and checks it before the matrix; no verb spec designates them (F-20)",
+		ID: "F-25", Class: "spec-ambiguity", Facets: []string{"allowed", "exit"},
+		Summary: "decision change-status requires --note on its legal arcs into Rejected, Superseded and Deprecated; no verb spec designates them reason-required (F-20)",
 		Match: func(o *lcOutcome) bool {
-			if o.Fx.Kind != "decision" || o.Prod.Exit != 2 || !lcBlankPtr(o.Req.Note) ||
-				!lcToIs(o, "Rejected", "Superseded", "Deprecated") {
-				return false
-			}
-			if o.Model.Allowed {
-				return lcFacetsAre(o, "allowed", "exit")
-			}
-			return o.Model.Reason == "invalid-transition" && lcFacetsAre(o, "exit")
+			return o.Fx.Kind == "decision" && o.Model.Allowed && o.Prod.Exit == 2 && lcBlankPtr(o.Req.Note) &&
+				lcToIs(o, "Rejected", "Superseded", "Deprecated") && lcProdArc("decision", o.From, o.Req.To) &&
+				strings.Contains(o.Prod.Stderr, "requires a reason")
 		},
 	},
 	{
-		ID: "F-26", Class: "spec-ambiguity",
-		Summary: "decision production matrix has Draft → Approved, Draft → Rejected and In Review → Draft, which the Decision lifecycle diagram lacks (F-19)",
+		ID: "F-36", Class: "production-bug", Facets: []string{"exit"},
+		Summary: "decision change-status answers an illegal pair into Rejected, Superseded or Deprecated with 2 (missing note) instead of 4 (lifecycle-transitions#req:state-machine-strictness)",
 		Match: func(o *lcOutcome) bool {
-			if o.Fx.Kind != "decision" || o.Model.Reason != "invalid-transition" || o.Prod.Exit != 0 ||
-				!lcFacetsAre(o, "allowed", "exit") {
+			return o.Fx.Kind == "decision" && o.Model.Reason == "invalid-transition" && o.Prod.Exit == 2 && lcBlankPtr(o.Req.Note) &&
+				lcToIs(o, "Rejected", "Superseded", "Deprecated") && !lcProdArc("decision", o.From, o.Req.To) &&
+				strings.Contains(o.Prod.Stderr, "requires a reason") && !o.Prod.TreeChanged
+		},
+	},
+	{
+		ID: "F-26", Class: "production-bug", Facets: []string{"allowed", "exit"},
+		Summary: "decision matrix drift: production accepts Draft → Approved, Draft → Rejected (skipping review) and In Review → Draft, which decision#status-lifecycle does not have (F-19)",
+		Match: func(o *lcOutcome) bool {
+			if o.Fx.Kind != "decision" || o.Model.Reason != "invalid-transition" || o.Prod.Exit != 0 {
 				return false
 			}
 			return (o.From == "Draft" && lcToIs(o, "Approved", "Rejected")) || (o.From == "In Review" && lcToIs(o, "Draft"))
 		},
 	},
 	{
-		ID: "F-27", Class: "spec-ambiguity",
-		Summary: "argument checks vs the matrix: on a pair production's matrix lacks, the issue, seed and decision verbs refuse with 4 where the model checks the argument first (2) (F-17)",
+		// Draft → Rejected exists only in production (F-26) and is
+		// reason-required there (F-25): without a note production says 2 where
+		// the model, lacking the arc, says 4.
+		ID: "F-26", Class: "production-bug", Facets: []string{"exit"},
+		Summary: "decision Draft → Rejected without a note: production's extra arc is reason-required (2); the model lacks the arc (4)",
 		Match: func(o *lcOutcome) bool {
-			if o.Model.Exit != 2 || o.Prod.Exit != 4 || !lcFacetsAre(o, "exit") || lcProdArc(o.Fx.Kind, o.From, o.Req.To) {
+			return o.Fx.Kind == "decision" && o.From == "Draft" && lcToIs(o, "Rejected") && o.Model.Reason == "invalid-transition" &&
+				o.Prod.Exit == 2 && lcBlankPtr(o.Req.Note) && strings.Contains(o.Prod.Stderr, "requires a reason") && !o.Prod.TreeChanged
+		},
+	},
+	{
+		ID: "F-27", Class: "model-bug", Facets: []string{"exit"},
+		Summary: "on a pair the issue or seed matrix lacks, the model answers the missing argument (2); the verb specs require 4 for any other pair, which production gives",
+		Match: func(o *lcOutcome) bool {
+			if o.Model.Exit != 2 || o.Prod.Exit != 4 || lcProdArc(o.Fx.Kind, o.From, o.Req.To) || o.Prod.TreeChanged {
 				return false
 			}
 			switch o.Fx.Kind {
 			case "issue":
-				return o.Model.Reason == "severity-required" || o.Model.Reason == "rejection-reason-required"
+				return (o.Model.Reason == "severity-required" || o.Model.Reason == "rejection-reason-required") &&
+					strings.Contains(o.Prod.Stderr, "invalid transition")
 			case "seed":
-				return o.Model.Reason == "note-required"
-			case "decision":
-				return o.Model.Reason == "successor-unresolved"
+				return o.Model.Reason == "note-required" && strings.Contains(o.Prod.Stderr, "is not a legal source")
 			}
 			return false
 		},
 	},
 	{
-		ID: "F-28", Class: "spec-ambiguity",
-		Summary: "feature --to=draft and --to=planned exit 2 (not a legal target), as the Flags table says; the REQ lists them as recognized, so the model answers 4",
+		ID: "F-37", Class: "model-bug", Facets: []string{"exit"},
+		Summary: "decision: on an illegal pair with an unresolvable --successor the model answers 2; production checks the matrix first (4), as state-machine-strictness reads (plan and lesson check the successor first, F-17)",
 		Match: func(o *lcOutcome) bool {
-			return o.Fx.Kind == "feature" && lcToIs(o, "Draft", "Planned") && o.Model.Reason == "invalid-transition" &&
-				o.Prod.Exit == 2 && lcFacetsAre(o, "exit")
+			return o.Fx.Kind == "decision" && o.Model.Reason == "successor-unresolved" && o.Prod.Exit == 4 &&
+				!lcProdArc("decision", o.From, o.Req.To) && strings.Contains(o.Prod.Stderr, "invalid transition") && !o.Prod.TreeChanged
 		},
 	},
 	{
-		ID: "F-29", Class: "spec-ambiguity",
+		ID: "F-28", Class: "production-bug", Facets: []string{"exit"},
+		Summary: "feature --to=draft and --to=planned exit 2; the REQ lists both as recognized values and the matrix text gives `Approved → Draft` as exit 4",
+		Match: func(o *lcOutcome) bool {
+			return o.Fx.Kind == "feature" && lcToIs(o, "Draft", "Planned") && o.Model.Reason == "invalid-transition" &&
+				o.Prod.Exit == 2 && strings.Contains(o.Prod.Stderr, "is not a legal target") && !o.Prod.TreeChanged
+		},
+	},
+	{
+		ID: "F-29", Class: "spec-ambiguity", Facets: []string{"exit"},
 		Summary: "idea --to=draft exits 2 (not user-settable), as the Flags table says; the model follows the REQ and answers 4 (F-21)",
 		Match: func(o *lcOutcome) bool {
 			return o.Fx.Kind == "idea" && lcToIs(o, "Draft") && o.Model.Reason == "invalid-transition" &&
-				o.Prod.Exit == 2 && lcFacetsAre(o, "exit")
+				o.Prod.Exit == 2 && strings.Contains(o.Prod.Stderr, "is not a user-settable Idea target") && !o.Prod.TreeChanged
 		},
 	},
 	{
-		ID: "F-30", Class: "spec-ambiguity",
-		Summary: "a feature-request Idea with a local promoted Feature cannot reach Rejected or Stale: the post-sync derivation rewrites the status, so the verb exits 10",
+		ID: "F-30", Class: "production-bug (spec contradiction)", Facets: []string{"allowed", "exit"},
+		Summary: "a feature-request Idea with a local promoted Feature cannot reach Rejected or Stale: the post-sync derivation restores the band status and the verb exits 10, against the verb's ACs (exit 0)",
 		Match: func(o *lcOutcome) bool {
-			return o.Fx.Kind == "idea" && o.Req.IdeaType == "feature-request" && o.Req.PromotesTo == "local" &&
-				lcToIs(o, "Rejected", "Stale") && o.Model.Allowed && o.Prod.Exit == 10 && lcFacetsAre(o, "allowed", "exit")
+			if o.Fx.Kind != "idea" || o.Req.IdeaType != "feature-request" || o.Req.PromotesTo != "local" ||
+				!lcToIs(o, "Rejected", "Stale") || !o.Model.Allowed || o.Prod.Exit != 10 || o.Prod.TreeChanged {
+				return false
+			}
+			want := "requested \"" + o.Model.To + "\" but still reads **Status:** \"" + o.From + "\""
+			return strings.Contains(o.Prod.Stderr, "transition did not persist") && strings.Contains(o.Prod.Stderr, want)
 		},
 	},
 	{
-		ID: "F-07", Class: "spec-ambiguity",
+		ID: "F-35", Class: "production-bug", Facets: []string{"allowed", "exit"},
+		Summary: "decision → Superseded with an Approved, committed successor exits 10: the verb writes **Supersedes:** on the successor and its own immutability lint (against HEAD) rejects it",
+		Match: func(o *lcOutcome) bool {
+			return o.Fx.Kind == "decision" && strings.HasSuffix(o.Fx.Shape, "-committed") && lcToIs(o, "Superseded") &&
+				o.Model.Allowed && o.Prod.Exit == 10 && !o.Prod.TreeChanged &&
+				strings.Contains(o.Prod.Stderr, "D-immutability-once-accepted") && strings.Contains(o.Prod.Stderr, "**Supersedes:**")
+		},
+	},
+	{
+		ID: "F-07", Class: "spec-ambiguity", Facets: []string{"allowed", "exit"},
 		Summary: "amendedFrom is a model-only input: production cannot know a Feature's entry band and allows Amending → Stable",
 		Match: func(o *lcOutcome) bool {
-			return o.Fx.Kind == "feature" && o.Req.AmendedFrom != nil && o.Model.Reason == "amending-band-mismatch" &&
-				o.Prod.Exit == 0 && lcFacetsAre(o, "allowed", "exit")
+			return o.Fx.Kind == "feature" && o.Req.AmendedFrom != nil && o.Model.Reason == "amending-band-mismatch" && o.Prod.Exit == 0
 		},
 	},
 	{
-		ID: "F-32", Class: "spec-ambiguity",
-		Summary: "a Plan whose on-disk status is miscased (`draft`) fails the preflight lint (exit 1) before any transition logic; the model answers per F-18",
+		ID: "F-32", Class: "model-bug", Facets: []string{"exit", "unmodelled-exit-1"},
+		Summary: "a Plan whose on-disk status is miscased (`draft`) fails the specified preflight lint (exit 1, P-006) before any transition logic; the model has no lint-dirty input",
 		Match: func(o *lcOutcome) bool {
-			return o.Fx.Kind == "plan" && o.From == "draft" && o.Prod.Exit == 1 && lcFacetsAre(o, "unmodelled-exit-1", "exit")
+			return o.Fx.Kind == "plan" && o.From == "draft" && o.Prod.Exit == 1 && !o.Prod.TreeChanged &&
+				strings.Contains(o.Prod.Stderr, "preflight lint failed") && strings.Contains(o.Prod.Stderr, "P-006")
 		},
 	},
 	{
-		ID: "F-33", Class: "model-bug",
-		Summary: "decision → Superseded also writes **Supersedes:** on the successor (decision#req:supersedes-bidirectional); the model has no such effect",
+		ID: "F-33", Class: "model-bug", Facets: []string{"other-files"},
+		Summary: "decision → Superseded also writes **Supersedes:** <predecessor> on the successor (decision#req:supersedes-bidirectional); the model has no such effect",
 		Match: func(o *lcOutcome) bool {
-			return o.Fx.Kind == "decision" && lcToIs(o, "Superseded") && o.Prod.Exit == 0 && o.Req.Successor != nil &&
-				lcFacetsAre(o, "other-files") && slices.Equal(o.Prod.Other, []string{"spec/decisions/" + strings.TrimSpace(*o.Req.Successor) + ".md"})
+			if o.Fx.Kind != "decision" || !lcToIs(o, "Superseded") || o.Prod.Exit != 0 || o.Req.Successor == nil {
+				return false
+			}
+			succ := "spec/decisions/" + strings.TrimSpace(*o.Req.Successor) + ".md"
+			return slices.Equal(o.Prod.OtherEdits, []string{succ + "|-**Supersedes:** —|+**Supersedes:** " + o.Fx.ID})
 		},
 	},
+	{
+		ID: "F-31", Class: "production-bug", Facets: []string{"note-footer-glued"},
+		Summary: "a new ## Resolution note is followed directly by the footer line, with no blank line, so Markdown renders the footer inside the note's paragraph",
+		Match: func(o *lcOutcome) bool {
+			return o.Prod.Exit == 0 && !lcBlankPtr(o.Req.Note) && slices.Contains([]string{"decision", "plan", "lesson"}, o.Fx.Kind)
+		},
+	},
+	{
+		ID: "X-1", Class: "out-of-scope", Facets: []string{"allowed"},
+		Summary: "coordination-branch refusal of a legal Plan arc (see the X-1 entry below)",
+		Match: func(o *lcOutcome) bool {
+			return o.Fx.Kind == "plan" && o.Fx.Shape == "Approved-coordinated" && o.Model.Allowed && o.Prod.Exit == 1
+		},
+	},
+	{
+		ID: "X-1", Class: "out-of-scope", Facets: []string{"exit", "unmodelled-exit-1"},
+		Summary: "a Plan with a **Coordination:** branch the invocation is not on is refused with Conflict (1), legal arc or not (plan#coordination-branch); the model has no coordination input (PILOT.md scope)",
+		Match: func(o *lcOutcome) bool {
+			return o.Fx.Kind == "plan" && o.Fx.Shape == "Approved-coordinated" && o.Prod.Exit == 1 &&
+				!o.Prod.TreeChanged && strings.Contains(o.Prod.Stderr, "is coordinated on example/elsewhere@plans")
+		},
+	},
+}
+
+// lcArcPrerequisites lists the arcs both matrices have that no sweep variant
+// can take on the staged fixtures, each with the prerequisite it needs. The
+// table check and the repeat property fail on any other arc with no success.
+var lcArcPrerequisites = map[string]string{
+	"idea Approved → Specifying": "a feature-request Idea enters the derived band only with a promoting Feature (cli/idea/change-status#req:derived-band-precondition); the Approved fixtures promote nothing",
 }
 
 // lcKnownTableDiffs maps an exact table difference to its finding id.

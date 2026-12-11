@@ -1,48 +1,35 @@
 name: Lifecycle differential
 
-# The SpecsCore "Lean as specification" pilot, lifecycle lane (formal/PILOT.md):
+# The SpecScore "Lean as specification" pilot, lifecycle lane (formal/PILOT.md):
 # build the executable Lean model of the status lifecycle in formal/, then run
 # the differential test that compares every `change-status` command against it
 # (internal/cli/lcmodel_differential_test.go), plus the production-only
-# property tests. Blocking, no continue-on-error, no secrets.
+# property tests. No continue-on-error, no secrets.
 #
-# Runs on pull requests and branch pushes that touch the model, the commands it
-# models, or this workflow. The differential test fails, never skips, when the
-# oracle it is pointed at is missing.
+# This is a separate check: it is not in the repository's required-check
+# policy, so it informs a merge rather than gating it.
+#
+# Runs when the model, any Go package the commands are built from, or this
+# workflow changes. The differential test fails, never skips, when the oracle it
+# is pointed at is missing.
 
 on:
   push:
     branches: ['**']
     paths:
       - 'formal/**'
-      - 'internal/cli/**'
-      - 'pkg/lifecycle/**'
-      - 'pkg/idea/**'
-      - 'pkg/feature/**'
-      - 'pkg/plan/**'
-      - 'pkg/decision/**'
-      - 'pkg/sidekick/**'
-      - 'pkg/issue/**'
-      - 'pkg/lesson/**'
-      - 'pkg/task/**'
-      - 'pkg/lint/**'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/lifecycle-differential.yml'
   pull_request:
     paths:
       - 'formal/**'
-      - 'internal/cli/**'
-      - 'pkg/lifecycle/**'
-      - 'pkg/idea/**'
-      - 'pkg/feature/**'
-      - 'pkg/plan/**'
-      - 'pkg/decision/**'
-      - 'pkg/sidekick/**'
-      - 'pkg/issue/**'
-      - 'pkg/lesson/**'
-      - 'pkg/task/**'
-      - 'pkg/lint/**'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/lifecycle-differential.yml'
@@ -66,9 +53,12 @@ jobs:
       LEAN_TOOLCHAIN: leanprover/lean4:v4.36.0
       ELAN_VERSION: v4.5.0
       ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+      ORACLE: ${{ github.workspace }}/formal/.lake/build/bin/lifecycle-oracle
+      LIFECYCLE_SEED: '20261211'
+      LIFECYCLE_CASES: '400'
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
@@ -81,13 +71,14 @@ jobs:
             exit 1
           fi
 
-      - name: Cache the toolchain and the model build
-        uses: actions/cache@v6
+      # Only the toolchain is cached, keyed on everything that determines it:
+      # runner OS and architecture, the elan release and its digest, and the
+      # pinned toolchain. The Lean project itself is rebuilt from source.
+      - name: Cache the Lean toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.elan
-            formal/.lake
-          key: lifecycle-lean-${{ runner.os }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json') }}
+          path: ~/.elan
+          key: lean-toolchain-${{ runner.os }}-${{ runner.arch }}-elan-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}-${{ hashFiles('formal/lean-toolchain') }}
 
       - name: Install elan and the allow-listed toolchain
         run: |
@@ -105,34 +96,83 @@ jobs:
           # The toolchain's own binaries rather than elan's proxies.
           echo "$dir/bin" >> "$GITHUB_PATH"
 
-      - name: Build the model and the oracle
+      - name: Build the model, its checks and the oracle
+        id: build
         working-directory: formal
         run: |
           lean --version
+          rm -rf .lake
           lake build
           lake build lifecycle-oracle
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: go.mod
           cache: true
 
-      - name: Differential and property tests
+      - name: Differential test
+        id: differential
         env:
-          SPECSCORE_LIFECYCLE_ORACLE: ${{ github.workspace }}/formal/.lake/build/bin/lifecycle-oracle
-          LIFECYCLE_EVIDENCE: ${{ runner.temp }}/conformance.json
-          LIFECYCLE_IMPL_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-          # A fixed seed: every run of a commit generates the same sequences,
-          # so a red run reproduces locally with the same two values.
-          LIFECYCLE_SEED: '20261211'
-          LIFECYCLE_CASES: '400'
+          SPECSCORE_LIFECYCLE_ORACLE: ${{ env.ORACLE }}
+          LIFECYCLE_EVIDENCE: ${{ runner.temp }}/differential.json
+          LIFECYCLE_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: go test ./internal/cli/ -run '^TestLifecycleModelDifferential$' -count=1 -v -timeout 20m
+
+      - name: Matrix properties
+        id: matrix_property
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: go test ./internal/cli/ -run '^TestLifecycleModelProperty_Matrix$' -count=1 -v -timeout 10m
+
+      - name: Behavioural properties
+        id: behavioural_property
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
           LIFECYCLE_PROPERTIES: '1'
-        run: go test ./internal/cli/ -run 'TestLifecycleModel' -count=1 -v -timeout 25m
+        run: go test ./internal/cli/ -run '^TestLifecycleModelProperty_Behavior$' -count=1 -v -timeout 20m
+
+      # Written after every suite has run, from the steps' own outcomes: the
+      # record says pass only when all four passed.
+      - name: Write the conformance record
+        if: always()
+        env:
+          OUT: ${{ runner.temp }}/conformance.json
+          DIFF: ${{ runner.temp }}/differential.json
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BUILD: ${{ steps.build.outcome }}
+          DIFFERENTIAL: ${{ steps.differential.outcome }}
+          MATRIX: ${{ steps.matrix_property.outcome }}
+          BEHAVIOURAL: ${{ steps.behavioural_property.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          suites = {
+              "build": os.environ["BUILD"] or "skipped",
+              "differential": os.environ["DIFFERENTIAL"] or "skipped",
+              "matrix_property": os.environ["MATRIX"] or "skipped",
+              "behavioural_property": os.environ["BEHAVIOURAL"] or "skipped",
+          }
+          diff = None
+          if os.path.exists(os.environ["DIFF"]):
+              with open(os.environ["DIFF"]) as f:
+                  diff = json.load(f)
+          record = {
+              "tested_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "pr_head": os.environ["PR_HEAD"] or None,
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "suites": suites,
+              "result": "pass" if all(v == "success" for v in suites.values()) else "fail",
+              "differential": diff,
+          }
+          with open(os.environ["OUT"], "w") as f:
+              json.dump(record, f, indent=2)
+              f.write("\n")
+          print(json.dumps({k: record[k] for k in ("tested_commit", "pr_head", "suites", "result")}, indent=2))
+          PY
 
       - name: Upload the conformance record
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lifecycle-conformance
           path: ${{ runner.temp }}/conformance.json

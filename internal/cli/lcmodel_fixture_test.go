@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -156,8 +157,21 @@ func lcSetStatus(t *testing.T, root, rel, status string) {
 // lcStatusOf reads an artifact's status: the body **Status:** line when there
 // is one (surface "body"), else the frontmatter status key ("frontmatter").
 func lcStatusOf(content []byte) (status, surface string) {
+	body, fm := lcStatusFields(content)
+	if body != "" {
+		return body, "body"
+	}
+	if fm != "" {
+		return fm, "frontmatter"
+	}
+	return "", ""
+}
+
+// lcStatusFields returns the body `**Status:**` and the frontmatter `status:`
+// values separately; either may be empty.
+func lcStatusFields(content []byte) (body, fm string) {
 	lines := strings.Split(string(content), "\n")
-	inFM, fm := false, ""
+	inFM := false
 	for i, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		if i == 0 && trimmed == "---" {
@@ -172,14 +186,11 @@ func lcStatusOf(content []byte) (status, surface string) {
 			}
 			continue
 		}
-		if strings.HasPrefix(trimmed, "**Status:**") {
-			return strings.TrimSpace(strings.TrimPrefix(trimmed, "**Status:**")), "body"
+		if body == "" && strings.HasPrefix(trimmed, "**Status:**") {
+			body = strings.TrimSpace(strings.TrimPrefix(trimmed, "**Status:**"))
 		}
 	}
-	if fm != "" {
-		return fm, "frontmatter"
-	}
-	return "", ""
+	return body, fm
 }
 
 // lcFrontmatter returns the frontmatter's top-level key: value pairs.
@@ -333,7 +344,11 @@ type lcObs struct {
 	Other          []string // other changed files below spec/ or tasks/ the effects do not explain
 	TreeChanged    bool     // anything outside .git changed
 	Changed        []string // every changed path
-	ArtifactMissed bool     // the artifact vanished and no relocated copy was found
+	ArtifactMissed bool
+	StatusSplit    bool     // body and frontmatter status both present and different
+	NoteGlued      bool     // a new Resolution paragraph runs straight into the footer line (F-31)
+	OtherEdits     []string // per Other file: "path|-old|+new" for a one-line edit, else a summary
+	IndexRows      []string // changed index READMEs with a row naming the artifact and its new status     // the artifact vanished and no relocated copy was found
 }
 
 // lcArgs renders a case's flags as CLI arguments, in a fixed order.
@@ -421,10 +436,13 @@ func lcObserve(fx lcFixture, artifact string, before, after map[string][]byte, c
 			o.Effects = append(o.Effects, "relocate|"+pathDir(now)+"/")
 		}
 	}
+	cur := before[artifact]
 	if now != "" {
-		o.Status, o.Surface = lcStatusOf(after[now])
-	} else {
-		o.Status, o.Surface = lcStatusOf(before[artifact])
+		cur = after[now]
+	}
+	o.Status, o.Surface = lcStatusOf(cur)
+	if b, f := lcStatusFields(cur); b != "" && f != "" && b != f {
+		o.StatusSplit = true
 	}
 	explained := map[string]bool{artifact: true, now: true}
 	if now != "" && !bytes.Equal(before[artifact], after[now]) {
@@ -458,6 +476,7 @@ func lcObserve(fx lcFixture, artifact string, before, after map[string][]byte, c
 				}
 			}
 		}
+		o.NoteGlued = lcNoteGlued(next) && !lcNoteGlued(prev)
 		if note, ok := lcResolution(next); ok {
 			prevNote, had := lcResolution(prev)
 			switch {
@@ -479,6 +498,14 @@ func lcObserve(fx lcFixture, artifact string, before, after map[string][]byte, c
 			o.Indexes = append(o.Indexes, p)
 		case strings.HasPrefix(p, "spec/") || strings.HasPrefix(p, "tasks/"):
 			o.Other = append(o.Other, p)
+			o.OtherEdits = append(o.OtherEdits, lcEditOf(p, before, after))
+		}
+	}
+	if o.Status != "" {
+		for _, p := range o.Indexes {
+			if lcHasIndexRow(after[p], fx.ID, o.Status) {
+				o.IndexRows = append(o.IndexRows, p)
+			}
 		}
 	}
 	sort.Strings(o.Effects)
@@ -489,6 +516,79 @@ func lcObserve(fx lcFixture, artifact string, before, after map[string][]byte, c
 // Lesson correction-receipt lines are dropped: receipt hashing is outside the
 // model (formal/README.md, "What the model does not cover"), and PILOT.md
 // lists this normalization among the exclusions.
+// lcEditOf summarizes how p changed: "p|-old|+new" when exactly one line was
+// replaced, otherwise "p|created", "p|deleted" or "p|<n> lines".
+func lcEditOf(p string, before, after map[string][]byte) string {
+	b, hadB := before[p]
+	a, hadA := after[p]
+	switch {
+	case !hadB:
+		return p + "|created"
+	case !hadA:
+		return p + "|deleted"
+	}
+	bl, al := strings.Split(string(b), "\n"), strings.Split(string(a), "\n")
+	if len(bl) == len(al) {
+		var diff []int
+		for i := range bl {
+			if bl[i] != al[i] {
+				diff = append(diff, i)
+			}
+		}
+		if len(diff) == 1 {
+			return p + "|-" + bl[diff[0]] + "|+" + al[diff[0]]
+		}
+	}
+	return fmt.Sprintf("%s|%d->%d lines", p, len(bl), len(al))
+}
+
+// lcHasIndexRow reports whether an index README has an entry that names id and
+// carries status as one of its fields: a table row (`| … | Status | … |`) or an
+// archive list item (`- date — [id](…) — Status — note`).
+func lcHasIndexRow(content []byte, id, status string) bool {
+	for _, line := range strings.Split(string(content), "\n") {
+		t := strings.TrimSpace(line)
+		if !strings.Contains(t, id) {
+			continue
+		}
+		var cells []string
+		switch {
+		case strings.HasPrefix(t, "|"):
+			cells = strings.Split(t, "|")
+		case strings.HasPrefix(t, "- "):
+			cells = strings.Split(strings.TrimPrefix(t, "- "), " — ")
+		}
+		for _, cell := range cells {
+			if strings.TrimSpace(cell) == status {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// lcNoteGlued reports whether the `## Resolution` section's last line of text
+// is immediately followed by the footer line, with no blank line between
+// (F-31): Markdown then renders the footer as part of the note's paragraph.
+func lcNoteGlued(content []byte) bool {
+	lines := strings.Split(string(content), "\n")
+	in := false
+	for i, line := range lines {
+		t := strings.TrimSpace(line)
+		if t == "## Resolution" {
+			in = true
+			continue
+		}
+		if in && strings.HasPrefix(t, "*This document follows") {
+			return i > 0 && strings.TrimSpace(lines[i-1]) != ""
+		}
+		if in && strings.HasPrefix(t, "## ") {
+			in = false
+		}
+	}
+	return false
+}
+
 func lcResolution(content []byte) (string, bool) {
 	lines := strings.Split(string(content), "\n")
 	start := -1
@@ -671,7 +771,18 @@ func lcPlanFixture(t *testing.T, base, status string, checked bool) lcFixture {
 }
 
 func lcDecisionFixture(t *testing.T, base, status string, checked bool) lcFixture {
-	return lcStage(t, base, "decision-"+status, func(st *testing.T) lcFixture {
+	return lcDecisionFixtureIn(t, base, status, checked, false)
+}
+
+// lcDecisionFixtureIn optionally commits the staged tree to a fresh git
+// repository, so lint rules that compare against HEAD (Decision immutability)
+// see both Decisions as committed (F-35).
+func lcDecisionFixtureIn(t *testing.T, base, status string, checked, committed bool) lcFixture {
+	name := "decision-" + status
+	if committed {
+		name += "-committed"
+	}
+	return lcStage(t, base, name, func(st *testing.T) lcFixture {
 		root := stageDecisionCLIRoot(st)
 		slug := stageDecisionInto(st, root, "lc-dec", "Draft")
 		next := stageDecisionInto(st, root, "lc-next", "Approved")
@@ -681,8 +792,58 @@ func lcDecisionFixture(t *testing.T, base, status string, checked bool) lcFixtur
 		if checked {
 			lcRelint(st, root)
 		}
+		if committed {
+			fx.Shape += "-committed"
+			lcGitCommitAll(st, root)
+		}
 		return fx
 	})
+}
+
+// lcPlanCoordinatedFixture is an Approved Plan that declares a
+// **Coordination:** branch. The staged tree is not a checkout of that branch,
+// so the plan verb refuses with Conflict (1) before any transition logic
+// (plan#coordination-branch). The model has no coordination input.
+func lcPlanCoordinatedFixture(t *testing.T, base string) lcFixture {
+	return lcStage(t, base, "plan-Approved-coordinated", func(st *testing.T) lcFixture {
+		root := stagePlan(st, "lc-plan", "Draft")
+		if _, _, err := runPlan(st, "new", "lc-plan-next", "--owner", "tester"); err != nil {
+			st.Fatalf("plan new successor: %v", err)
+		}
+		fx := lcFixture{Kind: "plan", Shape: "Approved-coordinated", ID: "lc-plan", Dir: root,
+			Artifact: "spec/plans/lc-plan/README.md", Successor: "lc-plan-next", Checked: true}
+		lcSetStatus(st, root, fx.Artifact, "Approved")
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(fx.Artifact)))
+		if err != nil {
+			st.Fatal(err)
+		}
+		body := strings.Replace(string(raw), "**Status:** Approved\n", "**Status:** Approved\n**Coordination:** example/elsewhere@plans\n", 1)
+		if body == string(raw) {
+			st.Fatal("plan fixture: no **Status:** line to anchor **Coordination:**")
+		}
+		if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(fx.Artifact)), []byte(body), 0o644); err != nil {
+			st.Fatal(err)
+		}
+		lcRelint(st, root)
+		return fx
+	})
+}
+
+// lcGitCommitAll makes root a git repository with everything committed.
+func lcGitCommitAll(t *testing.T, root string) {
+	t.Helper()
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main"},
+		{"add", "-A"},
+		{"-c", "user.name=lc", "-c", "user.email=lc@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture"},
+	} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_SYSTEM="+os.DevNull)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
 }
 
 func lcSeedFixture(t *testing.T, base, status string, checked bool) lcFixture {

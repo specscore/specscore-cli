@@ -40,6 +40,39 @@ lake build lifecycle-oracle    # the oracle executable
 A failing `#guard` fails `lake build`. The library is the only default target.
 Build the oracle by name.
 
+## Quickstart: model, oracle and differential test
+
+From a clean checkout, with elan and Go 1.27.0 (the `go` line of the
+repository's `go.mod`):
+
+```bash
+cd formal
+lake build                     # 1. the model, with every #guard check
+lake build lifecycle-oracle    # 2. the oracle executable
+printf '%s\n' \
+  '{"op":"transition","kind":"plan","from":"Approved","to":"withdrawn","note":"abandoned"}' \
+  '{"op":"transition","kind":"task","from":"failed","to":"queued"}' \
+  | .lake/build/bin/lifecycle-oracle
+cd ..
+# 3. the differential and property tests against the real commands
+SPECSCORE_LIFECYCLE_ORACLE=$PWD/formal/.lake/build/bin/lifecycle-oracle \
+LIFECYCLE_SEED=20261211 LIFECYCLE_CASES=400 LIFECYCLE_PROPERTIES=1 \
+LIFECYCLE_EVIDENCE=$PWD/conformance.json \
+  go test ./internal/cli/ -run TestLifecycleModel -count=1 -v
+```
+
+Step 2's two lines answer (keys sorted):
+
+```json
+{"allowed":true,"effects":[{"effect":"status-rewrite","from":"Approved","surface":"body","to":"Withdrawn"},{"effect":"resolution-note","text":"abandoned"},{"effect":"index-sync","index":"spec/plans/README.md"}],"exit":0,"from":"Approved","kind":"plan","ok":true,"status":"Withdrawn","to":"Withdrawn"}
+{"allowed":false,"derivedStatus":null,"detail":"","exit":4,"kind":"task","legalTargets":[],"ok":true,"reason":"invalid-transition","status":"failed"}
+```
+
+`lake build` alone does not build the oracle, and the oracle alone does not
+run the `#guard` checks, so run both. Step 3 is described in
+[PILOT.md](PILOT.md#differential-and-property-tests); CI runs the same steps in
+`.github/workflows/lifecycle-differential.yml`.
+
 ## Oracle protocol
 
 The oracle reads one JSON object per line on stdin and writes one JSON object
