@@ -13,6 +13,9 @@ type Relation string
 const (
 	RelationImplements Relation = "implements"
 	RelationVerifies   Relation = "verifies"
+	// RelationFormalizes links a formal proposition to the REQ or AC it states
+	// (source-references#req:formalizes-source).
+	RelationFormalizes Relation = "formalizes"
 	RelationReferences Relation = "references"
 )
 
@@ -26,7 +29,7 @@ type Directive struct {
 }
 
 var (
-	directiveRe        = regexp.MustCompile(`\bspecscore:(implements|verifies|references)\s+([^\s]+)`)
+	directiveRe        = regexp.MustCompile(`\bspecscore:(implements|verifies|formalizes|references)\s+([^\s]+)`)
 	unknownDirectiveRe = regexp.MustCompile(`\bspecscore:([A-Za-z][A-Za-z-]*)\s+(?:(?:https://specscore\.org/)|(?:specscore:)|(?:feature|plan|doc)/)`)
 )
 
@@ -42,7 +45,7 @@ func ParseDirective(line string) (*Directive, error) {
 		}
 		return &Directive{Relation: Relation(m[1]), Target: target}, nil
 	}
-	if strings.Contains(line, "specscore:implements") || strings.Contains(line, "specscore:verifies") || strings.Contains(line, "specscore:references") {
+	if strings.Contains(line, "specscore:implements") || strings.Contains(line, "specscore:verifies") || strings.Contains(line, "specscore:formalizes") || strings.Contains(line, "specscore:references") {
 		return nil, fmt.Errorf("malformed specscore directive: expected relation and target")
 	}
 	if m := unknownDirectiveRe.FindStringSubmatch(line); m != nil {
@@ -108,6 +111,10 @@ func ValidateRelationTarget(relation Relation, target *Reference) error {
 	case RelationVerifies:
 		if target.Type != "feature" || (!hasFragmentPrefix(target.Fragment, "req") && !hasFragmentPrefix(target.Fragment, "ac")) {
 			return fmt.Errorf("verifies target must be an AC or REQ")
+		}
+	case RelationFormalizes:
+		if target.Type != "feature" || (!hasFragmentPrefix(target.Fragment, "req") && !hasFragmentPrefix(target.Fragment, "ac")) {
+			return fmt.Errorf("formalizes target must be a REQ or an AC")
 		}
 	default:
 		return fmt.Errorf("unknown source relation %q", relation)
