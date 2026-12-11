@@ -218,3 +218,73 @@ func TestEvaluateBLK06_PassAndAllFivePredicateFailures(t *testing.T) {
 		t.Fatalf("normalized config should pass: %+v", r)
 	}
 }
+
+func TestIsTestWorktreeAndEvaluateBLK06Exclusion(t *testing.T) {
+	if IsTestWorktree("") {
+		t.Fatal("empty path should not be a test worktree")
+	}
+	if IsTestWorktree("/Users/alex/projects/code-grapher/codegrapher") {
+		t.Fatal("real project path should not be a test worktree")
+	}
+	if IsTestWorktree("/tmp/my-real-checkout") {
+		t.Fatal("/tmp/my-real-checkout without Test... digits segment should not be a test worktree")
+	}
+	if !IsTestWorktree("/var/folders/c6/abc/T/TestFoo123/001") {
+		t.Fatal("macOS /var/folders T/TestFoo123/001 must be detected as test worktree")
+	}
+	if !IsTestWorktree("/private/var/folders/c6/abc/T/TestBar_Baz456/001") {
+		t.Fatal("macOS /private/var/folders must be detected as test worktree")
+	}
+	if !IsTestWorktree("/tmp/TestBaz789/001") {
+		t.Fatal("Linux /tmp/TestBaz789/001 must be detected as test worktree")
+	}
+	customTmp := filepath.Join(t.TempDir(), "nested")
+	if !IsTestWorktree(customTmp) {
+		t.Fatalf("t.TempDir() path %q must be detected as test worktree", customTmp)
+	}
+	t.Setenv("TMPDIR", "/custom/sandbox-tmp")
+	if !IsTestWorktree("/custom/sandbox-tmp/TestCustomRun99/001") {
+		t.Fatal("custom os.TempDir() + Test segment must be detected as test worktree")
+	}
+
+	realDay0 := []LedgerEntry{
+		{
+			TimestampUnix:       1796982708,
+			PrincipalID:         "agent:antigravity",
+			Worktree:            "/Users/alex/projects/code-grapher/codegrapher",
+			Category:            "A:codegrapher_intel",
+			ActionDigest:        strings.Repeat("a", 64),
+			Outcome:             "miss",
+			EstimatedCostMicros: 2000,
+			TaskPassed:          true,
+		},
+		{
+			TimestampUnix:       1767323045,
+			PrincipalID:         "session:test",
+			Worktree:            "/var/folders/c6/pty/T/TestRehearseRun_ReportOutWritesEnvelope123/001",
+			Category:            "F:rehearse_verify",
+			ActionDigest:        strings.Repeat("b", 64),
+			Outcome:             "hit",
+			EstimatedCostMicros: 0,
+			SavedCostMicros:     130,
+			TaskPassed:          true,
+			Audited:             true,
+		},
+	}
+	rep := EvaluateBLK06(realDay0, DefaultBLK06Config())
+	if rep.ExcludedTestEntries != 1 {
+		t.Fatalf("ExcludedTestEntries = %d, want 1", rep.ExcludedTestEntries)
+	}
+	if rep.EntryCount != 1 {
+		t.Fatalf("EntryCount = %d, want 1", rep.EntryCount)
+	}
+	if rep.ObservationDays != 0 || rep.AuditedHits != 0 || rep.DistinctPrincipals != 1 || rep.Passed {
+		t.Fatalf("synthetic test row leaked into BLK-06 metrics: %+v", rep)
+	}
+	incCfg := DefaultBLK06Config()
+	incCfg.IncludeTestEntries = true
+	repIncluded := EvaluateBLK06(realDay0, incCfg)
+	if repIncluded.ExcludedTestEntries != 0 || repIncluded.EntryCount != 2 || repIncluded.AuditedHits != 1 {
+		t.Fatalf("IncludeTestEntries=true should include all rows: %+v", repIncluded)
+	}
+}

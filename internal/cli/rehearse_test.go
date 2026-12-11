@@ -15,7 +15,7 @@ import (
 
 func isolateRehearseCCIEnv(t *testing.T) {
 	t.Helper()
-	if os.Getenv("WB_CCI_DIR") == "" && os.Getenv("CODEGRAPH_CCI_DIR") == "" {
+	if envDir := os.Getenv("WB_CCI_DIR"); (envDir == "" || envDir == testMainCCIDir) && os.Getenv("CODEGRAPH_CCI_DIR") == "" {
 		cciDir := t.TempDir()
 		t.Setenv("WB_CCI_DIR", cciDir)
 		t.Setenv("WB_CCI_LEDGER", filepath.Join(cciDir, "ledger.jsonl"))
@@ -359,6 +359,17 @@ func TestRehearseRun_TestsDoNotWriteUserHomeCCILedger(t *testing.T) {
 	userLedger := filepath.Join(fakeHome, ".cache", "specscore", "cci", "ledger.jsonl")
 	if _, err := os.Stat(userLedger); !os.IsNotExist(err) {
 		t.Fatalf("expected %s to remain absent during unit tests, got err=%v", userLedger, err)
+	}
+
+	ambientCCI := t.TempDir()
+	t.Setenv("WB_CCI_DIR", ambientCCI)
+	t.Setenv("WB_CCI_LEDGER", "")
+	if _, _, err := runRehearseCmd(t, "run", file); err != nil {
+		t.Fatalf("runRehearseCmd with ambient WB_CCI_DIR: %v", err)
+	}
+	ambientLedger := filepath.Join(ambientCCI, "ledger.jsonl")
+	if _, err := os.Stat(ambientLedger); !os.IsNotExist(err) {
+		t.Fatalf("expected ambient %s to remain absent during test-worktree run, got err=%v", ambientLedger, err)
 	}
 }
 

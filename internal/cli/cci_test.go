@@ -81,6 +81,29 @@ func TestCCIReport_EmptyAndPopulated(t *testing.T) {
 	if !strings.Contains(passOut, "Status: PASS (300 entries)") || !strings.Contains(passOut, "[PASS] audited_hits_zero_stale") {
 		t.Fatalf("unexpected pass text output: %q", passOut)
 	}
+
+	// Synthetic test-worktree row is excluded from BLK-06 evaluation and reported cleanly.
+	err = cci.AppendLedger(ledgerPath, cci.LedgerEntry{
+		TimestampUnix:   1700000000,
+		PrincipalID:     "session:test",
+		Worktree:        "/var/folders/c6/abc/T/TestFake999/001",
+		Category:        "F:rehearse_verify",
+		ActionDigest:    strings.Repeat("f", 64),
+		Outcome:         "hit",
+		SavedCostMicros: 999,
+		TaskPassed:      true,
+		Audited:         true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exclOut, err := runCCICmd(t, "report", "--ledger", ledgerPath)
+	if err != nil {
+		t.Fatalf("excluded ledger report error: %v", err)
+	}
+	if !strings.Contains(exclOut, "Excluded: 1 synthetic test-worktree entries") || !strings.Contains(exclOut, "Status: PASS (300 entries)") {
+		t.Fatalf("expected excluded count line in report, got: %q", exclOut)
+	}
 }
 
 func TestCCIReport_ErrorPaths(t *testing.T) {

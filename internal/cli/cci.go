@@ -31,12 +31,14 @@ func cciReportCommand() *cobra.Command {
 	}
 	cmd.Flags().String("ledger", "", "path to CCI JSONL ledger (default: WB_CCI_LEDGER or ~/.cache/specscore/cci/ledger.jsonl)")
 	cmd.Flags().String("format", "text", "output format: text or json")
+	cmd.Flags().Bool("include-test-entries", false, "include synthetic Go test-worktree entries instead of filtering them out")
 	return cmd
 }
 
 func runCCIReport(cmd *cobra.Command, _ []string) error {
 	ledgerFlag, _ := cmd.Flags().GetString("ledger")
 	format, _ := cmd.Flags().GetString("format")
+	includeTestEntries, _ := cmd.Flags().GetBool("include-test-entries")
 	if format != "text" && format != "json" {
 		return exitcode.InvalidArgsErrorf("invalid --format %q (must be text or json)", format)
 	}
@@ -51,7 +53,9 @@ func runCCIReport(cmd *cobra.Command, _ []string) error {
 		return exitcode.InvalidStateErrorf("reading CCI ledger %s: %v", ledgerPath, err)
 	}
 
-	rep := cci.EvaluateBLK06(entries, cci.DefaultBLK06Config())
+	cfg := cci.DefaultBLK06Config()
+	cfg.IncludeTestEntries = includeTestEntries
+	rep := cci.EvaluateBLK06(entries, cfg)
 	w := cmd.OutOrStdout()
 	if format == "json" {
 		if err := newJSONEnc(w).Encode(rep); err != nil {
@@ -69,6 +73,9 @@ func runCCIReport(cmd *cobra.Command, _ []string) error {
 		_, _ = fmt.Fprintf(w, "Status: %s (empty ledger: 0 entries)\n", status)
 	} else {
 		_, _ = fmt.Fprintf(w, "Status: %s (%d entries)\n", status, rep.EntryCount)
+	}
+	if rep.ExcludedTestEntries > 0 {
+		_, _ = fmt.Fprintf(w, "Excluded: %d synthetic test-worktree entries\n", rep.ExcludedTestEntries)
 	}
 	for _, p := range rep.Predicates {
 		mark := "FAIL"
