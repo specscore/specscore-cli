@@ -545,7 +545,8 @@ func TestImplementationDigest(t *testing.T) {
 // specscore:verifies feature/cli/rehearse/formal-evidence#ac:no-formal-runs-as-before — a scenario that declares no **Formal:** runs as on origin/main: a prose **Evidence-Output:** label is not read (review of #265, minor)
 func TestPlainScenarioIgnoresFormalLabels(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "plain.md")
-	writeFile(t, file, "# Rehearse: plain\n\n**Verifies:** x#ac:y\n**Evidence-Output:** artifacts/test.json\n\n```bash\ntrue\n```\n")
+	writeFile(t, file, "# Rehearse: plain\n\n**Verifies:** x#ac:y\n**Evidence-Output:** artifacts/test.json\n"+
+		"**Formal-Project:** ../anywhere\n**Tags:** slow, Formal\n\n```bash\ntrue\n```\n")
 	if r := Run(bashRegistry(), []string{file})[0]; r.Status != StatusPass || r.Formal != "" || len(r.Steps) != 1 {
 		t.Fatalf("plain scenario: %+v", r)
 	}

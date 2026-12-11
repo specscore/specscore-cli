@@ -223,7 +223,8 @@ before this feature.
 
 ## Not Doing / Out of Scope
 
-- The `formal:` configuration block and the `code deps` formalizes relation (task 5).
+- Defining the `formal:` configuration block and the `code deps` formalizes relation
+  (task 5): Rehearse only reads them, to bind a provider output to its project.
 - Running a formal provider: Rehearse only reads what a scenario's steps produce.
 - A fidelity-review record: the MVP keeps none, so a requirement text change has
   no fidelity review to mark invalid.

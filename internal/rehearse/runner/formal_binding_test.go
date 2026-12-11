@@ -214,3 +214,27 @@ func TestHoldsLinks(t *testing.T) {
 		t.Fatal("holdsLinks misreports")
 	}
 }
+
+// The wallet example's layout: the formal project is itself a nested SpecScore
+// project, whose own specscore.yaml lists it by its repository-relative path,
+// with no configuration at the repository root.
+func TestFormalProjectBindingNestedProjectIsFormalProject(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "git@github.com:acme/mono.git"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	makeLeanProject(t, root, "examples/lean-wallet")
+	if err := os.Remove(filepath.Join(root, "specscore.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, "examples", "lean-wallet", "specscore.yaml"),
+		"project:\n  title: Lean wallet example\nformal:\n  lean4:\n    projects:\n      - examples/lean-wallet\n")
+	gitAt(t, root, "c1")
+	check := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) { m["project"] = "examples/lean-wallet" })
+	rep, status := runModel(t, check, root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
+	if status != StatusPass || rep.EvidenceClass != cci.EvidenceModelProved {
+		t.Fatalf("nested formal project: status %s class %s detail %q", status, rep.EvidenceClass, rep.Detail)
+	}
+}
