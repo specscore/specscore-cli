@@ -13,10 +13,21 @@ import (
 	"github.com/specscore/specscore-cli/internal/rehearse/runner"
 )
 
+func isolateRehearseCCIEnv(t *testing.T) {
+	t.Helper()
+	if os.Getenv("WB_CCI_DIR") == "" && os.Getenv("CODEGRAPH_CCI_DIR") == "" {
+		cciDir := t.TempDir()
+		t.Setenv("WB_CCI_DIR", cciDir)
+		t.Setenv("WB_CCI_LEDGER", filepath.Join(cciDir, "ledger.jsonl"))
+		t.Setenv("CODEGRAPH_CCI_DIR", "")
+	}
+}
+
 // runRehearseCmd executes the rehearse command group with args against a
 // fresh command tree, capturing stdout/stderr.
 func runRehearseCmd(t *testing.T, args ...string) (string, string, error) {
 	t.Helper()
+	isolateRehearseCCIEnv(t)
 	cmd := rehearseCommand()
 	var out, errOut bytes.Buffer
 	cmd.SetOut(&out)
@@ -321,6 +332,7 @@ type failWriter struct{}
 func (failWriter) Write([]byte) (int, error) { return 0, errors.New("pipe closed") }
 
 func TestRehearseRun_JSONEncodeErrorExits10(t *testing.T) {
+	isolateRehearseCCIEnv(t)
 	file := writeScenario(t, "echo hello")
 	cmd := rehearseCommand()
 	cmd.SetOut(failWriter{})
@@ -330,6 +342,23 @@ func TestRehearseRun_JSONEncodeErrorExits10(t *testing.T) {
 	err := cmd.Execute()
 	if code := rehearseExit(t, err); code != 10 {
 		t.Errorf("exit code = %d, want 10", code)
+	}
+}
+
+func TestRehearseRun_TestsDoNotWriteUserHomeCCILedger(t *testing.T) {
+	fakeHome := t.TempDir()
+	t.Setenv("HOME", fakeHome)
+	t.Setenv("WB_CCI_DIR", "")
+	t.Setenv("WB_CCI_LEDGER", "")
+	t.Setenv("CODEGRAPH_CCI_DIR", "")
+
+	file := writeScenario(t, "echo isolated")
+	if _, _, err := runRehearseCmd(t, "run", file); err != nil {
+		t.Fatalf("runRehearseCmd: %v", err)
+	}
+	userLedger := filepath.Join(fakeHome, ".cache", "specscore", "cci", "ledger.jsonl")
+	if _, err := os.Stat(userLedger); !os.IsNotExist(err) {
+		t.Fatalf("expected %s to remain absent during unit tests, got err=%v", userLedger, err)
 	}
 }
 
