@@ -75,10 +75,12 @@ sha256() {
 # --kernel-check-only writes where `lake check` passed: RESULT, EXIT_CODE and
 # REASON (JSON) of the kernel check, and the digests of the compiled module
 # files now in .lake/build/lib/lean, computed here with sha256sum (shasum),
-# independently of the check's own SHA-256. KIND overrides the report kind.
+# independently of the check's own SHA-256. KIND overrides the report kind;
+# LIBS (space-separated) the library directories.
 kernel_report() {
   local out="$1" result="${2:-pass}" exit_code="${3:-0}" reason="${4:-null}"
-  local tc sep="" f
+  local tc sep="" f libs
+  read -ra libs <<< "${LIBS:-.lake/build/lib/lean}"
   tc="$(sed 's#^leanprover/lean4:v##' lean-toolchain | tr -d '[:space:]')"
   {
     printf '{"provider": "lean4", "kind": "%s", "toolchain": "%s", "project": "lean/test",\n' \
@@ -89,7 +91,7 @@ kernel_report() {
     while IFS= read -r f; do
       printf '%s\n  "%s": "%s"' "$sep" "$f" "$(sha256 "$f")"
       sep=,
-    done < <(find .lake/build/lib/lean -type f \( -name '*.olean' -o -name '*.olean.server' \
+    done < <(find "${libs[@]}" -type f \( -name '*.olean' -o -name '*.olean.server' \
                -o -name '*.olean.private' -o -name '*.ir' -o -name '*.ir.sig' \) | LC_ALL=C sort)
     printf '},\n "inconclusive": []}\n'
   }> "$out"
@@ -512,6 +514,30 @@ audit_tests() {
   expect_in '"model-csimp-Std.Hijack.spendable_is_none-uses-sorry"' "$work/hijack.json" "project module named Std.Hijack"
   expect_in '"model-changed-since-approval"' "$work/hijack.json" "project module named Std.Hijack"
   ok "project module under a toolchain name (Std.Hijack): audited, its csimp rewrite refused"
+
+  # A path dependency inside the project: its compiled modules are found
+  # through lake-manifest.json and bound to the kernel check like the root's.
+  local withdep="$work/withdep"
+  copy_sources "$withdep"
+  mkdir -p "$withdep/vendor/dep"
+  printf 'name = "dep"\ndefaultTargets = ["Dep"]\n\n[[lean_lib]]\nname = "Dep"\n' > "$withdep/vendor/dep/lakefile.toml"
+  printf 'def Dep.one : Nat := 1\n' > "$withdep/vendor/dep/Dep.lean"
+  cp "$withdep/lean-toolchain" "$withdep/vendor/dep/"
+  printf '\n[[require]]\nname = "dep"\npath = "vendor/dep"\n' >> "$withdep/lakefile.toml"
+  printf 'import Dep\n' >> "$withdep/Wallet.lean"
+  (cd "$withdep" && lake update > "$work/withdep.build.log" 2>&1 && lake build Wallet >> "$work/withdep.build.log" 2>&1) ||
+    { cat "$work/withdep.build.log" >&2; fail "copy with a path dependency should build"; }
+  local deplib=vendor/dep/.lake/build/lib/lean
+  (cd "$withdep" && LIBS=".lake/build/lib/lean $deplib" kernel_report "$work/k-withdep.json"
+   run_checker "$work/withdep.json" "$CHECKER" \
+     --kernel-check-report "$work/k-withdep.json" --approvals formal-approvals.json Wallet
+   expect_code 0 "$work/withdep.json" "path dependency"
+   printf 'x' >> "$deplib/Dep.olean"
+   run_checker "$work/withdep-changed.json" "$CHECKER" \
+     --kernel-check-report "$work/k-withdep.json" --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/withdep-changed.json" "path dependency changed")
+  expect_in "\"artifact-changed:$deplib/Dep.olean\"" "$work/withdep-changed.json" "path dependency changed"
+  ok "path dependency inside the project: bound like the root (pass; a changed .olean inconclusive)"
 
   # Changes made after approval: a model definition (every proof still passes),
   # a re-pointed link, and a linked theorem nobody approved.
