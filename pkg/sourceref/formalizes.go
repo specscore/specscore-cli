@@ -48,11 +48,10 @@ func FormalizesIndex(result *ScanResult, keyOf func(file string, ref *Reference)
 			if entry == nil {
 				entry = &FormalizesEntry{Target: key, Display: target.display()}
 				byTarget[key] = entry
-			} else if display := target.display(); display < entry.Display {
-				// The row is labelled by its least spelling, so it does not
-				// depend on map order.
-				entry.Display = display
 			}
+			// The row is labelled by its least spelling, so the label does not
+			// depend on map order.
+			entry.Display = min(entry.Display, target.display())
 			entry.Locations = append(entry.Locations, FormalizesLocation{File: file, Line: link.Line})
 		}
 	}
