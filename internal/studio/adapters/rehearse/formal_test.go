@@ -94,6 +94,34 @@ func TestIngest_ModelProvedAuthorityWithoutFormal(t *testing.T) {
 	}
 }
 
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:model-evidence-sets-no-implementation-status — a scenario carrying a model record, or a model class, yields no verified-behavior facts even without the formal field (second review, finding 4)
+func TestIngest_ModelRecordWithoutFormal(t *testing.T) {
+	stubGitProvenance(t, "abc123", false)
+	for name, sc := range map[string]string{
+		"model record":                  `"model_evidence":{"about":"formal_model"},"evidence_class":"verification_evidence"`,
+		"empty model record":            `"model_evidence":{}`,
+		"proposed_unapproved class":     `"evidence_class":"proposed_unapproved"`,
+		"model_proved class":            `"evidence_class":"model_proved"`,
+		"proposed_unapproved authority": `"evidence_authority":"proposed_unapproved"`,
+	} {
+		body := `{"git_sha":"abc123","started_at":"2026-01-02T03:04:05Z","scenarios":[
+			{"file":"m.md","status":"pass","verifies":["x#ac:y"],` + sc + `},
+			{"file":"ok.md","status":"pass","verifies":["x#ac:ok"]}]}`
+		old := osReadFileFn
+		osReadFileFn = func(string) ([]byte, error) { return []byte(body), nil }
+		facts, _ := New().Ingest(goodRepo)
+		osReadFileFn = old
+		for _, f := range facts {
+			if f.Object == "m.md" || f.Subject == "#x#ac:y" {
+				t.Errorf("%s: emitted %+v", name, f)
+			}
+		}
+		if len(facts) != 2 {
+			t.Errorf("%s: the ordinary scenario still reads: %+v", name, facts)
+		}
+	}
+}
+
 // specscore:verifies feature/cli/rehearse/formal-evidence#ac:older-reader-rejects-model-proved — the validation that predates model_proved rejects both model records and still reads the conformance and older-format records
 func TestPreFormalReaderRejectsModelRecords(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(formalRepo, reportPath))

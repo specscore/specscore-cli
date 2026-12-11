@@ -81,6 +81,19 @@ type scenarioReport struct {
 	// cli/rehearse/formal-evidence). Its evidence is about the formal model,
 	// never the implementation, so it yields no verified-behavior facts.
 	Formal string `json:"formal,omitempty"`
+	// ModelEvidence is a formal model check's record; its presence alone
+	// marks the scenario as model evidence.
+	ModelEvidence jsonv1.RawMessage `json:"model_evidence,omitempty"`
+}
+
+// isModelEvidence reports whether a scenario carries evidence about a formal
+// model by any sign: the formal field, a model record, or a class only a
+// model check writes into evidence_class. A model_proved or
+// proposed_unapproved authority is refused, with a warning, by
+// checkEvidenceAuthority.
+func (sc scenarioReport) isModelEvidence() bool {
+	return sc.Formal == formalModel || len(sc.ModelEvidence) > 0 ||
+		sc.EvidenceClass == "model_proved" || sc.EvidenceClass == "proposed_unapproved"
 }
 
 // formalModel is the scenarioReport.Formal value of a formal model check.
@@ -123,7 +136,7 @@ func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 		if sc.Status != "pass" && sc.Status != "fail" {
 			continue // skipped / no-steps / inconclusive / not-run → no evidence
 		}
-		if sc.Formal == formalModel {
+		if sc.isModelEvidence() {
 			continue // model evidence never sets an implementation verification status
 		}
 		// checkEvidenceAuthority refuses model_proved however it is marked.
