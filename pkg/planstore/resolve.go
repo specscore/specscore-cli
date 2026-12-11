@@ -261,7 +261,7 @@ func Resolve(sourceRoot string, mode AccessMode) (Resolution, error) {
 		// The fix goes in the highest layer that routes: the local file when
 		// the route came from there, otherwise specscore.yaml, which outranks
 		// the organization and user layers.
-		fix := filepath.Join(project, RepoConfigFile)
+		fix := repo.path
 		if routePath == local.path {
 			fix = local.path
 		}
