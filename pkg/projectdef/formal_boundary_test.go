@@ -120,3 +120,37 @@ func TestFormalToolchainMustBeRegularFileInsideRepository(t *testing.T) {
 		t.Fatalf("a toolchain symlink pointing outside the repository must be rejected: %v", err)
 	}
 }
+
+// A checkout with no origin gives its project no identity, and no identity is
+// not a shared one: paths stay relative to the project's own directory (review
+// round 3).
+func TestFormalPathsStayInProjectWhenCheckoutHasNoOrigin(t *testing.T) {
+	top := t.TempDir()
+	gitRun(t, top, "init", "-q")
+	nested := filepath.Join(top, "examples", "w")
+	writeFormalFile(t, filepath.Join(nested, "lean", "lean-toolchain"), "x\n")
+	writeFormalFile(t, filepath.Join(nested, SpecConfigFile), SchemaHeader+"\n\n"+lean4Block("lean"))
+	if _, err := ReadSpecConfig(nested); err != nil {
+		t.Fatalf("no origin, no shared identity: %v", err)
+	}
+}
+
+// YAML aliases are resolved before the entries are validated.
+func TestFormalAliasesAreResolved(t *testing.T) {
+	root := formalRoot(t, "paths:\n  lean: &lean specs/credits/formal\nformal:\n  lean4:\n    projects: [*lean]\n")
+	if _, err := ReadSpecConfig(root); err != nil {
+		t.Fatalf("an alias to a valid path: %v", err)
+	}
+	root = formalRoot(t, "formal:\n  lean4:\n    projects: &list [specs/credits/formal]\nother:\n  lean4: *list\n")
+	if _, err := ReadSpecConfig(root); err != nil {
+		t.Fatalf("a list alias: %v", err)
+	}
+	root = formalRoot(t, "formal:\n  lean4:\n    projects: [&p specs/credits/formal, *p]\n")
+	if _, err := ReadSpecConfig(root); err == nil || !strings.Contains(err.Error(), "formal.lean4.projects[1]") || !strings.Contains(err.Error(), "duplicates or nests") {
+		t.Fatalf("the duplicate behind the alias is reported: %v", err)
+	}
+	root = formalRoot(t, "formal:\n  lean4:\n    projects: [&p null, *p]\n")
+	if _, err := ReadSpecConfig(root); err == nil || !strings.Contains(err.Error(), "must be a non-empty string path, not null") {
+		t.Fatalf("an alias to null is still null: %v", err)
+	}
+}

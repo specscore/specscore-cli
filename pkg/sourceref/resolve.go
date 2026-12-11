@@ -84,7 +84,7 @@ func (r *LocalResolver) ValidateFeatureCitation(ref *Reference) ([]byte, error) 
 
 // TargetKey identifies what a Feature citation names, independent of how it is
 // spelled: the absolute Feature directory it resolves to plus the normalised
-// fragment. A short link and a same-repository URL to one heading share a key;
+// fragment and any revision pin. A short link and a same-repository URL to one heading share a key;
 // the same short link in two nested projects does not. A citation that does not
 // resolve to a place is keyed by its canonical form.
 func (r *LocalResolver) TargetKey(ref *Reference) string {
@@ -102,7 +102,12 @@ func (r *LocalResolver) TargetKey(ref *Reference) string {
 	// Abs fails only when the working directory is gone; the key then stays
 	// relative, which still tells two targets apart.
 	dir, _ := filepath.Abs(filepath.Join(root, filepath.FromSlash(path)))
-	return filepath.ToSlash(dir) + "#" + normalizeTypedFragment(ref.Fragment)
+	key := filepath.ToSlash(dir) + "#" + normalizeTypedFragment(ref.Fragment)
+	if ref.Ref != "" {
+		// A revision pin reads other bytes than the working tree.
+		key += "?ref=" + ref.Ref
+	}
+	return key
 }
 
 func (r *LocalResolver) validateFeatureCitation(ref *Reference, validateAnchor func(string, string) error) ([]byte, error) {

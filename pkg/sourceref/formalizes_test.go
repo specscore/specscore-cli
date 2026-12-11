@@ -246,3 +246,54 @@ func TestLocalResolverTargetKey(t *testing.T) {
 		t.Fatalf("mirror key = %q, want it under %q", got, mirror)
 	}
 }
+
+// A bare canonical URL followed by prose that mentions the relation keeps the
+// URL as its target (review round 3).
+func TestLegacyURLCitationWithTrailingFormalizesProse(t *testing.T) {
+	url := "https://specscore.org/github.com/acme/orders/spec/features/credits#req:x"
+	for _, line := range []string{
+		"// " + url + " see specscore:" + "formalizes feature/other#req:y",
+		"-- " + url + " see specscore:" + "formalizes",
+		"// specscore:feature/credits see https://specscore.org/github.com/acme/orders/spec/features/other",
+	} {
+		d, err := ParseDirective(line)
+		if err != nil || d.Relation != RelationReferences {
+			t.Fatalf("%q: %+v %v", line, d, err)
+		}
+		if got := d.Target.ResolvedPath; !strings.HasSuffix(got, "spec/features/credits") {
+			t.Fatalf("%q lost its own target: %q", line, got)
+		}
+	}
+}
+
+func TestLocalResolverTargetKeyKeepsRevisionPins(t *testing.T) {
+	root := t.TempDir()
+	writeResolverConfig(t, root, "github.com", "acme", "orders")
+	writeResolverFeature(t, root, "credits", "#### REQ: x\n")
+	resolver := NewLocalResolver(filepath.Join(root, "spec"))
+	key := func(raw string) string {
+		ref, err := ParseReference(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resolver.TargetKey(ref)
+	}
+	base := "https://specscore.org/github.com/acme/orders/spec/features/credits#req:x"
+	plain, a, b := key(base), key(strings.Replace(base, "#", "?ref=aaaa#", 1)), key(strings.Replace(base, "#", "?ref=bbbb#", 1))
+	if plain == a || a == b || plain == b {
+		t.Fatalf("pinned and unpinned citations, and two pins, are three targets: %q %q %q", plain, a, b)
+	}
+}
+
+func TestExtractReferenceURLNotAtLineStart(t *testing.T) {
+	url := "https://specscore.org/github.com/acme/orders/spec/features/credits"
+	if got := ExtractReference("see " + url + " and more"); got != url {
+		t.Fatalf("URL inside a line = %q", got)
+	}
+	if got := ExtractReference("see " + url); got != url {
+		t.Fatalf("URL at line end = %q", got)
+	}
+	if got := ExtractReference("// " + url); got != url {
+		t.Fatalf("URL after a comment prefix at line end = %q", got)
+	}
+}

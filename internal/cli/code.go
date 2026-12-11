@@ -64,8 +64,14 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 		return exitcode.InvalidArgsErrorf("invalid glob pattern %q: %v", pathPattern, err)
 	}
 	root, rootErr := feature.FindSpecRepoRoot(".")
-	if check && rootErr == nil {
-		if err := checkFormalConfigs(root, files); err != nil {
+	if check {
+		// With no project at or above the working directory, nested projects
+		// are still found from the scanned files.
+		formalRoot := root
+		if rootErr != nil {
+			formalRoot = "."
+		}
+		if err := checkFormalConfigs(formalRoot, files); err != nil {
 			return err
 		}
 	}
@@ -117,7 +123,11 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 					continue
 				}
 				if _, validateErr := resolver.ValidateFeatureCitation(ref); validateErr != nil {
-					failures = append(failures, fmt.Sprintf("%s: %s: %v", citationLocation(file, result.RefLines[file][ref.Canonical()]), ref.Canonical(), validateErr))
+					// Name every line that cites it: a legacy citation and a
+					// formalizes directive may share a target.
+					for _, line := range result.RefLines[file][ref.Canonical()] {
+						failures = append(failures, fmt.Sprintf("%s:%d: %s: %v", file, line, ref.Canonical(), validateErr))
+					}
 				}
 			}
 		}
@@ -149,13 +159,6 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	}
 
 	return nil
-}
-
-// citationLocation is "file:line" for the first line that cites a reference.
-// A citation always has a line, because the scanner records one for every
-// reference it keeps.
-func citationLocation(file string, lines []int) string {
-	return fmt.Sprintf("%s:%d", file, lines[0])
 }
 
 // checkFormalConfigs fails when the specscore.yaml of any project the scan

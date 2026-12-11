@@ -255,3 +255,41 @@ func TestCodeDeps_FormalizesIndexGroupsByResolvedTarget(t *testing.T) {
 		t.Fatalf("the two spellings in w must share a row:\n%s", index)
 	}
 }
+
+// A checkout that holds only nested projects (no specscore.yaml or spec/features
+// at its root) still fails --check on a nested malformed block (review round 3).
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formal-config-errors-fail-check
+func TestCodeDeps_CheckNestedFormalBlockWithNoRootProject(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{
+		"examples/w/specscore.yaml":      projectdef.SchemaHeader + "\n\nformal:\n  lean5:\n    projects: [lean]\n",
+		"examples/w/lean/lean-toolchain": "x\n",
+		"examples/w/lean/P.lean":         "theorem t : True := trivial\n",
+	})
+	withCwd(t, root)
+	_, _, err := runCode(t, "deps", "--check", "--path", "examples/w/lean/*.lean")
+	var exitErr *exitcode.Error
+	if err == nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != exitcode.InvalidState {
+		t.Fatalf("want exit 4, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "examples/w/specscore.yaml: invalid formal block: formal.lean5: unknown formal provider") {
+		t.Fatalf("diagnostic: %v", err)
+	}
+}
+
+// Every directive that cites a missing target is named with its own line, also
+// when an earlier legacy citation names the same anchor (review round 3).
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:formalizes-links-checked-and-indexed
+func TestCodeDeps_CheckMissingTargetNamesEveryCitingLine(t *testing.T) {
+	root := formalizesProject(t, "-- specscore:feature/credits#req:missing\n"+leanDoc("feature/credits#req:missing"), "")
+	withCwd(t, root)
+	_, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check")
+	if err == nil {
+		t.Fatal("missing target must fail")
+	}
+	for _, want := range []string{"lean/Properties.lean:1: ", "lean/Properties.lean:3: "} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("diagnostic lacks %q: %v", want, err)
+		}
+	}
+}

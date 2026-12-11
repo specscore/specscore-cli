@@ -91,7 +91,7 @@ func (f *FormalConfig) UnmarshalYAML(node *yaml.Node) error {
 	var listed []formalListedPath
 	firstLine := map[string]int{}
 	for i := 0; i+1 < len(node.Content); i += 2 {
-		keyNode, val := node.Content[i], node.Content[i+1]
+		keyNode, val := node.Content[i], resolveAlias(node.Content[i+1])
 		name := keyNode.Value
 		entry := "formal." + name
 		if _, ok := formalToolchainFiles[name]; !ok {
@@ -133,7 +133,7 @@ func formalProjectItems(entry string, provider *yaml.Node) ([]string, error) {
 	var list *yaml.Node
 	for i := 0; i+1 < len(provider.Content); i += 2 {
 		if provider.Content[i].Value == "projects" {
-			list = provider.Content[i+1]
+			list = resolveAlias(provider.Content[i+1])
 		}
 	}
 	if list == nil || list.Kind != yaml.SequenceNode || len(list.Content) == 0 {
@@ -141,12 +141,22 @@ func formalProjectItems(entry string, provider *yaml.Node) ([]string, error) {
 	}
 	items := make([]string, len(list.Content))
 	for j, item := range list.Content {
+		item = resolveAlias(item)
 		if item.Kind != yaml.ScalarNode || item.Tag != "!!str" {
 			return nil, formalErr(fmt.Sprintf("%s.projects[%d]", entry, j), "must be a non-empty string path, not %s", formalNodeKind(item))
 		}
 		items[j] = item.Value
 	}
 	return items, nil
+}
+
+// resolveAlias follows a YAML alias to the node it names, so an entry is
+// validated as what it stands for.
+func resolveAlias(n *yaml.Node) *yaml.Node {
+	for n.Kind == yaml.AliasNode {
+		n = n.Alias
+	}
+	return n
 }
 
 func formalNodeKind(n *yaml.Node) string {
@@ -243,7 +253,9 @@ func RepositoryBoundary(dir string, cfg SpecConfig) string {
 	if host != "" && org != "" && repo != "" {
 		identity = host + "/" + org + "/" + repo
 	}
-	if identity != origin {
+	// No identity is not a shared identity: a checkout with no origin and a
+	// project that declares none leaves the project its own repository.
+	if identity == "" || identity != origin {
 		return dir
 	}
 	return strings.TrimRight(string(out), "\n")
