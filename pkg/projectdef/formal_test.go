@@ -370,11 +370,48 @@ func TestReadSpecConfigSkipsFormalBlockEverywhere(t *testing.T) {
 // The boundary identity is read from the nodes, with no decode that could fail.
 func TestScalarOfNeverDecodes(t *testing.T) {
 	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte("{a: x, ? [k]: v, c: [1], d: &d y, e: *d}"), &doc); err != nil {
+	if err := yaml.Unmarshal([]byte("{a: x, ? [k]: v, c: [1], d: &d y, e: *d, n: null, t: ~, m: }"), &doc); err != nil {
 		t.Fatal(err)
 	}
 	m := doc.Content[0]
-	if scalarOf(m, "a") != "x" || scalarOf(m, "c") != "" || scalarOf(m, "e") != "y" || scalarOf(m, "none") != "" {
-		t.Fatal("scalarOf reads scalars only")
+	for key, want := range map[string]string{"a": "x", "c": "", "e": "y", "none": "", "n": "", "t": "", "m": ""} {
+		if got, err := scalarOf(m, key); err != nil || got != want {
+			t.Errorf("scalarOf(%q) = %q %v, want %q (null is unset, as the decoder reads it)", key, got, err, want)
+		}
+	}
+}
+
+// A mapping that merges itself is a config error, not a stack overflow
+// (review round 9).
+func TestMergeCycleIsAConfigError(t *testing.T) {
+	body := "&loop {<<: *loop}\n"
+	if _, err := ReadFormalConfig(formalRoot(t, body)); !errors.Is(err, ErrSpecConfigSyntax) {
+		t.Fatalf("ReadFormalConfig: %v", err)
+	}
+	if _, err := ReadSpecConfig(formalRoot(t, body)); err == nil {
+		t.Fatal("ReadSpecConfig must report the cycle")
+	}
+	// A cycle inside the block, a cycle through a provider's projects merge,
+	// and a cycle in the project identity are all found.
+	for name, body := range map[string]string{
+		"inside the block": "formal: &f {<<: *f}\n",
+		"in the provider":  "formal:\n  lean4: &p {<<: *p, projects: [specs/credits/formal]}\n",
+		"in the identity":  "project: &p {<<: *p}\nformal: {lean4: {projects: [specs/credits/formal]}}\n",
+	} {
+		if _, err := ReadFormalConfig(formalRoot(t, body)); !errors.Is(err, ErrSpecConfigSyntax) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// A shared anchor merged twice is not a cycle.
+	if _, err := ReadFormalConfig(formalRoot(t, "d: &d {k: 1}\nformal:\n  lean4:\n    <<: [*d, *d]\n    projects: [specs/credits/formal]\n")); err != nil {
+		t.Fatalf("a diamond is fine: %v", err)
+	}
+}
+
+// Unparseable YAML is reported, and wraps the syntax sentinel.
+func TestReadFormalConfigSyntaxError(t *testing.T) {
+	_, err := ReadFormalConfig(formalRoot(t, "formal: {lean4: {projects: [specs/credits/formal]}\n"))
+	if !errors.Is(err, ErrSpecConfigSyntax) || !strings.Contains(err.Error(), "line") {
+		t.Fatalf("a missing brace names its line: %v", err)
 	}
 }

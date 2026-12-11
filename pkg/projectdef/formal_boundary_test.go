@@ -187,3 +187,16 @@ func TestFormalBlockThroughMergeIsChecked(t *testing.T) {
 		t.Fatalf("a valid inherited block loads: %+v %v", cfg.Formal, err)
 	}
 }
+
+// A null identity field is unset, exactly as the decoder reads it, so the
+// project inherits it from the checkout's origin and paths stay checkout-relative
+// (review round 9).
+func TestNullIdentityFieldIsUnset(t *testing.T) {
+	for _, field := range []string{"org: null", "org: ~", "org:"} {
+		_, nested := checkout(t, "project: {"+field+"}\n"+lean4Block("proofs"))
+		writeFormalFile(t, filepath.Join(nested, "proofs", "lean-toolchain"), "x\n")
+		if _, err := ReadFormalConfig(nested); err == nil || !strings.Contains(err.Error(), `"proofs" does not exist`) {
+			t.Errorf("%s: proofs is checked at the checkout root: %v", field, err)
+		}
+	}
+}

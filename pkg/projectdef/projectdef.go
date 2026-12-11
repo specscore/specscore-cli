@@ -679,7 +679,9 @@ func ReadSpecConfig(dir string) (SpecConfig, error) {
 		return cfg, fmt.Errorf("parsing spec config: %w", err)
 	}
 	if len(doc.Content) > 0 {
-		dropFormalKey(doc.Content[0])
+		if err := dropFormalKey(doc.Content[0]); err != nil {
+			return cfg, err
+		}
 		if err := doc.Decode(&cfg); err != nil {
 			return cfg, fmt.Errorf("parsing spec config: %w", err)
 		}

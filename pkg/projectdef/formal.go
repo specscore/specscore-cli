@@ -81,7 +81,10 @@ func (f *FormalConfig) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind != yaml.MappingNode {
 		return formalErr("formal", "must be a mapping of provider names to {projects: [...]}; supported providers: %s", supportedFormalProviders())
 	}
-	pairs := mappingPairs(node)
+	pairs, err := mappingPairs(node)
+	if err != nil {
+		return err
+	}
 	if len(pairs) == 0 {
 		return emptyFormalErr()
 	}
@@ -129,7 +132,11 @@ func (f *FormalConfig) UnmarshalYAML(node *yaml.Node) error {
 // sequence whose every item is a string scalar.
 func formalProjectItems(entry string, provider *yaml.Node) ([]string, error) {
 	var list *yaml.Node
-	for _, pair := range mappingPairs(provider) {
+	pairs, err := mappingPairs(provider)
+	if err != nil {
+		return nil, err
+	}
+	for _, pair := range pairs {
 		if pair[0].Value == "projects" {
 			list = resolveAlias(pair[1])
 		}
@@ -140,7 +147,7 @@ func formalProjectItems(entry string, provider *yaml.Node) ([]string, error) {
 	items := make([]string, len(list.Content))
 	for j, item := range list.Content {
 		item = resolveAlias(item)
-		if item.Kind != yaml.ScalarNode || item.Tag != "!!str" {
+		if item.Kind != yaml.ScalarNode || item.ShortTag() != "!!str" {
 			return nil, formalErr(fmt.Sprintf("%s.projects[%d]", entry, j), "must be a non-empty string path, not %s", formalNodeKind(item))
 		}
 		items[j] = item.Value
@@ -159,10 +166,10 @@ func resolveAlias(n *yaml.Node) *yaml.Node {
 
 func formalNodeKind(n *yaml.Node) string {
 	switch {
-	case n.Kind == yaml.ScalarNode && n.Tag == "!!null":
+	case n.Kind == yaml.ScalarNode && n.ShortTag() == "!!null":
 		return "null"
 	case n.Kind == yaml.ScalarNode:
-		return "a " + strings.TrimPrefix(n.Tag, "!!") + " value"
+		return "a " + strings.TrimPrefix(n.ShortTag(), "!!") + " value"
 	case n.Kind == yaml.SequenceNode:
 		return "a list"
 	default:
@@ -347,7 +354,7 @@ func isSameOrAncestor(ancestor, dir string) bool {
 // "not opted in" would hide a half-written block. Presence is decided on the
 // merged mapping, so a null reached through an alias or a `<<` merge counts.
 func formalBlockIsNull(value *yaml.Node) bool {
-	return value.Kind == yaml.ScalarNode && value.Tag == "!!null"
+	return value.Kind == yaml.ScalarNode && value.ShortTag() == "!!null"
 }
 
 // mappingPairs returns the key/value pairs of a mapping node the way YAML
@@ -355,17 +362,37 @@ func formalBlockIsNull(value *yaml.Node) bool {
 // mapping, an alias to one, or a sequence of them, in order) for keys not
 // already present. Every level of the `formal` block reads through it, so a
 // merge or alias works at any depth, and no other key in the file matters.
-func mappingPairs(n *yaml.Node) [][2]*yaml.Node {
+func mappingPairs(n *yaml.Node) ([][2]*yaml.Node, error) {
+	return pairsOf(n, map[*yaml.Node]bool{})
+}
+
+// errMergeCycle is a mapping that merges itself, directly or through aliases.
+var errMergeCycle = fmt.Errorf("%w: a YAML merge refers to itself", ErrSpecConfigSyntax)
+
+// ErrSpecConfigSyntax marks a specscore.yaml that cannot be parsed as YAML (or
+// whose merges loop). `code deps --check` fails on it, which origin/main did
+// not: a missing brace is an ordinary typo and must not pass for a project
+// with no formal block.
+var ErrSpecConfigSyntax = errors.New("parsing spec config")
+
+// pairsOf is mappingPairs with the mappings currently being read, so a merge
+// that reaches itself is an error and not a stack overflow.
+func pairsOf(n *yaml.Node, active map[*yaml.Node]bool) ([][2]*yaml.Node, error) {
 	n = resolveAlias(n)
 	if n.Kind != yaml.MappingNode {
-		return nil
+		return nil, nil
 	}
+	if active[n] {
+		return nil, errMergeCycle
+	}
+	active[n] = true
+	defer delete(active, n)
 	var pairs [][2]*yaml.Node
 	var merges []*yaml.Node
 	seen := map[string]bool{}
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
-		if key.Kind == yaml.ScalarNode && key.Tag == "!!merge" {
+		if key.Kind == yaml.ScalarNode && key.ShortTag() == "!!merge" {
 			merges = append(merges, value)
 			continue
 		}
@@ -378,8 +405,12 @@ func mappingPairs(n *yaml.Node) [][2]*yaml.Node {
 			sources = m.Content
 		}
 		for _, source := range sources {
+			merged, err := pairsOf(source, active)
+			if err != nil {
+				return nil, err
+			}
 			var added []string
-			for _, pair := range mappingPairs(source) {
+			for _, pair := range merged {
 				if !seen[pair[0].Value] {
 					pairs = append(pairs, pair)
 					added = append(added, pair[0].Value)
@@ -390,27 +421,38 @@ func mappingPairs(n *yaml.Node) [][2]*yaml.Node {
 			}
 		}
 	}
-	return pairs
+	return pairs, nil
 }
 
 // dropFormalKey removes every `formal` key from a mapping node and from the
 // mappings it merges in, so a decode of what is left never reads the block.
-func dropFormalKey(n *yaml.Node) {
+func dropFormalKey(n *yaml.Node) error {
+	return dropFormalIn(n, map[*yaml.Node]bool{})
+}
+
+func dropFormalIn(n *yaml.Node, active map[*yaml.Node]bool) error {
 	n = resolveAlias(n)
 	if n.Kind != yaml.MappingNode {
-		return
+		return nil
 	}
+	if active[n] {
+		return errMergeCycle
+	}
+	active[n] = true
+	defer delete(active, n)
 	kept := n.Content[:0]
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
 		switch {
-		case key.Kind == yaml.ScalarNode && key.Tag == "!!merge":
+		case key.Kind == yaml.ScalarNode && key.ShortTag() == "!!merge":
+			sources := []*yaml.Node{value}
 			if m := resolveAlias(value); m.Kind == yaml.SequenceNode {
-				for _, source := range m.Content {
-					dropFormalKey(source)
+				sources = m.Content
+			}
+			for _, source := range sources {
+				if err := dropFormalIn(source, active); err != nil {
+					return err
 				}
-			} else {
-				dropFormalKey(m)
 			}
 		case key.Kind == yaml.ScalarNode && key.Value == "formal":
 			continue
@@ -418,6 +460,7 @@ func dropFormalKey(n *yaml.Node) {
 		kept = append(kept, key, value)
 	}
 	n.Content = kept
+	return nil
 }
 
 // lookupFormalKey finds the `formal` value of the top-level mapping. A second
@@ -425,7 +468,11 @@ func dropFormalKey(n *yaml.Node) {
 func lookupFormalKey(n *yaml.Node) (*yaml.Node, bool, error) {
 	var found *yaml.Node
 	var first int
-	for _, pair := range mappingPairs(n) {
+	pairs, err := mappingPairs(n)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, pair := range pairs {
 		if pair[0].Kind != yaml.ScalarNode || pair[0].Value != "formal" {
 			continue
 		}
@@ -438,17 +485,21 @@ func lookupFormalKey(n *yaml.Node) (*yaml.Node, bool, error) {
 }
 
 // scalarOf reads the string value of key in a mapping node, "" when it is
-// missing or not a scalar. It never decodes, so nothing else in the mapping
-// can fail it.
-func scalarOf(n *yaml.Node, key string) string {
-	for _, pair := range mappingPairs(n) {
+// missing, null (`null`, `~` or an empty value, as the decoder reads it: unset)
+// or not a scalar. It never decodes, so nothing else in the mapping can fail it.
+func scalarOf(n *yaml.Node, key string) (string, error) {
+	pairs, err := mappingPairs(n)
+	if err != nil {
+		return "", err
+	}
+	for _, pair := range pairs {
 		if pair[0].Value == key && pair[0].Kind == yaml.ScalarNode {
-			if v := resolveAlias(pair[1]); v.Kind == yaml.ScalarNode {
-				return v.Value
+			if v := resolveAlias(pair[1]); v.Kind == yaml.ScalarNode && v.ShortTag() != "!!null" {
+				return v.Value, nil
 			}
 		}
 	}
-	return ""
+	return "", nil
 }
 
 // ReadFormalConfig reads the optional `formal:` block of dir/specscore.yaml. It
@@ -475,7 +526,7 @@ func ReadFormalConfig(dir string) (cfg *FormalConfig, err error) {
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("parsing spec config: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrSpecConfigSyntax, err)
 	}
 	if len(doc.Content) == 0 {
 		return nil, nil
@@ -494,21 +545,36 @@ func ReadFormalConfig(dir string) (cfg *FormalConfig, err error) {
 	}
 	// Only the project identity is read to place the boundary, straight from
 	// the nodes; no other key is decoded.
-	var project *ProjectConfig
-	for _, pair := range mappingPairs(root) {
-		if pair[0].Value == "project" && pair[0].Kind == yaml.ScalarNode {
-			project = &ProjectConfig{
-				Host: scalarOf(pair[1], "host"),
-				Org:  scalarOf(pair[1], "org"),
-				Repo: scalarOf(pair[1], "repo"),
-			}
-			break
-		}
+	project, err := identityOf(root)
+	if err != nil {
+		return nil, err
 	}
 	if err := block.ValidateOnDisk(RepositoryBoundary(dir, SpecConfig{Project: project})); err != nil {
 		return nil, err
 	}
 	return &block, nil
+}
+
+// identityOf reads the project identity (host, org, repo) straight from the
+// nodes of the top-level mapping; no other key is decoded. It is nil when the
+// file has no `project` mapping.
+func identityOf(root *yaml.Node) (*ProjectConfig, error) {
+	// lookupFormalKey has already walked this mapping, so it has no cycle.
+	pairs, _ := mappingPairs(root)
+	for _, pair := range pairs {
+		if pair[0].Value != "project" || pair[0].Kind != yaml.ScalarNode {
+			continue
+		}
+		var project ProjectConfig
+		var err error
+		for field, dst := range map[string]*string{"host": &project.Host, "org": &project.Org, "repo": &project.Repo} {
+			if *dst, err = scalarOf(pair[1], field); err != nil {
+				return nil, err
+			}
+		}
+		return &project, nil
+	}
+	return nil, nil
 }
 
 // AsFormalConfigError reports whether err is, or wraps, a *FormalConfigError.

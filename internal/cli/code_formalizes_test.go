@@ -318,3 +318,25 @@ func TestCodeDeps_CheckLegacyURLThenShortCitationUsesShort(t *testing.T) {
 		t.Fatalf("output %q, err %v", out, err)
 	}
 }
+
+// A specscore.yaml that cannot be parsed fails --check with exit 4, naming the
+// file and YAML's line. origin/main ignored the read error; a missing brace is
+// an ordinary typo (review round 9).
+func TestCodeDeps_CheckFailsOnUnparseableConfig(t *testing.T) {
+	root := formalizesProject(t, leanDoc("feature/credits#req:paid-first"), "formal: {lean4: {projects: [lean]}\n")
+	withCwd(t, root)
+	_, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check")
+	var exitErr *exitcode.Error
+	if err == nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != exitcode.InvalidState {
+		t.Fatalf("an unparseable config must fail with exit 4: %v", err)
+	}
+	if !strings.Contains(err.Error(), "specscore.yaml: ") || !strings.Contains(err.Error(), "line") {
+		t.Fatalf("error %q must name the file and the line", err)
+	}
+	// A merge that refers to itself is a config error, not a crash.
+	root = formalizesProject(t, leanDoc("feature/credits#req:paid-first"), "<<: &loop {<<: *loop}\n")
+	withCwd(t, root)
+	if _, _, err := runCode(t, "deps", "--path=lean/*.lean", "--check"); err == nil || !errors.As(err, &exitErr) || exitErr.ExitCode() != exitcode.InvalidState {
+		t.Fatalf("a merge cycle must fail with exit 4: %v", err)
+	}
+}
