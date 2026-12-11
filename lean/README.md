@@ -23,7 +23,7 @@ rev = "<specscore-cli tag>"
 subDir = "lean"
 ```
 
-Link each proposition to the requirement it formalizes with a line in its doc comment, as a `-- specscore:formalizes <REQ or AC URL>` line on its own, and give every proposition with a hypothesis a `<name>.nonvacuous` witness. Then, from the project's root:
+Link each proposition to the requirement it formalizes with a line in its doc comment, as a `-- specscore:formalizes <REQ or AC URL>` line on its own (read as the CLI's `code deps` reads it: any spaces or tabs between the parts, the first word after `specscore:formalizes` as the link), and give every proposition with a hypothesis a `<name>.nonvacuous` witness. Then, from the project's root:
 
 ```bash
 lake build                       # your default targets
@@ -36,13 +36,20 @@ lake exe specscore-lean-check --approvals formal-approvals.json MyModel
 |---|---|
 | `--approvals FILE` | The approval record. Without it no linked declaration is approved, so the result cannot be pass. |
 | `--write-approvals FILE` | Write the approval record for the current declarations: statement fingerprint, model digest, statement and links. Never edit it by hand. |
-| `--project-path PATH` | The formal project's path in its repository, copied into the report. |
+| `--project-path PATH` | The formal project's path relative to its repository root, as Rehearse reads the report's `project` (default `.`). It must name the project the check runs on: see [The project path](#the-project-path). |
+| `--repo-root DIR` | The repository root `PATH` is relative to, as the check's own process sees it. By default, the nearest directory at or above the current one that holds `.git`, or else the current directory. |
 | `--kernel-check-only` | Run `lake check` and write a kernel-check report (below); load no compiled module. |
 | `--kernel-check-report FILE` | Take the kernel check from a `--kernel-check-only` report instead of running it, so the audit can run in a separate sandbox. It runs no `lake`, and loads only the modules the kernel replayed, from files matching the recorded digests. A report of another kind or toolchain, or whose fields disagree, is inconclusive. |
 | `--skip-kernel-check` | Audit only, through `lake env`, for local use. The result is then at best inconclusive. |
 | `--` | Ends the options: everything after it is a module. |
 
 Each option may be given once; a repeated option, or two kernel-check modes, is a usage error (exit 3).
+
+### The project path
+
+The check runs on the project in the current directory, and the report names it in `project`, from which Rehearse hashes the sources it records the proof against. So the two must be the same directory: the check resolves `--repo-root`/`--project-path` and the current directory to real paths (symbolic links resolved) and compares them. A path that names another directory is `project-path-mismatch:<path>`, an absolute path or one with a `..` component `project-path-invalid:<path>`; either is inconclusive, and nothing runs and nothing compiled is loaded. Run from `models/reference` with `--project-path models/current`, the check refuses; so it does from `archive/models/current` in the same repository, as the root is found by `.git`, not by the path's last components.
+
+Where the repository's `.git` is not visible, such as in a container that mounts only the project, give the root with `--repo-root`, as a path inside the sandbox. The reusable workflow below mounts the project at its host path, so the checkout's real root is a path in the container too (the mount's parent directories exist there): it passes `--repo-root` that root and `--project-path` the `project-path` input, on the runner and in the container. A sandbox that mounts the project elsewhere passes the root that holds it there. Without `.git` and without `--repo-root`, only `.` holds.
 
 ## The report
 
@@ -72,7 +79,7 @@ Facts per declaration, and no `evidence_class`: Rehearse derives that, and rejec
 }
 ```
 
-`violations` at the top level are policy failures that belong to no single declaration: `approved-proposition-missing:<name>`, `toolchain-changed-since-approval:<old>-><new>`, `project-csimp-rewrites-toolchain:<theorem>`, `no-linked-declarations`, `kernel-check-rejected` (or the reason the kernel check gave). `inconclusive` lists why no verdict was possible: for example `kernel-check-could-not-start`, `sandbox-unavailable`, `toolchain-missing:lake-could-not-be-run`, `dependencies-not-pinned:<package>`, `dependency-outside-project:<package>`, `toolchain-mismatch:<pinned>!=<running>`, `modules-not-built-or-stale`, `kernel-check-not-run`, `kernel-check-report-unusable:<why>`, `module-not-kernel-checked:<module>`, `kernel-replay-unknown:<why>`, `artifact-changed:<file>`, `artifact-not-replayed:<file>`, `approvals-digest-scheme:<scheme>`.
+`violations` at the top level are policy failures that belong to no single declaration: `approved-proposition-missing:<name>`, `toolchain-changed-since-approval:<old>-><new>`, `project-csimp-rewrites-toolchain:<theorem>`, `no-linked-declarations`, `kernel-check-rejected` (or the reason the kernel check gave). `inconclusive` lists why no verdict was possible: for example `project-path-mismatch:<path>`, `project-path-invalid:<path>`, `kernel-check-could-not-start`, `sandbox-unavailable`, `toolchain-missing:lake-could-not-be-run`, `dependencies-not-pinned:<package>`, `dependency-outside-project:<package>`, `toolchain-mismatch:<pinned>!=<running>`, `modules-not-built-or-stale`, `kernel-check-not-run`, `kernel-check-report-unusable:<why>`, `module-not-kernel-checked:<module>`, `kernel-replay-unknown:<why>`, `artifact-changed:<file>`, `artifact-not-replayed:<file>`, `approvals-digest-scheme:<scheme>`.
 
 The result is `fail` when any violation is found or the kernel check failed, else `inconclusive` when anything could not run, else `pass`. Without a passing kernel check no compiled module is loaded, so `declarations` is empty (except with `--skip-kernel-check`).
 

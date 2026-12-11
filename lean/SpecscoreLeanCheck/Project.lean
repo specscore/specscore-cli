@@ -174,6 +174,36 @@ def runKernelCheck (projectDir : System.FilePath) : IO KernelCheck := do
   let (outcome, reason) := kernelOutcome code
   return { source := "run", exitCode := code, outcome, reason }
 
+/-- Whether `p` can name a project inside a repository, as Rehearse reads the
+report's `project`: relative, and with no `..` component. -/
+def projectPathWellFormed (p : String) : Bool :=
+  !p.isEmpty && !p.startsWith "/" && !(p.splitOn "/").any (· == "..")
+
+/-- The nearest directory at or above `dir` (a real path) holding a `.git`
+entry, a directory or a worktree's file. -/
+partial def findRepositoryRoot (dir : System.FilePath) : IO (Option System.FilePath) := do
+  if ← (dir / ".git").pathExists then return some dir
+  match dir.parent with
+  | some up => if up.toString.length < dir.toString.length then findRepositoryRoot up else return none
+  | none => return none
+
+/-- Reasons `projectPath` does not name the project in the current directory,
+the one this run checks. `projectPath` is relative to the repository root:
+`repoRoot` when given (a path as this process sees it, inside any sandbox),
+otherwise the nearest directory at or above the current one that holds `.git`,
+otherwise the current directory itself, so that only `.` holds there. The two
+are compared as resolved real paths; anything that cannot be resolved is a
+mismatch. -/
+def projectPathProblems (repoRoot : Option String) (projectPath : String) : IO (Array String) := do
+  unless projectPathWellFormed projectPath do return #[s!"project-path-invalid:{projectPath}"]
+  let mismatch := #[s!"project-path-mismatch:{projectPath}"]
+  let some here ← (try some <$> IO.FS.realPath "." catch _ => pure none) | return mismatch
+  let root ← match repoRoot with
+    | some r => pure (r : System.FilePath)
+    | none => pure ((← findRepositoryRoot here).getD here)
+  let named ← try some <$> IO.FS.realPath (root / projectPath) catch _ => pure none
+  return if named == some here then #[] else mismatch
+
 /-- What `--kernel-check-only` writes: the kernel check, and the SHA-256 digest
 of every compiled module file it left (`Replay.lean`). It is not a provider
 check output: it carries no policy, declarations or overall result, and its
