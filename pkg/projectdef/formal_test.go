@@ -218,6 +218,17 @@ func TestFormalBlockIsNullShapes(t *testing.T) {
 		"just text\n":           false,
 		"":                      false,
 		"formal: [unterminated": false,
+		// An unrelated complex key must not hide a merged null (review round 6).
+		"? [a, b]\n: ignored\ndefaults: &d {formal: null}\n<<: *d\n": true,
+		"d: &d {formal: null}\n<<: [*d]\n":                           true,
+		"d: &d {formal: null}\n<<: *d\nformal: {}\n":                 false,
+		"a: &a {formal: {}}\nb: &b {formal: null}\n<<: [*b, *a]\n":   true,
+		"a: &a {formal: {}}\nb: &b {formal: null}\n<<: [*a, *b]\n":   false,
+		"x: &x ~\nformal: *x\n":                                      true,
+		"<<: [1]\n":                                                  false,
+		"<<: {formal: ~}\n":                                          true,
+		"<<: *missing\n":                                             false,
+		"[a]: 1\nformal:\n":                                          true,
 	} {
 		if got := formalBlockIsNull([]byte(data)); got != want {
 			t.Errorf("formalBlockIsNull(%q) = %v, want %v", data, got, want)

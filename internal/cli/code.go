@@ -44,7 +44,7 @@ This is a read-only command that scans the working tree and does not mutate anyt
 		Args: cobra.NoArgs,
 		RunE: runCodeDeps,
 	}
-	cmd.Flags().String("path", "**/*", "glob pattern to select files (e.g., pkg/**/*.go). Defaults to **/* (all files)")
+	cmd.Flags().String("path", "**/*", "glob pattern to select files (e.g., pkg/**/*.go). Defaults to **/*: every file git does not ignore, or every file outside git")
 	cmd.Flags().String("type", "", "filter results to a specific resource type: feature, plan, or doc")
 	cmd.Flags().Bool("check", false, "validate typed relations and Feature #REQ/#AC citations against local configured repositories (offline; no fetch)")
 	return cmd

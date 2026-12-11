@@ -155,9 +155,9 @@ func TestFormalizesRecognizedOnlyAfterCommentPrefix(t *testing.T) {
 		t.Fatalf("legacy line with trailing prose: %+v %v", d, err)
 	}
 	withTarget := "// specscore:feature/credits see specscore:" + "formalizes feature/other#req:x"
-	d, err = ParseDirective(withTarget)
-	if err != nil || d.Relation != RelationReferences || d.Target.ResolvedPath != "spec/features/credits" {
-		t.Fatalf("a mention followed by a target must not be indexed: %+v %v", d, err)
+	// origin/main rejects this line as an unknown relation; it is not rewritten.
+	if d, err = ParseDirective(withTarget); err == nil || !strings.Contains(err.Error(), "unknown source relation") {
+		t.Fatalf("a mention followed by a target must parse as on origin/main: %+v %v", d, err)
 	}
 	for _, line := range []string{
 		"/* specscore:" + "formalizes feature/credits#req:x */",
@@ -247,22 +247,24 @@ func TestLocalResolverTargetKey(t *testing.T) {
 	}
 }
 
-// A bare canonical URL followed by prose that mentions the relation keeps the
-// URL as its target (review round 3).
-func TestLegacyURLCitationWithTrailingFormalizesProse(t *testing.T) {
-	url := "https://specscore.org/github.com/acme/orders/spec/features/credits#req:x"
+// A line is never rewritten: formalizes past the first token parses exactly as
+// origin/main parsed it (review round 6).
+func TestFormalizesPastFirstTokenIsNotRewritten(t *testing.T) {
+	url := "https://specscore.org/github.com/acme/orders/spec/features/credits"
+	d, err := ParseDirective("// specscore:references " + url + "#section-specscore:" + "formalizes-guide")
+	if err != nil || d.Relation != RelationReferences || d.Target.Fragment != "section-specscore:formalizes-guide" {
+		t.Fatalf("fragment rewritten: %+v %v", d, err)
+	}
 	for _, line := range []string{
-		"// " + url + " see specscore:" + "formalizes feature/other#req:y",
-		"-- " + url + " see specscore:" + "formalizes",
-		"// specscore:feature/credits see https://specscore.org/github.com/acme/orders/spec/features/other",
+		"// " + url + "#req:x see specscore:" + "formalizes feature/other#req:y",
+		"-- specscore:feature/credits#req:x see specscore:" + "formalizes feature/other#req:y",
 	} {
-		d, err := ParseDirective(line)
-		if err != nil || d.Relation != RelationReferences {
-			t.Fatalf("%q: %+v %v", line, d, err)
+		if d, err := ParseDirective(line); err == nil && d != nil && d.Relation == RelationFormalizes {
+			t.Fatalf("%q became a formalizes directive", line)
 		}
-		if got := d.Target.ResolvedPath; !strings.HasSuffix(got, "spec/features/credits") {
-			t.Fatalf("%q lost its own target: %q", line, got)
-		}
+	}
+	if _, err := ParseDirective("// see specscore:" + "formalizes feature/other#req:y"); err == nil {
+		t.Fatal("origin/main reports an unknown relation for this line")
 	}
 }
 

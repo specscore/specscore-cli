@@ -171,6 +171,7 @@ func TestFormalBlockThroughMergeIsChecked(t *testing.T) {
 		"merged null":      "defaults: &defaults {formal: null}\n<<: *defaults\n",
 		"merged empty":     "defaults: &defaults {formal: {}}\n<<: *defaults\n",
 		"merged then null": "empty: &e null\ndefaults: &defaults {formal: *e}\n<<: *defaults\n",
+		"complex key":      "grade:\n  values: [draft]\n  ? [a, b]\n  : ignored\ndefaults: &defaults {formal: null}\n<<: *defaults\n",
 		"unknown provider": "defaults: &defaults {formal: {lean5: {projects: [x]}}}\n<<: *defaults\n",
 	} {
 		t.Run(name, func(t *testing.T) {

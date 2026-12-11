@@ -349,12 +349,45 @@ func isSameOrAncestor(ancestor, dir string) bool {
 // "not opted in" would hide a half-written block. Presence is decided on the
 // merged mapping, so a null reached through an alias or a `<<` merge counts.
 func formalBlockIsNull(data []byte) bool {
-	var top map[string]any
-	if err := yaml.Unmarshal(data, &top); err != nil {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil || len(doc.Content) == 0 {
 		return false
 	}
-	value, present := top["formal"]
-	return present && value == nil
+	value, found := lookupFormalKey(doc.Content[0])
+	return found && value.Kind == yaml.ScalarNode && value.Tag == "!!null"
+}
+
+// lookupFormalKey finds the `formal` value of a mapping node the way YAML
+// reads it: an explicit key wins, otherwise the first `<<` merge source (a
+// mapping, an alias to one, or a sequence of them, in order) that has it. It
+// walks the node tree, so no other key in the file can hide the answer.
+func lookupFormalKey(n *yaml.Node) (*yaml.Node, bool) {
+	n = resolveAlias(n)
+	if n.Kind != yaml.MappingNode {
+		return nil, false
+	}
+	var merges []*yaml.Node
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key, value := n.Content[i], n.Content[i+1]
+		switch {
+		case key.Kind == yaml.ScalarNode && key.Tag == "!!merge":
+			merges = append(merges, value)
+		case key.Kind == yaml.ScalarNode && key.Value == "formal":
+			return resolveAlias(value), true
+		}
+	}
+	for _, m := range merges {
+		sources := []*yaml.Node{m}
+		if m = resolveAlias(m); m.Kind == yaml.SequenceNode {
+			sources = m.Content
+		}
+		for _, source := range sources {
+			if value, found := lookupFormalKey(source); found {
+				return value, true
+			}
+		}
+	}
+	return nil, false
 }
 
 // AsFormalConfigError reports whether err is, or wraps, a *FormalConfigError.

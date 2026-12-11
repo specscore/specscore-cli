@@ -30,10 +30,8 @@ type Directive struct {
 
 var (
 	directiveRe = regexp.MustCompile(`\bspecscore:(implements|verifies|references)\s+([^\s]+)`)
-	// formalizesProseRe finds the words anywhere in a line; formalizesRe matches
-	// a directive only directly after a comment prefix, capturing its target
-	// ("" when it is missing).
-	formalizesProseRe  = regexp.MustCompile(`specscore:formalizes\b`)
+	// formalizesRe matches a directive only directly after a comment prefix,
+	// capturing its target ("" when it is missing).
 	formalizesRe       = regexp.MustCompile(`^\s*(?://|#|--|/\*|\*|%|;)\s*specscore:formalizes(?:\s+([^\s]+))?(?:\s|$)`)
 	unknownDirectiveRe = regexp.MustCompile(`\bspecscore:([A-Za-z][A-Za-z-]*)\s+(?:(?:https://specscore\.org/)|(?:specscore:)|(?:feature|plan|doc)/)`)
 )
@@ -53,10 +51,7 @@ func ParseDirective(line string) (*Directive, error) {
 		}
 		return &Directive{Relation: RelationFormalizes, Target: target}, nil
 	}
-	// Past the first token, formalizes is plain prose: it never changes the
-	// target of a citation and is never a directive. Take it out, and the line
-	// parses exactly as it did before the relation existed.
-	line = formalizesProseRe.ReplaceAllString(line, "")
+	// Any other line goes to the original parser unchanged, byte for byte.
 	if m := directiveRe.FindStringSubmatch(line); m != nil {
 		target, err := parseDirectiveTarget(m[2])
 		if err != nil {
