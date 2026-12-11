@@ -79,7 +79,7 @@ Every dedicated Plan verb (`list`, `info`, `new`, `readiness`, `change-status`, 
 
 #### REQ: nested-project-routing
 
-The source project of a Plan operation is the nearest directory, from the `--project` (or working) directory up to the repository root, that holds a `specscore.yaml`; with none, it is the repository root. A project nested in a subdirectory of its repository MUST read its own `specscore.yaml` and `specscore.local.yaml` for routing, never the enclosing project's, and a same-repository route MUST resolve to its own `spec/plans/`. Its identity stays the repository's git origin, and the organization layer stays anchored beside the canonical clone.
+The source project of a Plan operation is the nearest directory, from the `--project` (or working) directory up to the repository root, that holds a `specscore.yaml`; with none, it is the repository root. A project nested in a subdirectory of its repository MUST read its own `specscore.yaml` and `specscore.local.yaml` for routing, never the enclosing project's, and a same-repository route MUST resolve to its own `spec/plans/`. Its identity stays the repository's git origin, and the organization layer stays anchored beside the canonical clone. An external route MUST be refused for a nested project, as an unresolved route naming the nested project and the fix (route it to itself): the external namespace `spec/plans/{host}/{owner}/{repo}/` is keyed by that identity, so the nested project would share it with the repository's root project.
 
 ### Plan status
 
@@ -134,6 +134,12 @@ The reported status of a plan MUST be the literal value of its `**Status:**` lin
 **Given** a repository whose root `specscore.yaml` routes Plans to the repository itself, and a project nested at `examples/w` with its own `specscore.yaml`
 **When** a Plan route is resolved from `examples/w` or from a directory below it
 **Then** the root's `plans_repo` does not apply (there is no route), a `plans_repo` in the nested `specscore.yaml`, or a user-layer route of the repository to itself, resolves to `examples/w/spec/plans/`, and `specscore spec lint --project examples/w` reports no Plan finding from the root's `spec/plans/`.
+
+### AC: nested-project-external-route-refused (verifies REQ:nested-project-routing)
+
+**Given** a repository whose identity a config layer routes to an external Plans repository, and a project nested at `examples/w` with its own `specscore.yaml`
+**When** a Plan route is resolved from `examples/w`
+**Then** resolution fails as an unresolved route that names the nested project and tells it to set `plans_repo` to its own identity, no external checkout is looked up, and with that self-route it resolves to `examples/w/spec/plans/`
 
 ## Open Questions
 
