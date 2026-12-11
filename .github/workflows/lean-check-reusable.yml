@@ -18,7 +18,7 @@ name: Lean check (reusable)
 # Two isolated phases, as in lean-check.yml: Lean's kernel check (`lake check`)
 # builds the project inside its bubblewrap sandbox on the runner; the audit,
 # which loads the compiled modules, runs in a docker container with no network,
-# no credentials and a read-only root. Inputs reach scripts through env only.
+# no credentials, a read-only root and the project mounted read-only. Inputs reach scripts through env only.
 # The job passes only when the result is pass; the report is uploaded as an
 # artifact either way.
 
@@ -228,9 +228,19 @@ jobs:
           fi
           read -ra mods <<< "$MODULES"
           report="$RUNNER_TEMP/report/lean-check.json"
-          # Only the toolchain, the checker, the trusted approval record and the
-          # kernel report are visible, read-only; the project is the one
-          # writable path. No environment variable is passed but these.
+          # The checker is the container's command, not `lake env` or `lake
+          # exe`: those load the workspace first, so a lakefile.lean (the
+          # project's or a dependency's) would run in the process whose output
+          # and exit code are the verdict. LEAN_PATH is set here instead.
+          lean_path="$PROJECT/.lake/build/lib/lean"
+          if [ -d "$PROJECT/.lake/packages" ]; then
+            while IFS= read -r -d '' d; do lean_path="$lean_path:$d"; done \
+              < <(find "$PROJECT/.lake/packages" -type d -path '*/.lake/build/lib/lean' -print0)
+          fi
+          # Only the toolchain, the checker, the trusted approval record, the
+          # kernel report and the project are visible, all read-only, so
+          # nothing that runs in here can change the compiled modules. No
+          # environment variable is passed but these.
           docker run --rm --network none \
             --user "$(id -u):$(id -g)" \
             --cap-drop ALL --security-opt no-new-privileges \
@@ -238,18 +248,21 @@ jobs:
             --memory 6g --pids-limit 2048 \
             -e HOME=/tmp \
             -e PATH="$LEAN_TOOLCHAIN_DIR/bin:/usr/local/bin:/usr/bin:/bin" \
+            -e LEAN_PATH="$lean_path" \
             -v "$LEAN_TOOLCHAIN_DIR:$LEAN_TOOLCHAIN_DIR:ro" \
             -v "$(dirname "$CHECKER"):/check:ro" \
             -v "$RUNNER_TEMP/trusted:/trusted:ro" \
             -v "$RUNNER_TEMP/kernel:/kernel:ro" \
-            -v "$PROJECT:$PROJECT" -w "$PROJECT" \
+            -v "$PROJECT:$PROJECT:ro" -w "$PROJECT" \
             "$AUDIT_IMAGE" \
-            lake env /check/specscore-lean-check --kernel-check-report /kernel/kernel.json \
+            /check/specscore-lean-check --kernel-check-report /kernel/kernel.json \
               "${approvals[@]}" --project-path "$PROJECT_PATH" "${mods[@]}" > "$report"
           code=$?
           cat "$report"
           result="$(jq -r '.result // "none"' "$report" 2>/dev/null || echo none)"
+          case "$result" in pass|fail|inconclusive) ;; *) result=none ;; esac
           echo "result=$result" >> "$GITHUB_OUTPUT"
+          # The exit code is the verdict; the report must agree with it.
           if [ "$code" != 0 ] || [ "$result" != pass ]; then
             echo "::error::Lean check: $result (exit code $code)"
             exit 1

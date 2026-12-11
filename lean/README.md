@@ -97,7 +97,8 @@ The fingerprint and model digest are Lean's structural `Expr` hash: stable for o
 
 Building a Lean project runs its code (macros, `#eval`, `initialize`, a `lakefile.lean`), and the audit loads compiled `.olean` files into its own process, which trusts them. `lake check`'s sandbox covers only its own build. So, for a project from an untrusted source such as a pull request:
 
-- run `--kernel-check-only` on a Linux machine where `bwrap` works, then build and audit with `--kernel-check-report` in a separate container or virtual machine with no network and no credentials, the kernel report mounted read-only;
+- run `--kernel-check-only` on a Linux machine where `bwrap` works, then audit with `--kernel-check-report` in a separate container or virtual machine with no network and no credentials, the kernel report and the project mounted read-only;
+- run the check itself there, with `LEAN_PATH` set to the project's and its packages' `.lake/build/lib/lean`, not through `lake env` or `lake exe`: those load the workspace first, so a `lakefile.lean` (the project's or a dependency's) runs in the process whose output and exit code are the verdict, and can forge both. Take the verdict from the exit code;
 - install only allow-listed toolchains, and run the toolchain's own `lake`, not elan's proxy, which installs whatever `lean-toolchain` names;
 - take the check, the approval record, the toolchain allow-list and the scenario definitions from the trusted base, not from the change.
 
@@ -129,7 +130,7 @@ jobs:
 - **The checker** is built from `specscore-cli` at `checker-ref` (a `vX.Y.Z` tag or a full commit SHA), never from the change.
 - **The approval record and the toolchain allow-list** (one toolchain per line, such as `leanprover/lean4:v4.36.0`) are read from the trusted base: the pull request's base commit on `pull_request`, the pushed commit on `push` (a push needs write access). Any other event fails. So a change to either takes effect once it is on the base: land it, reviewed, before the change it approves.
 - **The formal project under test** comes from the change, or from an artifact of the calling run (`project-artifact`), for a project that is generated.
-- The project's `lean-toolchain` must be on the allow-list; that toolchain builds the checker too. Lean's kernel check runs in its `bwrap` sandbox on the runner; the audit runs in a container with no network, no credentials and a read-only root, and sees only the toolchain, the checker, the approval record and the kernel report, read-only, and the project.
+- The project's `lean-toolchain` must be on the allow-list; that toolchain builds the checker too. Lean's kernel check runs in its `bwrap` sandbox on the runner; the audit runs the checker directly in a container with no network, no credentials and a read-only root, and sees only the toolchain, the checker, the approval record, the kernel report and the project, all read-only. A project with a `lakefile.lean` is inconclusive (see above).
 - The job passes only on `pass`. The report is uploaded as the artifact `lean-check-report`; the outputs are `result` and `base-sha`. The check reads no scenario definitions; a later step that does (Rehearse, for example) should read them from `base-sha`, not from the change.
 - On `pull_request`, GitHub runs the calling workflow from the change, so a change can edit the call itself: its ref, its inputs, or the call. The recipe protects the judge only as far as that file is protected: require review of `.github/workflows/` (code owners) and require this job's check, or require the workflow with a repository ruleset.
 
@@ -153,6 +154,6 @@ test/run-tests.sh all         # every test; on macOS the kernel check is inconcl
 
 ## Open Questions
 
-- The replay rule above is enforced by module name: an audited module outside the set `lake check` replayed makes the result inconclusive. Nothing binds the `.olean` files the audit loads to the ones `lake check` exported; in CI they are the same files on the same runner, written only inside the sandbox. Should the kernel report carry a digest of each replayed module so the audit can compare? And should a `lakefile.lean` project be supported, by having `lake check` report what it replayed rather than reading the configuration?
+- The replay rule above is enforced by module name: an audited module outside the set `lake check` replayed makes the result inconclusive. Nothing binds the `.olean` files the audit loads to the ones `lake check` exported. The reusable workflow mounts the project read-only for the audit, so nothing that runs there can change them; but the project's own code runs during `lake check`'s sandboxed build, with `.lake` writable, and could leave files other than the ones it exported. Should the kernel report carry a digest of each replayed module, taken from the export, so the audit can compare? And should a `lakefile.lean` project be supported, by having `lake check` report what it replayed rather than reading the configuration?
 - Should a path dependency count as pinned only when it stays inside the project's repository? Today any relative path is accepted.
 - Should the approval record move to `lake comparator` challenges once they can carry a model digest (see the feature's open questions)?
