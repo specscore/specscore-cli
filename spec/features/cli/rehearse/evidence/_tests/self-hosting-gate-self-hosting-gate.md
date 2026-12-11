@@ -35,6 +35,14 @@ fi
 corpus="spec/features/cli/studio/index/_tests"
 [ -n "$repo" ] && [ -d "$repo/$corpus" ] \
   || { echo "FAIL: cannot locate the specscore-cli checkout (looked in '$repo'); set \$REPO_ROOT"; exit 1; }
+# A report from a checkout with uncommitted changes records git_dirty, and
+# studio index rightly ingests no verified-behavior evidence from it. Say so,
+# instead of failing later with an empty facts list.
+if [ -n "$(git -C "$repo" status --porcelain)" ]; then
+  echo "FAIL: $repo has uncommitted changes, so its report is not verified-behavior evidence; run this in a clean checkout"
+  git -C "$repo" status --short | head -n 5
+  exit 1
+fi
 
 # Given this repo after rehearse run ... --report-out .specscore/rehearse/latest.json
 # Run from the repo root so relative paths in the report are repo-relative.

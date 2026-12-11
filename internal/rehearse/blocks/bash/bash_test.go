@@ -206,6 +206,23 @@ func TestRun_MissingCommandNameIsLastSegment(t *testing.T) {
 	}
 }
 
+// A line that ends in ": command not found" but names no single command, such
+// as prose or a blank name, is not taken as the missing command: the detail
+// falls back to the generic one.
+func TestRun_MissingCommandNameIsOneWord(t *testing.T) {
+	for _, line := range []string{
+		"tool: line 1: command not found",
+		"wrapper: failed to run step: command not found",
+		"bash:  : command not found",
+	} {
+		body := "echo '" + line + "' >&2\nexit 127"
+		res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
+		if want := "a command the step needs was not found"; !strings.Contains(res.Detail, want) {
+			t.Errorf("%s: detail = %q, want the generic %q", line, res.Detail, want)
+		}
+	}
+}
+
 // An exit 127 without bash's "command not found" line is still the
 // command-not-found status: inconclusive, without a command name.
 func TestRun_Exit127IsInconclusive(t *testing.T) {
