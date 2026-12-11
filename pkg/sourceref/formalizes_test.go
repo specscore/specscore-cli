@@ -326,3 +326,29 @@ func TestLegacyExtractionKeepsOriginMainPrecedence(t *testing.T) {
 		t.Fatalf("ExtractReference = %q", got)
 	}
 }
+
+// A sparse mirror whose formal projects are not checked out is still a mirror:
+// identity lookup never reads the formal block (review round 7).
+func TestMirrorIdentityIgnoresFormalBlock(t *testing.T) {
+	root := t.TempDir()
+	mirror := t.TempDir()
+	writeResolverConfig(t, mirror, "github.com", "acme", "mirror")
+	cfgPath := filepath.Join(mirror, "specscore.yaml")
+	body, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfgPath, append(body, []byte("formal:\n  lean4:\n    projects: [proofs]\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeResolverFeature(t, mirror, "credits", "#### REQ: x\n")
+	writeResolverConfig(t, root, "github.com", "acme", "orders", mirror)
+	resolver := NewLocalResolver(filepath.Join(root, "spec"))
+	ref, err := ParseReference("https://specscore.org/github.com/acme/mirror/spec/features/credits#req:x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := resolver.TargetKey(ref); !strings.HasPrefix(got, filepath.ToSlash(mirror)) {
+		t.Fatalf("mirror key = %q, want it under %q", got, mirror)
+	}
+}

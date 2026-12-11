@@ -194,7 +194,7 @@ func checkFormalConfigs(root string, files []string) error {
 		}
 	}
 	for _, r := range roots {
-		_, err := projectdef.ReadSpecConfig(r)
+		_, err := projectdef.ReadFormalConfig(r)
 		if _, formal := projectdef.AsFormalConfigError(err); formal {
 			return exitcode.InvalidStateErrorf("%s: %v", filepath.Join(r, projectdef.SpecConfigFile), err)
 		}

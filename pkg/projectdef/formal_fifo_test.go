@@ -19,7 +19,7 @@ func TestFormalToolchainFifoIsRejected(t *testing.T) {
 	if err := syscall.Mkfifo(filepath.Join(dir, "lean-toolchain"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ReadSpecConfig(root); err == nil || !strings.Contains(err.Error(), "has no lean-toolchain file") {
+	if _, err := readFormal(root); err == nil || !strings.Contains(err.Error(), "has no lean-toolchain file") {
 		t.Fatalf("a FIFO is not a pinned toolchain file: %v", err)
 	}
 }

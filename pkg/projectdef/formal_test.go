@@ -3,6 +3,7 @@ package projectdef
 import (
 	"errors"
 	"fmt"
+	"gopkg.in/yaml.v3"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,7 +42,7 @@ func lean4Block(paths ...string) string {
 
 func TestReadSpecConfigWithoutFormalBlock(t *testing.T) {
 	root := formalRoot(t, "project:\n  title: T\n")
-	cfg, err := ReadSpecConfig(root)
+	cfg, err := readFormal(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,14 +52,14 @@ func TestReadSpecConfigWithoutFormalBlock(t *testing.T) {
 	// Even with no Lean project on disk and no toolchain anywhere.
 	bare := t.TempDir()
 	writeFormalFile(t, filepath.Join(bare, SpecConfigFile), SchemaHeader+"\n")
-	if cfg, err := ReadSpecConfig(bare); err != nil || cfg.Formal != nil {
+	if cfg, err := readFormal(bare); err != nil || cfg.Formal != nil {
 		t.Fatalf("bare project: %+v %v", cfg.Formal, err)
 	}
 }
 
 func TestReadSpecConfigLoadsLean4Project(t *testing.T) {
 	root := formalRoot(t, lean4Block("specs/credits/formal"))
-	cfg, err := ReadSpecConfig(root)
+	cfg, err := readFormal(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,16 +69,6 @@ func TestReadSpecConfigLoadsLean4Project(t *testing.T) {
 	if got := cfg.Formal.Providers[FormalProviderLean4].Projects; len(got) != 1 || got[0] != "specs/credits/formal" {
 		t.Fatalf("projects = %v", got)
 	}
-	// The block survives a write and read back.
-	out := t.TempDir()
-	writeFormalFile(t, filepath.Join(out, "specs", "credits", "formal", "lean-toolchain"), "x\n")
-	if err := WriteSpecConfig(out, cfg); err != nil {
-		t.Fatal(err)
-	}
-	again, err := ReadSpecConfig(out)
-	if err != nil || again.Formal == nil || again.Formal.Providers[FormalProviderLean4].Projects[0] != "specs/credits/formal" {
-		t.Fatalf("round trip: %+v %v", again.Formal, err)
-	}
 }
 
 // The project's own root may be the Lean project, as in a nested example.
@@ -85,7 +76,7 @@ func TestReadSpecConfigAllowsRootAsFormalProject(t *testing.T) {
 	root := t.TempDir()
 	writeFormalFile(t, filepath.Join(root, "lean-toolchain"), "x\n")
 	writeFormalFile(t, filepath.Join(root, SpecConfigFile), SchemaHeader+"\n\n"+lean4Block("."))
-	if _, err := ReadSpecConfig(root); err != nil {
+	if _, err := readFormal(root); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -160,7 +151,7 @@ func TestReadSpecConfigRejectsMalformedFormalBlocks(t *testing.T) {
 			if tc.setup != nil {
 				tc.setup(t, root)
 			}
-			_, err := ReadSpecConfig(root)
+			_, err := readFormal(root)
 			if err == nil {
 				t.Fatal("a malformed formal block must be a hard error")
 			}
@@ -186,7 +177,7 @@ func TestReadSpecConfigFollowsInRepositorySymlinks(t *testing.T) {
 	if err := os.Symlink(root, via); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ReadSpecConfig(via); err != nil {
+	if _, err := readFormal(via); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -230,8 +221,94 @@ func TestFormalBlockIsNullShapes(t *testing.T) {
 		"<<: *missing\n":                                             false,
 		"[a]: 1\nformal:\n":                                          true,
 	} {
-		if got := formalBlockIsNull([]byte(data)); got != want {
-			t.Errorf("formalBlockIsNull(%q) = %v, want %v", data, got, want)
+		var doc yaml.Node
+		if err := yaml.Unmarshal([]byte(data), &doc); err != nil || len(doc.Content) == 0 {
+			if want {
+				t.Errorf("%q does not parse", data)
+			}
+			continue
 		}
+		value, found := lookupFormalKey(doc.Content[0])
+		if got := found && formalBlockIsNull(value); got != want {
+			t.Errorf("formal null of %q = %v, want %v", data, got, want)
+		}
+	}
+}
+
+// readFormal wraps ReadFormalConfig for tests written against a config value.
+func readFormal(dir string) (struct{ Formal *FormalConfig }, error) {
+	f, err := ReadFormalConfig(dir)
+	return struct{ Formal *FormalConfig }{f}, err
+}
+
+// An extension key yaml cannot decode generically must not stop the check
+// (review round 7); the merged null is found on the node tree.
+func TestReadFormalConfigIgnoresUndecodableExtensions(t *testing.T) {
+	root := formalRoot(t, "x-build-matrix:\n  ? [linux, amd64]\n  : release\ndefaults: &defaults {formal: null}\n<<: *defaults\n")
+	if _, err := ReadFormalConfig(root); err == nil || !strings.Contains(err.Error(), "formal") {
+		t.Fatalf("a merged null formal block must be an error: %v", err)
+	}
+	if _, err := ReadSpecConfig(root); err == nil {
+		t.Skip("ReadSpecConfig accepts the file")
+	}
+}
+
+// The provider mapping reads through merges and aliases like every other level.
+func TestReadFormalConfigMergesInsideTheBlock(t *testing.T) {
+	root := formalRoot(t, "lean-defaults: &lean-defaults {projects: [specs/credits/formal]}\nformal:\n  lean4:\n    <<: *lean-defaults\n")
+	cfg, err := ReadFormalConfig(root)
+	if err != nil || cfg == nil || cfg.Providers[FormalProviderLean4].Projects[0] != "specs/credits/formal" {
+		t.Fatalf("provider merge: %+v %v", cfg, err)
+	}
+	root = formalRoot(t, "providers: &p {lean4: {projects: [specs/credits/formal]}}\nformal:\n  <<: *p\n")
+	if cfg, err := ReadFormalConfig(root); err != nil || cfg == nil {
+		t.Fatalf("block merge: %+v %v", cfg, err)
+	}
+	// An explicit key beats a merged one, and the first merge source wins.
+	root = formalRoot(t, "a: &a {projects: [nowhere]}\nb: &b {projects: [specs/credits/formal]}\nformal:\n  lean4:\n    <<: [*b, *a]\n    projects: [specs/credits/formal]\n")
+	if cfg, err := ReadFormalConfig(root); err != nil || cfg.Providers[FormalProviderLean4].Projects[0] != "specs/credits/formal" {
+		t.Fatalf("explicit wins: %+v %v", cfg, err)
+	}
+	root = formalRoot(t, "formal:\n  <<: {}\n")
+	if _, err := ReadFormalConfig(root); err == nil {
+		t.Fatal("a block that is only an empty merge is empty")
+	}
+}
+
+// Configuration and identity lookups never look at the block.
+func TestReadSpecConfigIgnoresFormalBlock(t *testing.T) {
+	root := formalRoot(t, "project:\n  host: github.com\n  org: acme\n  repo: orders\nformal:\n  lean5: {projects: [missing]}\n")
+	cfg, err := ReadSpecConfig(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, ok := cfg.ProjectIdentity(); !ok || id != "github.com/acme/orders" {
+		t.Fatalf("identity = %q %v", id, ok)
+	}
+	if _, err := ReadFormalConfig(root); err == nil {
+		t.Fatal("the formal read itself still rejects it")
+	}
+}
+
+func TestReadFormalConfigAbsentAndUnreadable(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := ReadFormalConfig(dir); err == nil {
+		t.Fatal("a missing file is a read error")
+	}
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), "no header\n")
+	if _, err := ReadFormalConfig(dir); err == nil {
+		t.Fatal("a missing header is an error")
+	}
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), SchemaHeader+"\n\nkey: [unterminated\n")
+	if _, err := ReadFormalConfig(dir); err == nil {
+		t.Fatal("bad YAML is an error")
+	}
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), SchemaHeader+"\n")
+	if cfg, err := ReadFormalConfig(dir); err != nil || cfg != nil {
+		t.Fatalf("empty file: %+v %v", cfg, err)
+	}
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), SchemaHeader+"\n\nproject: {host: x}\n")
+	if cfg, err := ReadFormalConfig(dir); err != nil || cfg != nil {
+		t.Fatalf("no formal key: %+v %v", cfg, err)
 	}
 }

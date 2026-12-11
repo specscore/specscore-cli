@@ -119,7 +119,9 @@ func TestCodeDeps_CheckFailsOnMalformedFormalBlock(t *testing.T) {
 		"empty projects":   {"formal:\n  lean4:\n    projects: []\n", "invalid formal block: formal.lean4.projects: must be a non-empty list"},
 		"missing dir":      {"formal:\n  lean4:\n    projects: [nope]\n", `invalid formal block: formal.lean4.projects[0]: "nope" does not exist`},
 		"dotdot":           {"formal:\n  lean4:\n    projects: ['../x']\n", `invalid formal block: formal.lean4.projects[0]: "../x" contains a ` + "`..`" + ` segment`},
-		"null item":        {"formal:\n  lean4:\n    projects: [lean, null]\n", "invalid formal block: formal.lean4.projects[1]: must be a non-empty string path, not null"},
+		// An extension yaml cannot decode generically must not hide a merged null.
+		"extension key": {"x-build-matrix:\n  ? [linux, amd64]\n  : release\ndefaults: &defaults {formal: null}\n<<: *defaults\n", "invalid formal block: formal: is empty"},
+		"null item":     {"formal:\n  lean4:\n    projects: [lean, null]\n", "invalid formal block: formal.lean4.projects[1]: must be a non-empty string path, not null"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := formalizesProject(t, lean, tc.block)

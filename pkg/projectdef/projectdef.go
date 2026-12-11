@@ -65,9 +65,6 @@ type SpecConfig struct {
 	// the opt-in feature-ac-test-coverage lint rule
 	// (cli/spec/lint/ac-test-coverage#req:opt-in).
 	ACTestCoverage *ACTestCoverageConfig `yaml:"ac_test_coverage,omitempty"`
-	// Formal is the optional `formal:` block that opts the project into formal
-	// specifications (repo-config#req:formal-block-optional). Nil when absent.
-	Formal *FormalConfig `yaml:"formal,omitempty"`
 	// OpenFlange holds optional cross-repository flow pins under `openflange:`.
 	OpenFlange *PinsConfig `yaml:"openflange,omitempty"`
 	// MeaningGraph holds optional cross-repository concept pins under `meaninggraph:`.
@@ -676,27 +673,12 @@ func ReadSpecConfig(dir string) (SpecConfig, error) {
 		return cfg, errors.New("viewer: block is no longer supported; rename to studio: in specscore.yaml (see https://specscore.md/repo-config-specification)")
 	}
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		// A malformed `formal:` block is reported as itself, naming its entry.
-		if _, formal := AsFormalConfigError(err); formal {
-			return cfg, err
-		}
 		return cfg, fmt.Errorf("parsing spec config: %w", err)
 	}
 	// Detect `studio: null` vs studio-omitted. yaml.v3 unmarshals both
 	// to a nil *StudioConfig, so we re-read at the node level to tell
 	// them apart.
 	cfg.studioExplicitNull = detectStudioExplicitNull(data)
-	// A present but empty `formal:` decodes to nil, like an absent one, so it
-	// is caught at the node level; a populated block is checked against the
-	// file system (repo-config#req:formal-block-shape).
-	if cfg.Formal == nil && formalBlockIsNull(data) {
-		return cfg, emptyFormalErr()
-	}
-	if cfg.Formal != nil {
-		if err := cfg.Formal.ValidateOnDisk(RepositoryBoundary(dir, cfg)); err != nil {
-			return cfg, err
-		}
-	}
 	return cfg, nil
 }
 

@@ -72,9 +72,6 @@ func (f *FormalConfig) ProviderNames() []string {
 }
 
 // MarshalYAML writes the block back as a provider-keyed mapping.
-func (f FormalConfig) MarshalYAML() (any, error) {
-	return f.Providers, nil
-}
 
 // UnmarshalYAML parses and shape-checks the block. Every problem is a hard
 // *FormalConfigError: unlike other unknown fields, an unknown provider is never
@@ -84,14 +81,15 @@ func (f *FormalConfig) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind != yaml.MappingNode {
 		return formalErr("formal", "must be a mapping of provider names to {projects: [...]}; supported providers: %s", supportedFormalProviders())
 	}
-	if len(node.Content) == 0 {
+	pairs := mappingPairs(node)
+	if len(pairs) == 0 {
 		return emptyFormalErr()
 	}
 	f.Providers = map[string]FormalProviderConfig{}
 	var listed []formalListedPath
 	firstLine := map[string]int{}
-	for i := 0; i+1 < len(node.Content); i += 2 {
-		keyNode, val := node.Content[i], resolveAlias(node.Content[i+1])
+	for _, pair := range pairs {
+		keyNode, val := pair[0], resolveAlias(pair[1])
 		name := keyNode.Value
 		entry := "formal." + name
 		if _, ok := formalToolchainFiles[name]; !ok {
@@ -131,9 +129,9 @@ func (f *FormalConfig) UnmarshalYAML(node *yaml.Node) error {
 // sequence whose every item is a string scalar.
 func formalProjectItems(entry string, provider *yaml.Node) ([]string, error) {
 	var list *yaml.Node
-	for i := 0; i+1 < len(provider.Content); i += 2 {
-		if provider.Content[i].Value == "projects" {
-			list = resolveAlias(provider.Content[i+1])
+	for _, pair := range mappingPairs(provider) {
+		if pair[0].Value == "projects" {
+			list = resolveAlias(pair[1])
 		}
 	}
 	if list == nil || list.Kind != yaml.SequenceNode || len(list.Content) == 0 {
@@ -348,33 +346,31 @@ func isSameOrAncestor(ancestor, dir string) bool {
 // yaml.v3 decodes that, like an absent key, to a nil pointer, and treating it as
 // "not opted in" would hide a half-written block. Presence is decided on the
 // merged mapping, so a null reached through an alias or a `<<` merge counts.
-func formalBlockIsNull(data []byte) bool {
-	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil || len(doc.Content) == 0 {
-		return false
-	}
-	value, found := lookupFormalKey(doc.Content[0])
-	return found && value.Kind == yaml.ScalarNode && value.Tag == "!!null"
+func formalBlockIsNull(value *yaml.Node) bool {
+	return value.Kind == yaml.ScalarNode && value.Tag == "!!null"
 }
 
-// lookupFormalKey finds the `formal` value of a mapping node the way YAML
-// reads it: an explicit key wins, otherwise the first `<<` merge source (a
-// mapping, an alias to one, or a sequence of them, in order) that has it. It
-// walks the node tree, so no other key in the file can hide the answer.
-func lookupFormalKey(n *yaml.Node) (*yaml.Node, bool) {
+// mappingPairs returns the key/value pairs of a mapping node the way YAML
+// reads it: explicit pairs first, then pairs from `<<` merge sources (a
+// mapping, an alias to one, or a sequence of them, in order) for keys not
+// already present. Every level of the `formal` block reads through it, so a
+// merge or alias works at any depth, and no other key in the file matters.
+func mappingPairs(n *yaml.Node) [][2]*yaml.Node {
 	n = resolveAlias(n)
 	if n.Kind != yaml.MappingNode {
-		return nil, false
+		return nil
 	}
+	var pairs [][2]*yaml.Node
 	var merges []*yaml.Node
+	seen := map[string]bool{}
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
-		switch {
-		case key.Kind == yaml.ScalarNode && key.Tag == "!!merge":
+		if key.Kind == yaml.ScalarNode && key.Tag == "!!merge" {
 			merges = append(merges, value)
-		case key.Kind == yaml.ScalarNode && key.Value == "formal":
-			return resolveAlias(value), true
+			continue
 		}
+		pairs = append(pairs, [2]*yaml.Node{key, value})
+		seen[key.Value] = true
 	}
 	for _, m := range merges {
 		sources := []*yaml.Node{m}
@@ -382,12 +378,74 @@ func lookupFormalKey(n *yaml.Node) (*yaml.Node, bool) {
 			sources = m.Content
 		}
 		for _, source := range sources {
-			if value, found := lookupFormalKey(source); found {
-				return value, true
+			var added []string
+			for _, pair := range mappingPairs(source) {
+				if !seen[pair[0].Value] {
+					pairs = append(pairs, pair)
+					added = append(added, pair[0].Value)
+				}
+			}
+			for _, key := range added {
+				seen[key] = true
 			}
 		}
 	}
+	return pairs
+}
+
+// lookupFormalKey finds the `formal` value of the top-level mapping.
+func lookupFormalKey(n *yaml.Node) (*yaml.Node, bool) {
+	for _, pair := range mappingPairs(n) {
+		if pair[0].Kind == yaml.ScalarNode && pair[0].Value == "formal" {
+			return resolveAlias(pair[1]), true
+		}
+	}
 	return nil, false
+}
+
+// ReadFormalConfig reads the optional `formal:` block of dir/specscore.yaml. It
+// is nil when the project has none. The block is found on the YAML node tree
+// before any typed or generic decode, so no other key (an extension, a complex
+// key) can stop it being checked, and it is checked only here: configuration
+// and identity lookups through ReadSpecConfig ignore it. A present but empty
+// block, a malformed one, or one whose projects fail on disk is a
+// *FormalConfigError (repo-config#req:formal-block-shape).
+func ReadFormalConfig(dir string) (*FormalConfig, error) {
+	data, err := os.ReadFile(filepath.Join(dir, SpecConfigFile))
+	if err != nil {
+		return nil, fmt.Errorf("reading spec config: %w", err)
+	}
+	if err := ValidateSchemaHeader(data); err != nil {
+		return nil, err
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, fmt.Errorf("parsing spec config: %w", err)
+	}
+	if len(doc.Content) == 0 {
+		return nil, nil
+	}
+	value, found := lookupFormalKey(doc.Content[0])
+	if !found {
+		return nil, nil
+	}
+	if formalBlockIsNull(value) {
+		return nil, emptyFormalErr()
+	}
+	var cfg FormalConfig
+	if err := value.Decode(&cfg); err != nil {
+		return nil, err
+	}
+	// Only the project identity is read to place the boundary; any other key
+	// is left undecoded.
+	var identity struct {
+		Project *ProjectConfig `yaml:"project"`
+	}
+	_ = doc.Decode(&identity)
+	if err := cfg.ValidateOnDisk(RepositoryBoundary(dir, SpecConfig{Project: identity.Project})); err != nil {
+		return nil, err
+	}
+	return &cfg, nil
 }
 
 // AsFormalConfigError reports whether err is, or wraps, a *FormalConfigError.
