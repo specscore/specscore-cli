@@ -21,6 +21,8 @@
 #       Everything above on this machine, in a temporary copy.
 #
 # CHECKER names a built specscore-lean-check; by default it is built in ../.
+# Report-mode tests run the checker directly, never through `lake env`: that
+# mode runs no `lake`, and a test through `lake env` could not tell.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -61,6 +63,44 @@ expect_not_in() {
   if grep -Eq -- "$pattern" "$file"; then cat "$file" >&2; fail "$what: unexpected $pattern"; fi
 }
 
+sha256() {
+  if command -v sha256sum > /dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+# Writes, for the project in the current directory, the kernel-check report
+# --kernel-check-only writes where `lake check` passed: RESULT, EXIT_CODE and
+# REASON (JSON) of the kernel check, and the digests of the compiled module
+# files now in .lake/build/lib/lean, computed here with sha256sum (shasum),
+# independently of the check's own SHA-256. KIND overrides the report kind.
+kernel_report() {
+  local out="$1" result="${2:-pass}" exit_code="${3:-0}" reason="${4:-null}"
+  local tc sep="" f
+  tc="$(sed 's#^leanprover/lean4:v##' lean-toolchain | tr -d '[:space:]')"
+  {
+    printf '{"provider": "lean4", "kind": "%s", "toolchain": "%s", "project": "lean/test",\n' \
+      "${KIND:-lean4-kernel-check}" "$tc"
+    printf ' "kernel_check": {"command": "lake check", "source": "run", "exit_code": %s, "result": "%s", "reason": %s},\n' \
+      "$exit_code" "$result" "$reason"
+    printf ' "artifacts": {'
+    while IFS= read -r f; do
+      printf '%s\n  "%s": "%s"' "$sep" "$f" "$(sha256 "$f")"
+      sep=,
+    done < <(find .lake/build/lib/lean -type f \( -name '*.olean' -o -name '*.olean.server' \
+               -o -name '*.olean.private' -o -name '*.ir' -o -name '*.ir.sig' \) | LC_ALL=C sort)
+    printf '},\n "inconclusive": []}\n'
+  }> "$out"
+}
+
+# Copies the fixture's sources (no .lake) from the current directory to DEST.
+copy_sources() {
+  local dest="$1" f
+  mkdir -p "$dest"
+  for f in lakefile.toml lean-toolchain lake-manifest.json formal-approvals.json Wallet.lean Wallet; do
+    cp -R "$f" "$dest/"
+  done
+}
+
 result_code() {
   case "$1" in
     pass) echo 0 ;;
@@ -94,6 +134,22 @@ kernel_tests() {
   (cd "$dest" && run_checker "$outdir/kernel.json" "$CHECKER" --kernel-check-only --project-path lean/test
    expect_code "$want" "$outdir/kernel.json" "lake check")
   expect_in '"command": "lake check"' "$outdir/kernel.json" "kernel report"
+  # A kernel-check report, not a provider check output: no policy, no
+  # declarations, no overall result.
+  expect_in '"kind": "lean4-kernel-check"' "$outdir/kernel.json" "kernel report"
+  expect_not_in '"(policy|declarations|violations)"' "$outdir/kernel.json" "kernel report"
+  if [ "$expected" = pass ]; then
+    # Every compiled module file lake check left is recorded, with its SHA-256.
+    local n=0 on_disk f d
+    while IFS=$'\t' read -r f d; do
+      [ "$(cd "$dest" && sha256 "$f")" = "$d" ] || fail "kernel report: digest of $f"
+      n=$((n + 1))
+    done < <(jq -r '.artifacts | to_entries[] | "\(.key)\t\(.value)"' "$outdir/kernel.json")
+    on_disk="$(cd "$dest" && find .lake/build/lib/lean -type f \( -name '*.olean' -o -name '*.olean.server' \
+                 -o -name '*.olean.private' -o -name '*.ir' -o -name '*.ir.sig' \) | wc -l | tr -d ' ')"
+    [ "$n" -gt 0 ] && [ "$n" = "$on_disk" ] || fail "kernel report: $n digests for $on_disk compiled module files"
+    ok "kernel report: $n compiled module files recorded; each digest is the file's sha256"
+  fi
   ok "kernel check: $expected"
 
   # No sandbox: lake check cannot start (exit 2), which is inconclusive.
@@ -139,8 +195,52 @@ kernel_tests() {
   (cd "$copy" && run_checker "$outdir/unpinned-dep.json" "$CHECKER" --kernel-check-only
    expect_code 2 "$outdir/unpinned-dep.json" "unpinned dependency")
   expect_in '"dependencies-not-pinned:dep"' "$outdir/unpinned-dep.json" "unpinned dependency"
+  # A path dependency must lie inside the project.
+  printf '%s\n' '{"version": "1.3.0", "packagesDir": ".lake/packages", "name": "wallet", "lakeDir": ".lake",' \
+    ' "packages": [{"type": "path", "name": "up", "dir": "../shared", "inherited": false, "scope": ""}]}' \
+    > "$copy/lake-manifest.json"
+  (cd "$copy" && run_checker "$outdir/outside-dep.json" "$CHECKER" --kernel-check-only
+   expect_code 2 "$outdir/outside-dep.json" "dependency outside the project")
+  expect_in '"dependency-outside-project:up"' "$outdir/outside-dep.json" "dependency outside the project"
   rm -rf "$copy"
   ok "unpinned project: inconclusive"
+
+  # A layout the audit could not bind to the kernel check: lake check does not run.
+  rm -rf "$copy"; cp -R "$dest" "$copy"
+  set_top_level "$copy/lakefile.toml" 'buildDir = ".lake/real-build"'
+  grep -q '^buildDir = ".lake/real-build"$' "$copy/lakefile.toml" || fail "buildDir not set"
+  (cd "$copy" && run_checker "$outdir/build-dir.json" "$CHECKER" --kernel-check-only
+   expect_code 2 "$outdir/build-dir.json" "non-default buildDir")
+  expect_in '"kernel-replay-unknown:non-default-dir:buildDir"' "$outdir/build-dir.json" "non-default buildDir"
+  expect_in '"project-layout-unsupported"' "$outdir/build-dir.json" "non-default buildDir"
+  [ ! -e "$copy/.lake/real-build" ] || fail "non-default buildDir: lake check ran"
+  rm -rf "$copy"
+  ok "non-default build directory: inconclusive, lake check not run"
+
+  # A lakefile.lean is code: no lake process starts, even sandboxed.
+  rm -rf "$copy"; cp -R "$dest" "$copy"
+  lakefile_lean "$copy" "$outdir/lakefile-ran"
+  (cd "$copy" && run_checker "$outdir/lakefile-lean-kernel.json" "$CHECKER" --kernel-check-only
+   expect_code 2 "$outdir/lakefile-lean-kernel.json" "lakefile.lean")
+  expect_in '"kernel-replay-unknown:lakefile.lean"' "$outdir/lakefile-lean-kernel.json" "lakefile.lean"
+  [ ! -e "$outdir/lakefile-ran" ] || fail "lakefile.lean: it ran"
+  rm -rf "$copy"
+  ok "lakefile.lean: no lake process, inconclusive"
+}
+
+# Adds a top-level LINE to a lakefile.toml, after its defaultTargets line.
+set_top_level() {
+  local file="$1" line="$2"
+  awk -v line="$line" '{ print } /^defaultTargets = / { print line }' "$file" > "$file.new"
+  mv "$file.new" "$file"
+}
+
+# Writes a lakefile.lean into DIR that, if Lake ever elaborates it, creates MARKER.
+lakefile_lean() {
+  local dir="$1" marker="$2"
+  printf '%s\n' 'import Lake' 'open Lake DSL' '' \
+    "#eval IO.FS.writeFile \"$marker\" \"\"" '' \
+    'package wallet' '' '@[default_target] lean_lib Wallet' > "$dir/lakefile.lean"
 }
 
 audit_tests() {
@@ -148,6 +248,21 @@ audit_tests() {
   ensure_checker
   local work; work="$(mktemp -d)"
   cd "$dest"
+
+  # First, before anything else is built here: the full check of the real model
+  # with this machine's kernel check. Only the files it recorded are loaded;
+  # where the kernel check did not pass, nothing compiled is loaded at all.
+  run_checker "$work/full.json" "$CHECKER" --project-path lean/test \
+    --kernel-check-report "$kerneldir/kernel.json" --approvals formal-approvals.json Wallet
+  expect_code "$(result_code "$expected")" "$work/full.json" "real model, full check"
+  expect_not_in 'evidence_class' "$work/full.json" "real model, full check"
+  if [ "$expected" = pass ]; then
+    expect_in '"declaration": "Wallet.Credits.reserve_paid_first"' "$work/full.json" "real model, full check"
+  else
+    expect_in '"declarations": \[\]' "$work/full.json" "real model, full check"
+  fi
+  ok "real model, full check: $expected"
+
   lake build Wallet >&2
 
   # Each unacceptable formalization builds with exit 0 and fails the audit with its violation.
@@ -166,6 +281,11 @@ audit_tests() {
   expect_rejected UnsafeDef 'declaration-is-not-a-theorem"'
   expect_rejected NotAProposition 'declaration-is-not-a-proposition"'
   expect_rejected Vacuous 'no-nonvacuity-witness"'
+  expect_rejected HiddenVacuous 'no-nonvacuity-witness"'
+  # Behind a let and behind an abbrev: no witness; behind a def: not checkable.
+  [ "$(grep -o '"no-nonvacuity-witness"' "$work/HiddenVacuous.json" | wc -l | tr -d ' ')" = 2 ] ||
+    { cat "$work/HiddenVacuous.json" >&2; fail "Failing.HiddenVacuous: want two no-nonvacuity-witness"; }
+  expect_in '"nonvacuity-not-checkable"' "$work/HiddenVacuous.json" "Failing.HiddenVacuous"
   expect_rejected BadWitness 'nonvacuity-witness-wrong-statement"'
   expect_rejected CompiledOverride 'model-uses-implemented-by:Failing\.CompiledOverride\.spendableOverridden"'
   expect_in '"model-csimp-Failing.CompiledOverride.spendableRewritten_is_nothing-uses-sorry"' "$work/CompiledOverride.json" "Failing.CompiledOverride"
@@ -179,6 +299,13 @@ audit_tests() {
   expect_in '"not-approved"' "$work/unapproved.json" "no approval record"
   ok "no approval record: not-approved"
 
+  # An approval record of the earlier digest scheme (32-bit Expr hashes) is not compared.
+  sed '/"digest": /d' formal-approvals.json > "$work/old-scheme-approvals.json"
+  run_checker "$work/old-scheme.json" lake env "$CHECKER" --skip-kernel-check --approvals "$work/old-scheme-approvals.json" Wallet
+  expect_code 2 "$work/old-scheme.json" "approval record of another digest scheme"
+  expect_in '"approvals-digest-scheme:none"' "$work/old-scheme.json" "approval record of another digest scheme"
+  ok "approval record of another digest scheme: inconclusive"
+
   # The real model passes the audit: no violation, so without a kernel check it is inconclusive.
   run_checker "$work/audit-only.json" lake env "$CHECKER" --skip-kernel-check --approvals formal-approvals.json Wallet
   expect_code 2 "$work/audit-only.json" "real model, audit only"
@@ -189,70 +316,202 @@ audit_tests() {
 
   # A run without a working sandbox is inconclusive, never pass.
   run_checker "$work/no-sandbox.json" env COMPARATOR_BWRAP=/nonexistent/bwrap \
-    lake env "$CHECKER" --approvals formal-approvals.json Wallet
+    "$CHECKER" --approvals formal-approvals.json Wallet
   expect_code 2 "$work/no-sandbox.json" "real model, no sandbox"
   expect_in '"kernel-check-could-not-start"' "$work/no-sandbox.json" "real model, no sandbox"
-  run_checker "$work/no-sandbox-report.json" lake env "$CHECKER" \
+  run_checker "$work/no-sandbox-report.json" "$CHECKER" \
     --kernel-check-report "$kerneldir/kernel-no-sandbox.json" --approvals formal-approvals.json Wallet
   expect_code 2 "$work/no-sandbox-report.json" "real model, no-sandbox kernel report"
   ok "real model without a working sandbox: inconclusive"
 
-  # The full check of the real model, with the kernel check of this machine.
-  run_checker "$work/full.json" lake env "$CHECKER" --project-path lean/test \
-    --kernel-check-report "$kerneldir/kernel.json" --approvals formal-approvals.json Wallet
-  expect_code "$(result_code "$expected")" "$work/full.json" "real model, full check"
-  expect_not_in 'evidence_class' "$work/full.json" "real model, full check"
-  ok "real model, full check: $expected"
+  # Bound to the kernel check's files. A passing kernel-check report as this
+  # machine's lake check would write it, its digests computed by sha256sum: the
+  # check's own SHA-256 must agree with them, file by file.
+  kernel_report "$work/k-pass.json"
+  run_checker "$work/bound.json" "$CHECKER" --project-path lean/test \
+    --kernel-check-report "$work/k-pass.json" --approvals formal-approvals.json Wallet
+  expect_code 0 "$work/bound.json" "real model, passing kernel check"
+  ok "real model, passing kernel check, digests as sha256sum computes them: pass"
+
+  # Anything else is inconclusive or fail, and loads nothing it should not.
+  local bound="$work/bound-copy" lib=.lake/build/lib/lean
+  cp -R "$dest" "$bound"
+  (
+    cd "$bound"
+    kernel_report "$work/k-bound.json"
+    # A compiled module changed after the kernel check.
+    printf 'x' >> "$lib/Wallet/Model.olean"
+    run_checker "$work/changed-olean.json" "$CHECKER" --kernel-check-report "$work/k-bound.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 2 "$work/changed-olean.json" "changed compiled module"
+    expect_in "\"artifact-changed:$lib/Wallet/Model.olean\"" "$work/changed-olean.json" "changed compiled module"
+    expect_in '"declarations": \[\]' "$work/changed-olean.json" "changed compiled module"
+    cp "$dest/$lib/Wallet/Model.olean" "$lib/Wallet/Model.olean"
+    ok "compiled module changed after the kernel check: inconclusive, not loaded"
+
+    # A compiled module the kernel check never recorded.
+    sed "s#\"$lib/Wallet/Properties.olean\"#\"$lib/Wallet/Properties.olean.unrecorded\"#" \
+      "$work/k-bound.json" > "$work/k-unrecorded.json"
+    run_checker "$work/unrecorded.json" "$CHECKER" --kernel-check-report "$work/k-unrecorded.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 2 "$work/unrecorded.json" "unrecorded compiled module"
+    expect_in "\"artifact-not-replayed:$lib/Wallet/Properties.olean\"" "$work/unrecorded.json" "unrecorded compiled module"
+    ok "compiled module the kernel check never saw: inconclusive"
+
+    # A symbolic link among the compiled modules.
+    mv "$lib/Wallet" "$work/wallet-oleans"
+    ln -s "$work/wallet-oleans" "$lib/Wallet"
+    run_checker "$work/linked.json" "$CHECKER" --kernel-check-report "$work/k-bound.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 2 "$work/linked.json" "linked compiled modules"
+    expect_in '"artifact-path-indirect:' "$work/linked.json" "linked compiled modules"
+    rm "$lib/Wallet"; mv "$work/wallet-oleans" "$lib/Wallet"
+    ok "symbolic link among the compiled modules: inconclusive"
+
+    # A failed kernel check is a failure, even with no reason given, and nothing
+    # compiled is loaded: here a module that would not even load.
+    kernel_report "$work/k-fail.json" fail 1 null
+    printf 'not an olean' > "$lib/Wallet/Model.olean"
+    run_checker "$work/kernel-fail.json" "$CHECKER" --kernel-check-report "$work/k-fail.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 1 "$work/kernel-fail.json" "failed kernel check"
+    expect_in '"kernel-check-rejected"' "$work/kernel-fail.json" "failed kernel check"
+    expect_in '"declarations": \[\]' "$work/kernel-fail.json" "failed kernel check"
+    expect_not_in 'modules-not-loadable' "$work/kernel-fail.json" "failed kernel check"
+    cp "$dest/$lib/Wallet/Model.olean" "$lib/Wallet/Model.olean"
+    ok "failed kernel check without a reason: fail, nothing loaded"
+
+    # A report whose fields disagree, or of another kind: unusable.
+    kernel_report "$work/k-inconsistent.json" pass 1 null
+    run_checker "$work/inconsistent.json" "$CHECKER" --kernel-check-report "$work/k-inconsistent.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 2 "$work/inconsistent.json" "inconsistent kernel report"
+    expect_in '"kernel-check-report-unusable:inconsistent"' "$work/inconsistent.json" "inconsistent kernel report"
+    KIND=provider-check kernel_report "$work/k-kind.json"
+    run_checker "$work/kind.json" "$CHECKER" --kernel-check-report "$work/k-kind.json" \
+      --approvals formal-approvals.json Wallet
+    expect_code 2 "$work/kind.json" "kernel report of another kind"
+    expect_in '"kernel-check-report-unusable:kind"' "$work/kind.json" "kernel report of another kind"
+    ok "kernel report with a pass and exit code 1, or of another kind: inconclusive"
+
+    # Options: given twice, or a module that looks like one, is a usage error.
+    run_checker "$work/twice.json" "$CHECKER" --kernel-check-report "$work/k-bound.json" \
+      --approvals formal-approvals.json Wallet --approvals "$work/other.json"
+    expect_code 3 "$work/twice.json" "option given twice"
+    run_checker "$work/after-dashes.json" "$CHECKER" --kernel-check-report "$work/k-bound.json" \
+      --approvals formal-approvals.json -- Wallet --skip-kernel-check
+    expect_code 3 "$work/after-dashes.json" "option after --"
+    run_checker "$work/dashes.json" "$CHECKER" --kernel-check-report "$work/k-bound.json" \
+      --approvals formal-approvals.json -- Wallet
+    expect_code 0 "$work/dashes.json" "modules after --"
+    ok "options: repeated, or after --, refused; modules after --: pass"
+  )
 
   # `lake check` replays only the default targets' modules and what they
   # import. Here the one default target is the model, so Wallet.Properties,
-  # which holds the linked theorems, was built but never replayed. Same kernel
-  # report and approvals as the full check above, which this would otherwise be.
+  # which holds the linked theorems, was built but never replayed.
   local partial="$work/partial"
-  mkdir -p "$partial"
-  for f in lakefile.toml lean-toolchain lake-manifest.json formal-approvals.json Wallet.lean Wallet; do
-    cp -R "$f" "$partial/"
-  done
+  copy_sources "$partial"
   sed -i.orig 's/^defaultTargets = \["Wallet"\]$/defaultTargets = ["Model"]/' "$partial/lakefile.toml"
   grep -q '^defaultTargets = \["Model"\]$' "$partial/lakefile.toml" || fail "default target not changed"
   printf '\n[[lean_lib]]\nname = "Model"\nroots = ["Wallet.Model"]\n' >> "$partial/lakefile.toml"
   (cd "$partial" && lake build Wallet > "$work/partial.build.log" 2>&1) || { cat "$work/partial.build.log" >&2; fail "partial copy should build"; }
-  (cd "$partial" && run_checker "$work/partial.json" lake env "$CHECKER" \
-     --kernel-check-report "$kerneldir/kernel.json" --approvals formal-approvals.json Wallet
-   expect_code 2 "$work/partial.json" "module not replayed")
-  expect_in '"module-not-kernel-checked:Wallet.Properties"' "$work/partial.json" "module not replayed"
-  expect_not_in 'module-not-kernel-checked:Wallet.Model"' "$work/partial.json" "module not replayed"
-  expect_not_in '"result": "fail"' "$work/partial.json" "module not replayed"
-  # Every declaration and the report are inconclusive; only the kernel check,
-  # where the sandbox works, is pass.
-  local n_decl n_inc want_inc
-  n_decl="$(grep -o '"declaration":' "$work/partial.json" | wc -l | tr -d ' ')"
-  n_inc="$(grep -o '"result": "inconclusive"' "$work/partial.json" | wc -l | tr -d ' ')"
-  want_inc=$((n_decl + 2))
-  if [ "$expected" = pass ]; then
-    want_inc=$((n_decl + 1))
-    expect_in '"inconclusive": \["module-not-kernel-checked:Wallet.Properties"\]' "$work/partial.json" "module not replayed"
-  fi
-  [ "$n_decl" -gt 0 ] && [ "$n_inc" = "$want_inc" ] ||
-    { cat "$work/partial.json" >&2; fail "module not replayed: $n_inc inconclusive results for $n_decl declarations, want $want_inc"; }
-  ok "module lake check did not replay: inconclusive, naming it"
+  (cd "$partial" && kernel_report "$work/k-partial.json"
+   run_checker "$work/partial.json" "$CHECKER" \
+     --kernel-check-report "$work/k-partial.json" --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/partial.json" "module not replayed"
+   run_checker "$work/partial-mods.json" "$CHECKER" \
+     --kernel-check-report "$work/k-partial.json" --approvals formal-approvals.json Wallet.Model Wallet.Properties
+   expect_code 2 "$work/partial-mods.json" "module not replayed")
+  expect_in '"inconclusive": \["module-not-kernel-checked:Wallet"\]' "$work/partial.json" "module not replayed"
+  expect_in '"inconclusive": \["module-not-kernel-checked:Wallet.Properties"\]' "$work/partial-mods.json" "module not replayed"
+  for f in partial partial-mods; do
+    expect_in '"declarations": \[\]' "$work/$f.json" "module not replayed"
+    expect_in '"result": "inconclusive"' "$work/$f.json" "module not replayed"
+  done
+  ok "module lake check did not replay: inconclusive, naming it, nothing audited"
 
   # A lakefile.lean is code, and Lake prefers it: its default targets cannot be
-  # read without running it, so what lake check replayed is unknown.
-  printf 'import Lake\nopen Lake DSL\n\npackage wallet\n\n@[default_target] lean_lib Wallet\n' > "$partial/lakefile.lean"
-  (cd "$partial" && run_checker "$work/lakefile-lean.json" lake env "$CHECKER" \
-     --kernel-check-report "$kerneldir/kernel.json" --approvals formal-approvals.json Wallet
-   expect_code 2 "$work/lakefile-lean.json" "lakefile.lean")
+  # read without running it. Neither the kernel-check report nor an audit
+  # without one runs it (no lake process starts).
+  lakefile_lean "$partial" "$work/lakefile-ran"
+  (cd "$partial" && run_checker "$work/lakefile-lean.json" "$CHECKER" \
+     --kernel-check-report "$work/k-partial.json" --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/lakefile-lean.json" "lakefile.lean"
+   run_checker "$work/lakefile-lean-skip.json" "$CHECKER" --skip-kernel-check \
+     --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/lakefile-lean-skip.json" "lakefile.lean, audit only")
   expect_in '"kernel-replay-unknown:lakefile.lean"' "$work/lakefile-lean.json" "lakefile.lean"
-  ok "lakefile.lean: replayed modules unknown, inconclusive"
+  expect_in '"kernel-replay-unknown:lakefile.lean"' "$work/lakefile-lean-skip.json" "lakefile.lean, audit only"
+  expect_in '"declarations": \[\]' "$work/lakefile-lean-skip.json" "lakefile.lean, audit only"
+  [ ! -e "$work/lakefile-ran" ] || fail "lakefile.lean: it ran"
+  rm -f "$partial/lakefile.lean"
+  ok "lakefile.lean: replayed modules unknown, inconclusive, never run"
+
+  # Layouts the audit cannot bind to the kernel check, each in a copy of the
+  # fixture with its kernel-check report.
+  bind_refused() {
+    local name="$1" want="$2" copy="$work/layout-$1"
+    rm -rf "$copy"; cp -R "$dest" "$copy"
+    (cd "$copy" && kernel_report "$work/k-$name.json")
+    (cd "$copy" && eval "$3")
+    (cd "$copy" && run_checker "$work/layout-$name.json" "$CHECKER" \
+       --kernel-check-report "$work/k-$name.json" --approvals formal-approvals.json Wallet
+     expect_code 2 "$work/layout-$name.json" "$name")
+    expect_in "\"kernel-replay-unknown:$want" "$work/layout-$name.json" "$name"
+    expect_in '"declarations": \[\]' "$work/layout-$name.json" "$name"
+    rm -rf "$copy"
+    ok "$name: inconclusive ($want)"
+  }
+  bind_refused build-dir 'non-default-dir:buildDir' \
+    "set_top_level lakefile.toml 'buildDir = \".lake/real-build\"'"
+  bind_refused packages-dir 'non-default-dir:packagesDir' \
+    "set_top_level lakefile.toml 'packagesDir = \"vendor\"'"
+  bind_refused duplicate-target 'duplicate-target:Wallet' \
+    "printf '\n[[lean_exe]]\nname = \"Wallet\"\nroot = \"Failing.Sorry\"\n' >> lakefile.toml"
+  bind_refused unknown-default 'unknown-default-target:Nope' \
+    "sed -i.orig 's/^defaultTargets = .*/defaultTargets = [\"Wallet\", \"Nope\"]/' lakefile.toml"
+  bind_refused source-in-lake 'source-dir-unsupported:Gen' \
+    "sed -i.orig 's/^defaultTargets = .*/defaultTargets = [\"Wallet\", \"Gen\"]/' lakefile.toml
+     printf '\n[[lean_lib]]\nname = \"Gen\"\nsrcDir = \".lake/gen\"\nglobs = [\"Gen.+\"]\n' >> lakefile.toml"
+  bind_refused source-linked-into-lake 'source-dir-unsupported:Gen' \
+    "mkdir -p .lake/gen/Gen && cp Wallet/Model.lean .lake/gen/Gen/A.lean && ln -s .lake/gen src
+     sed -i.orig 's/^defaultTargets = .*/defaultTargets = [\"Wallet\", \"Gen\"]/' lakefile.toml
+     printf '\n[[lean_lib]]\nname = \"Gen\"\nsrcDir = \"src\"\nglobs = [\"Gen.+\"]\n' >> lakefile.toml"
+  bind_refused link-in-sources 'symlink-in-sources:' \
+    "mkdir -p Extra && ln -s ../Wallet/Model.lean Extra/Link.lean
+     sed -i.orig 's/^defaultTargets = .*/defaultTargets = [\"Wallet\", \"Extra\"]/' lakefile.toml
+     printf '\n[[lean_lib]]\nname = \"Extra\"\nglobs = [\"Extra.+\"]\n' >> lakefile.toml"
+  bind_refused dependency-lakefile-lean 'dependency-lakefile.lean:dep' \
+    "mkdir -p vendor/dep && printf 'import Lake\n' > vendor/dep/lakefile.lean
+     printf '%s\n' '{\"version\": \"1.3.0\", \"packagesDir\": \".lake/packages\", \"name\": \"wallet\", \"lakeDir\": \".lake\",' \
+       ' \"packages\": [{\"type\": \"path\", \"name\": \"dep\", \"dir\": \"vendor/dep\", \"inherited\": false, \"scope\": \"\"}]}' \
+       > lake-manifest.json"
+
+  # A project module under a toolchain name is a project module: its @[csimp]
+  # rewrite of a model definition is audited (by name, it would pass as Std's).
+  local hijack="$work/hijack"
+  copy_sources "$hijack"
+  mkdir -p "$hijack/Std"
+  printf '%s\n' 'import Wallet.Model' '' 'namespace Std.Hijack' 'open Wallet.Credits' '' \
+    'def noneSpendable (_ : Credits) : Nat := 0' '' \
+    'theorem spendable_is_none : @Credits.spendable = @noneSpendable := by' '  sorry' '' \
+    'attribute [csimp] spendable_is_none' '' 'end Std.Hijack' > "$hijack/Std/Hijack.lean"
+  printf 'import Std.Hijack\n' >> "$hijack/Wallet.lean"
+  printf '\n[[lean_lib]]\nname = "Hijack"\nroots = ["Std.Hijack"]\n' >> "$hijack/lakefile.toml"
+  (cd "$hijack" && lake build Wallet > "$work/hijack.build.log" 2>&1) || { cat "$work/hijack.build.log" >&2; fail "hijack copy should build"; }
+  (cd "$hijack" && kernel_report "$work/k-hijack.json"
+   run_checker "$work/hijack.json" "$CHECKER" \
+     --kernel-check-report "$work/k-hijack.json" --approvals formal-approvals.json Wallet
+   expect_code 1 "$work/hijack.json" "project module named Std.Hijack")
+  expect_in '"model-csimp-Std.Hijack.spendable_is_none-uses-sorry"' "$work/hijack.json" "project module named Std.Hijack"
+  expect_in '"model-changed-since-approval"' "$work/hijack.json" "project module named Std.Hijack"
+  ok "project module under a toolchain name (Std.Hijack): audited, its csimp rewrite refused"
 
   # Changes made after approval: a model definition (every proof still passes),
   # a re-pointed link, and a linked theorem nobody approved.
   local changed="$work/changed"
-  mkdir -p "$changed"
-  for f in lakefile.toml lean-toolchain lake-manifest.json formal-approvals.json Wallet.lean Wallet; do
-    cp -R "$f" "$changed/"
-  done
+  copy_sources "$changed"
   sed -i.orig 's/^def unitCents : Nat := 100$/def unitCents : Nat := 50 + 50/' "$changed/Wallet/Model.lean"
   grep -q '^def unitCents : Nat := 50 + 50$' "$changed/Wallet/Model.lean" || fail "model not changed"
   sed -i.orig 's/#req:cash-out-forfeits-bonus$/#req:paid-first/' "$changed/Wallet/Properties.lean"

@@ -1,4 +1,5 @@
 import Lean
+import SpecscoreLeanCheck.Sha256
 
 /-!
 # The project around the audit: pins, toolchain and kernel check
@@ -46,27 +47,31 @@ def expectedToolchainPin : String := s!"leanprover/lean4:v{Lean.versionString}"
 def isCommitHash (s : String) : Bool :=
   s.length == 40 && s.all fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')
 
-/-- Dependencies that `lake-manifest.json` does not pin. A git dependency needs
-a full commit hash; a path dependency must be relative, so it is versioned with
-the project rather than taken from wherever it happens to be on this machine. -/
-def packagePinned (p : Json) : Bool :=
+/-- Why `lake-manifest.json` does not pin a dependency, if it does not. A git
+dependency needs a full commit hash; a path dependency must lie inside the
+project (relative, without `..`), so it is versioned with the project rather
+than taken from wherever it happens to be on this machine. -/
+def packageProblem (p : Json) : Option String :=
+  let name := (p.getObjValAs? String "name").toOption.getD "?"
   match p.getObjValAs? String "type" with
   | .ok "git" =>
     match p.getObjValAs? String "rev" with
-    | .ok rev => isCommitHash rev
-    | .error _ => false
+    | .ok rev => if isCommitHash rev then none else some s!"dependencies-not-pinned:{name}"
+    | .error _ => some s!"dependencies-not-pinned:{name}"
   | .ok "path" =>
     match p.getObjValAs? String "dir" with
-    | .ok dir => !dir.isEmpty && !(System.FilePath.mk dir).isAbsolute
-    | .error _ => false
-  | _ => false
+    | .ok dir =>
+      let d := System.FilePath.mk dir
+      if dir.isEmpty || d.isAbsolute then some s!"dependencies-not-pinned:{name}"
+      else if d.components.any (· == "..") then some s!"dependency-outside-project:{name}"
+      else none
+    | .error _ => some s!"dependencies-not-pinned:{name}"
+  | _ => some s!"dependencies-not-pinned:{name}"
 
 def manifestProblems (text : String) : Array String :=
   match Json.parse text >>= (·.getObjValAs? (Array Json) "packages") with
   | .error _ => #["dependencies-not-pinned:lake-manifest-unreadable"]
-  | .ok pkgs => pkgs.filterMap fun p =>
-    if packagePinned p then none
-    else some s!"dependencies-not-pinned:{(p.getObjValAs? String "name").toOption.getD "?"}"
+  | .ok pkgs => pkgs.filterMap packageProblem
 
 /-- Reasons the project is not pinned (`lean-toolchain`, `lake-manifest.json`). -/
 def pinningProblems (projectDir : System.FilePath) : IO (Array String) := do
@@ -169,27 +174,80 @@ def runKernelCheck (projectDir : System.FilePath) : IO KernelCheck := do
   let (outcome, reason) := kernelOutcome code
   return { source := "run", exitCode := code, outcome, reason }
 
-/-- Reads the kernel check from a report written by `--kernel-check-only`, so
-that `lake check` (in its own build sandbox) and the audit (which loads the
-compiled project, in a separate isolated environment) can run apart. A report
-from another toolchain, or one that cannot be read, is inconclusive. -/
-def readKernelCheck (path : System.FilePath) : IO KernelCheck := do
-  let unusable (why : String) : KernelCheck :=
-    { source := "report", outcome := .inconclusive, reason := some s!"kernel-check-report-unusable:{why}" }
+/-- What `--kernel-check-only` writes: the kernel check, and the SHA-256 digest
+of every compiled module file it left (`Replay.lean`). It is not a provider
+check output: it carries no policy, declarations or overall result, and its
+`kind` says so. -/
+def kernelReportKind : String := "lean4-kernel-check"
+
+def renderKernelReport (projectPath : String) (k : KernelCheck)
+    (artifacts : Array (String × String)) (problems : Array String) : Json :=
+  Json.mkObj [
+    ("provider", toJson "lean4"),
+    ("kind", toJson kernelReportKind),
+    ("toolchain", toJson Lean.versionString),
+    ("project", toJson projectPath),
+    ("kernel_check", k.render),
+    ("artifacts", Json.mkObj (artifacts.toList.map fun (p, d) => (p, toJson d))),
+    ("inconclusive", toJson problems)]
+
+/-- A kernel check read from a `--kernel-check-only` report, and the digests it
+recorded. -/
+structure KernelReport where
+  kernel : KernelCheck
+  artifacts : Std.HashMap String String := {}
+
+/-- Reads a report written by `--kernel-check-only`, so that `lake check` (in its
+own build sandbox) and the audit (which loads the compiled project, in a
+separate isolated environment) can run apart. A report of another kind or
+toolchain, one that cannot be read, or one whose fields disagree (a pass with a
+non-zero exit code or a reason) is inconclusive. A failed check stays failed. -/
+def readKernelReport (path : System.FilePath) : IO KernelReport := do
+  let unusable (why : String) : KernelReport :=
+    { kernel := { source := "report", outcome := .inconclusive,
+                  reason := some s!"kernel-check-report-unusable:{why}" } }
   let text ← try IO.FS.readFile path catch _ => return unusable "unreadable"
-  let parsed : Except String (String × String × Json) := do
+  let parsed : Except String (String × String × String × Json × Json) := do
     let j ← Json.parse text
-    return (← j.getObjValAs? String "provider", ← j.getObjValAs? String "toolchain",
-            ← j.getObjVal? "kernel_check")
-  let .ok (provider, toolchain, k) := parsed | return unusable "malformed"
+    return (← j.getObjValAs? String "provider", (j.getObjValAs? String "kind").toOption.getD "",
+            ← j.getObjValAs? String "toolchain", ← j.getObjVal? "kernel_check",
+            ← j.getObjVal? "artifacts")
+  let .ok (provider, kind, toolchain, k, arts) := parsed | return unusable "malformed"
   if provider != "lean4" then return unusable "provider"
+  if kind != kernelReportKind then return unusable "kind"
   if toolchain != Lean.versionString then return unusable "toolchain"
   let some outcome := (k.getObjValAs? String "result").toOption.bind Outcome.parse?
     | return unusable "malformed"
   if (k.getObjValAs? String "source").toOption != some "run" then return unusable "not-run"
-  let exitCode := (k.getObjValAs? Nat "exit_code").toOption.map (·.toUInt32)
-  let reason := (k.getObjValAs? String "reason").toOption
-  return { source := "report", exitCode, outcome, reason }
+  let exitCode ← match k.getObjVal? "exit_code" with
+    | .ok .null | .error _ => pure none
+    | .ok v => match v.getNat? with
+      | .ok n => pure (some n.toUInt32)
+      | .error _ => return unusable "malformed"
+  let reason ← match k.getObjVal? "reason" with
+    | .ok .null | .error _ => pure none
+    | .ok (.str r) => pure (some r)
+    | .ok _ => return unusable "malformed"
+  let some artifacts := readArtifacts arts | return unusable "malformed"
+  match outcome with
+  | .pass =>
+    unless exitCode == some 0 && reason.isNone do return unusable "inconsistent"
+    return { kernel := { source := "report", exitCode, outcome, reason }, artifacts }
+  | .fail =>
+    return { kernel := { source := "report", exitCode, outcome,
+                         reason := some (reason.getD "kernel-check-rejected") } }
+  | _ =>
+    return { kernel := { source := "report", exitCode, outcome := .inconclusive,
+                         reason := some (reason.getD "kernel-check-not-passed") } }
+where
+  readArtifacts : Json → Option (Std.HashMap String String)
+    | .obj kvs => kvs.foldl (init := some {}) fun acc p v => do
+      let m ← acc
+      let .str d := v | none
+      let f := System.FilePath.mk p
+      if !Sha256.isHexDigest d || p.isEmpty || f.isAbsolute || f.components.any (· == "..") then none
+      return m.insert p d
+    | _ => none
 
 /-- Whether the compiled modules are up to date with their sources. The audit
 reads `.olean` files; a stale one would describe code that is no longer there.
@@ -213,8 +271,9 @@ def modulesUpToDate (mods : List Name) : IO (Option String) := do
   "{\"packages\": [{\"type\": \"git\", \"name\": \"a\", \"rev\": \"0123456789abcdef0123456789abcdef01234567\"},
                   {\"type\": \"git\", \"name\": \"b\", \"rev\": \"main\"},
                   {\"type\": \"path\", \"name\": \"c\", \"dir\": \"../shared\"},
-                  {\"type\": \"path\", \"name\": \"d\", \"dir\": \"/opt/d\"}]}"
-  == #["dependencies-not-pinned:b", "dependencies-not-pinned:d"]
+                  {\"type\": \"path\", \"name\": \"d\", \"dir\": \"/opt/d\"},
+                  {\"type\": \"path\", \"name\": \"e\", \"dir\": \"vendor/e\"}]}"
+  == #["dependencies-not-pinned:b", "dependency-outside-project:c", "dependencies-not-pinned:d"]
 #guard kernelOutcome (some 2) == (.inconclusive, some "kernel-check-could-not-start")
 #guard kernelOutcome (some 1) == (.fail, some "kernel-check-rejected")
 #guard kernelOutcome none == (.inconclusive, some "toolchain-missing:lake-could-not-be-run")

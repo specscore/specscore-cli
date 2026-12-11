@@ -1,4 +1,5 @@
 import Lean
+import SpecscoreLeanCheck.Digest
 
 /-!
 # The per-declaration audit
@@ -27,9 +28,15 @@ Policy (`lean4-default`):
 * every linked declaration must be approved, and every approved declaration
   must still exist with the same statement, model digest and links.
 
-Hashes are Lean's structural `Expr` hash: toolchain-specific and not
-cryptographic. Loading `.olean` files trusts them: run the audit only inside an
-isolated environment when the project is not trusted.
+Statement fingerprints and model digests are SHA-256 digests of a full
+structural encoding (`Digest.lean`), not Lean's 32-bit `Expr` hash, which can be
+collided on purpose. Loading `.olean` files trusts them: run the audit only
+inside an isolated environment when the project is not trusted, on files bound
+to the kernel check (`Replay.lean`).
+
+A module belongs to the toolchain when its `.olean` lies under the toolchain's
+own library directory, never because of its name: a project may name a module
+`Std.Hijack`.
 -/
 
 open Lean Meta
@@ -39,10 +46,6 @@ namespace SpecscoreLeanCheck
 def policyId : String := "lean4-default"
 
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
-
-/-- Modules of the Lean toolchain itself. They are pinned by `lean-toolchain`,
-so their definitions are not part of a proposition's model digest. -/
-def toolchainRoots : List Name := [`Init, `Std, `Lean, `Lake]
 
 /-- A directive line inside a doc comment. It carries the `--` comment prefix
 that source references require, so the SpecsCore CLI and this check read the
@@ -63,9 +66,15 @@ inductive WitnessGoal where
   | goal (e : Expr)
   | unsupported
 
-/-- `∃ data binders, hyp₁ ∧ … ∧ hypₙ` for the statement's top-level binders. -/
+/-- `∃ data binders, hyp₁ ∧ … ∧ hypₙ` for the statement's top-level binders.
+The binders are read through `let` and reducible definitions (`abbrev`), so a
+hypothesis cannot hide behind either. One that hides behind any other
+definition, a conclusion that unfolds to an implication other than `¬ p`, makes
+the witness not checkable. -/
 def witnessGoal (type : Expr) : MetaM WitnessGoal :=
-  forallTelescope type fun xs _ => do
+  withReducible <| forallTelescopeReducing type fun xs body => withDefault do
+    if let .forallE _ dom cod _ ← whnf body then
+      if (← isProp dom) && !cod.isConstOf ``False then return .unsupported
     let mut data : Array Expr := #[]
     let mut hyps : Array Expr := #[]
     let mut hypVars : Array Expr := #[]
@@ -106,22 +115,33 @@ def checkWitness (name : Name) (type : Expr) : MetaM (Option Bool × Array Strin
     unless ← withReducible (isDefEq g wci.type) do v := v.push "nonvacuity-witness-wrong-statement"
     return (some v.isEmpty, v)
 
-def isToolchainModule (env : Environment) (i : Nat) : Bool :=
-  toolchainRoots.contains (env.header.moduleNames[i]!).getRoot
+/-- Which of an environment's modules belong to the toolchain, by module index. -/
+abbrev ToolchainModules := Array Bool
 
-def inToolchain (env : Environment) (n : Name) : Bool :=
+/-- Which of `env`'s modules belong to the toolchain: those whose `.olean`,
+found the way `importModules` found it (`findOLean`, on the same search path),
+lies under the toolchain's library directory. Call it right after loading. -/
+def toolchainModules (env : Environment) (sysroot : System.FilePath) : IO ToolchainModules := do
+  let lib ← IO.FS.realPath (sysroot / "lib" / "lean")
+  let pre := lib.toString ++ System.FilePath.pathSeparator.toString
+  env.header.moduleNames.mapM fun m => do
+    try return (← IO.FS.realPath (← findOLean m)).toString.startsWith pre
+    catch _ => return false
+
+def inToolchain (env : Environment) (tc : ToolchainModules) (n : Name) : Bool :=
   match env.getModuleIdxFor? n with
-  | some idx => isToolchainModule env idx.toNat
+  | some idx => tc[idx.toNat]?.getD false
   | none => false
 
 /-- `@[csimp]` rewrites registered by project modules, keyed by the constant
 they replace in compiled code. Every entry is kept, global or scoped, so that
 no rewrite hides another. Read from each imported module's entries:
 `importModules` alone does not populate `CSimp.ext`'s combined state. -/
-def csimpRewrites (env : Environment) : NameMap (Array Compiler.CSimp.Entry) := Id.run do
+def csimpRewrites (env : Environment) (tc : ToolchainModules) :
+    NameMap (Array Compiler.CSimp.Entry) := Id.run do
   let mut m : NameMap (Array Compiler.CSimp.Entry) := {}
   for i in [0:env.header.moduleNames.size] do
-    if isToolchainModule env i then continue
+    if tc[i]?.getD false then continue
     for se in Compiler.CSimp.ext.ext.getModuleEntries env i do
       let e := match se with | .global e => e | .scoped _ e => e
       m := m.insert e.fromDeclName ((m.getD e.fromDeclName #[]).push e)
@@ -131,15 +151,15 @@ def csimpRewrites (env : Environment) : NameMap (Array Compiler.CSimp.Entry) := 
 through types, definition and `opaque` bodies, inductive types and their
 constructors, and `@[csimp]` rewrites (the replacement and the theorem that
 justifies it), since compiled code runs the replacement. -/
-def projectDeps (env : Environment) (rw : NameMap (Array Compiler.CSimp.Entry)) (start : Expr) :
-    Array Name := Id.run do
+def projectDeps (env : Environment) (tc : ToolchainModules)
+    (rw : NameMap (Array Compiler.CSimp.Entry)) (start : Expr) : Array Name := Id.run do
   let mut seen : NameSet := {}
   let mut out : Array Name := #[]
   let mut todo : Array Name := start.getUsedConstants
   while todo.size > 0 do
     let n := todo.back!
     todo := todo.pop
-    if seen.contains n || inToolchain env n then continue
+    if seen.contains n || inToolchain env tc n then continue
     seen := seen.insert n
     let some ci := env.find? n | continue
     out := out.push n
@@ -153,16 +173,6 @@ def projectDeps (env : Environment) (rw : NameMap (Array Compiler.CSimp.Entry)) 
     for ent in rw.getD n #[] do
       todo := (todo.push ent.toDeclName).push ent.thmName
   return out.qsort (·.toString < ·.toString)
-
-/-- A hash of the project definitions a statement depends on. -/
-def modelDigest (env : Environment) (deps : Array Name) : String :=
-  let h := deps.foldl (init := (7 : UInt64)) fun acc n =>
-    match env.find? n with
-    | some (.defnInfo dv) => mixHash acc (mixHash (hash n) (mixHash dv.type.hash dv.value.hash))
-    | some (.opaqueInfo ov) => mixHash acc (mixHash (hash n) (mixHash ov.type.hash ov.value.hash))
-    | some ci => mixHash acc (mixHash (hash n) ci.type.hash)
-    | none => acc
-  s!"{h}"
 
 /-- What the audit found about one linked declaration. -/
 structure Finding where
@@ -190,8 +200,8 @@ def kindName : ConstantInfo → String
   | .opaqueInfo _ => "opaque"
   | _ => "other"
 
-def auditDecl (rw : NameMap (Array Compiler.CSimp.Entry)) (name : Name) (ci : ConstantInfo)
-    (targets₀ : List String) : MetaM Finding := do
+def auditDecl (tc : ToolchainModules) (rw : NameMap (Array Compiler.CSimp.Entry)) (name : Name)
+    (ci : ConstantInfo) (targets₀ : List String) : MetaM Finding := do
   let env ← getEnv
   -- Links are compared as a set: reordering directive lines is not a change.
   let targets := (targets₀.toArray.qsort (· < ·)).toList
@@ -209,7 +219,7 @@ def auditDecl (rw : NameMap (Array Compiler.CSimp.Entry)) (name : Name) (ci : Co
     violations := violations.push "declaration-is-not-a-proposition"
   let (nonvacuous, wv) ← checkWitness name ci.type
   violations := violations ++ wv
-  let deps := projectDeps env rw ci.type
+  let deps := projectDeps env tc rw ci.type
   for d in deps do
     if (Compiler.implementedByAttr.getParam? env d).isSome || isExtern env d then
       violations := violations.push s!"model-uses-implemented-by:{d}"
@@ -220,13 +230,14 @@ def auditDecl (rw : NameMap (Array Compiler.CSimp.Entry)) (name : Name) (ci : Co
       violations := violations ++
         axiomViolations s!"model-csimp-{ent.thmName}-" (← collectAxioms ent.thmName)
   return { name, kind := kindName ci, targets, statement, axioms, nonvacuous, violations,
-           fingerprint := s!"{ci.type.hash}", model := modelDigest env deps, modelDeps := deps }
+           fingerprint := Digest.statement ci.levelParams ci.type,
+           model := Digest.model env deps, modelDeps := deps }
 
 /-- Audits every declaration of `mods` (or their submodules) that carries a
 `formalizes` directive in its doc comment, read from the compiled
 environment. -/
-def auditModules (rw : NameMap (Array Compiler.CSimp.Entry)) (mods : List Name) :
-    MetaM (Array Finding) := do
+def auditModules (tc : ToolchainModules) (rw : NameMap (Array Compiler.CSimp.Entry))
+    (mods : List Name) : MetaM (Array Finding) := do
   let mut out : Array Finding := #[]
   for (name, ci) in (← getEnv).constants.toList do
     let some idx := (← getEnv).getModuleIdxFor? name | continue
@@ -235,18 +246,18 @@ def auditModules (rw : NameMap (Array Compiler.CSimp.Entry)) (mods : List Name) 
     let some doc ← findDocString? (← getEnv) name | continue
     let targets := formalizesTargets doc
     if targets.isEmpty then continue
-    out := out.push (← auditDecl rw name ci targets)
+    out := out.push (← auditDecl tc rw name ci targets)
   return out.qsort (fun a b => a.name.toString < b.name.toString)
 
 /-- Project modules that register a `@[csimp]` rewrite of a toolchain function.
 Such a rewrite may reach any compiled code that calls it, including inlined
 toolchain code; it is refused outright. -/
-def toolchainRewrites (env : Environment) (rw : NameMap (Array Compiler.CSimp.Entry)) :
-    Array String := Id.run do
+def toolchainRewrites (env : Environment) (tc : ToolchainModules)
+    (rw : NameMap (Array Compiler.CSimp.Entry)) : Array String := Id.run do
   let mut out := #[]
   for (_, ents) in rw.toList do
     for e in ents do
-      if inToolchain env e.fromDeclName then
+      if inToolchain env tc e.fromDeclName then
         out := out.push s!"project-csimp-rewrites-toolchain:{e.thmName}"
   return out
 
@@ -257,14 +268,20 @@ structure Approved where
   model : String
   formalizes : List String
 
-/-- The approval record: the toolchain it was generated with, and one entry per
-approved declaration. Generated with `--write-approvals`, never edited by hand. -/
+/-- The approval record: the digest scheme and toolchain it was generated with,
+and one entry per approved declaration. Generated with `--write-approvals`,
+never edited by hand. -/
 structure Approvals where
   toolchain : String
   approved : List (String × Approved)
 
+/-- Reads an approval record. A record written with another digest scheme (or
+none: the 32-bit `Expr` hashes of earlier builds) is refused with
+`digest-scheme:<scheme>`, never compared. -/
 def parseApprovals (text : String) : Except String Approvals := do
   let j ← Json.parse text
+  let scheme := (j.getObjValAs? String "digest").toOption.getD "none"
+  if scheme != Digest.digestScheme then throw s!"digest-scheme:{scheme}"
   let toolchain ← j.getObjValAs? String "toolchain"
   match ← j.getObjVal? "approved" with
   | .obj kvs =>
@@ -286,8 +303,8 @@ def applyApprovals (findings : Array Finding) (approvals : Option Approvals) :
     | -- No record means no declaration is approved (formal-specifications
       -- `approved-statements`); the proof of concept skipped the check instead.
       return (findings.map fun f => { f with violations := f.violations.push "not-approved" }, extra)
-  -- Fingerprints and digests are toolchain-specific hashes: a different
-  -- toolchain needs a re-approval even if the hashes happen to agree.
+  -- Fingerprints and digests describe terms as this toolchain elaborates
+  -- them: a different toolchain needs a re-approval even if they agree.
   if a.toolchain != Lean.versionString then
     extra := extra.push s!"toolchain-changed-since-approval:{a.toolchain}->{Lean.versionString}"
   for (decl, ap) in a.approved do
@@ -318,6 +335,7 @@ def renderApprovals (findings : Array Finding) : Json :=
                                   ("statement", toJson f.statement),
                                   ("model", toJson f.model),
                                   ("formalizes", toJson f.targets)]))
-  Json.mkObj [("toolchain", toJson Lean.versionString), ("approved", approved)]
+  Json.mkObj [("digest", toJson Digest.digestScheme), ("toolchain", toJson Lean.versionString),
+              ("approved", approved)]
 
 end SpecscoreLeanCheck
