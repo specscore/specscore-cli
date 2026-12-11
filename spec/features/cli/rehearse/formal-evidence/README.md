@@ -43,9 +43,13 @@ A scenario declares `**Formal:** model` or `**Formal:** conformance` and
 (never absolute, never escaping it). Its steps run as usual and write that file;
 Rehearse reads it after the steps, even when a step failed (a provider exits non-zero
 on fail and inconclusive), before the working directory is removed. A formal scenario
-is tagged `formal`; any scenario may add tags with `**Tags:** a, b`. Malformed formal
-metadata is a parse error. A formal scenario may not declare `**Evidence-Class:**` or
-`**Authority:**`, and no scenario may declare `model_proved`.
+is tagged `formal`; any scenario may add tags with `**Tags:** a, b`. A model
+scenario may name its formal project with `**Formal-Project:** <path>`, a path relative
+to the repository root (never absolute, never escaping it). Malformed formal metadata
+is a parse error. Without `**Formal:**`, `**Evidence-Output:**` and
+`**Formal-Project:**` are prose: they are not read and never rejected, so the scenario
+runs as it did before this feature. A formal scenario may not declare
+`**Evidence-Class:**` or `**Authority:**`, and no scenario may declare `model_proved`.
 
 #### REQ: provider-output-validated
 
@@ -59,6 +63,22 @@ anywhere (any depth, any letter case) is rejected: the scenario is inconclusive 
 nothing is recorded. The same holds for conformance output, where `cases` and
 `mismatches` must be numbers, never `null`. Extra keys and `null` values the record allows are tolerated,
 and the output is kept unchanged in the record.
+
+#### REQ: provider-output-bound-to-project
+
+A provider output's `project` (repository-relative) is a claim, and Rehearse counts the
+output only for the formal project configured for its scenario. The configuration is
+the `formal:` block of the nearest SpecScore project enclosing the claimed project, the
+`specscore.yaml` `code deps` reads for that project's sources. The scenario's formal
+project is the one its `**Formal-Project:**` names, which must be listed for the
+provider; otherwise it is the one listed project whose sources carry a
+`specscore:formalizes` line for every link the output's declarations claim, as
+`code deps` scans them. The claimed and the bound project are compared as directories
+after resolving symbolic links. No `formal:` block, a malformed one, no project or
+more than one project holding the links (with none named), a named path that is not
+listed, or a claimed project that is another directory makes the check inconclusive,
+so it can never be `model_proved`. The record keeps everything else as for any
+inconclusive check.
 
 #### REQ: model-proved-derived
 
@@ -128,8 +148,11 @@ match. An implementation-only change never makes a model record stale.
 
 A model record also holds, per declaration, a digest of the text of each REQ or AC
 the declaration formalizes, read from the provider output's `formalizes` links and
-resolved offline as `specscore code deps` resolves citations, in the project nearest
-the scenario file. The text is the anchor's heading line and every line after it up to
+resolved offline from the declaration's side, as `specscore code deps` resolves the
+same link in the Lean file that carries it: in the SpecScore project nearest the formal
+project the output names, never from the scenario file. The output carries no
+per-declaration source path, so the formal project's directory stands for each
+declaration's file. The text is the anchor's heading line and every line after it up to
 the next Markdown heading, outside fenced code and comments, of the anchor's level or
 higher (level 4 or less for a REQ, level 3 or less for an AC); deeper sub-headings
 belong to the section. Each line loses a trailing carriage return, spaces and tabs,
@@ -140,6 +163,12 @@ declaration (or none at all, written before this rule), the model
 record's `statement_approval` is `reconfirm`; its proof status and conformance
 records stay as the other inputs leave them. Any other row that the table marks for
 statement approval sets `reconfirm` too.
+
+The baseline is the previous report's record, so a requirement text change is flagged
+only against previously recorded evidence. A fresh model run records the current text
+as its baseline and does not carry an earlier pending re-approval forward: after a
+successful rerun the statement approval is `current` again, with no human
+re-confirmation. This is a known limit of the MVP (see Open Questions).
 
 ### Exclusion
 
@@ -172,9 +201,11 @@ toolchain installed.
   `formal_model_check` kind and `model_proved` (`DeriveEvidenceClass` keeps its
   signature and delegates); `CanRead` knows the new class.
 - `internal/rehearse/scenario/scenario.go` — `**Formal:**`, `**Evidence-Output:**`,
-  `**Tags:**`.
+  `**Formal-Project:**`, `**Tags:**`.
 - `internal/rehearse/runner/formal.go` — provider and conformance output validation,
   records, digests.
+- `internal/rehearse/runner/formal_project.go` — binding a provider output to the
+  scenario's configured formal project.
 - `internal/rehearse/runner/formal_stale.go` — invalidation table, change detection,
   prior evidence.
 - `internal/rehearse/runner/exclude.go` — `--exclude` / `--exclude-tag` partitioning.
@@ -207,6 +238,14 @@ before this feature.
 **Given** a passing check with every declaration approved on a clean tree; the same check with one declaration unapproved; the same check on a dirty tree or without a commit; and provider output that supplies `evidence_class`
 **When** Rehearse records them
 **Then** only the first is `model_proved`, the others are `proposed_unapproved`, and the output that supplies a class is rejected as inconclusive
+
+### AC: output-bound-to-configured-project
+
+**Requirements:** cli/rehearse/formal-evidence#req:provider-output-bound-to-project
+
+**Given** a repository whose `formal:` block lists `models/reference` and `models/current`, and a passing, approved check output that names `models/current`
+**When** both projects hold the linked propositions and the scenario names none, or the scenario names `models/reference`, or only `models/reference` holds them, or no `formal:` block lists the project
+**Then** the check is inconclusive and never `model_proved`; when only `models/current` holds them, or the scenario names it, the output counts
 
 ### AC: model-evidence-sets-no-implementation-status
 
@@ -274,6 +313,10 @@ before this feature.
   Rehearse resolves from the repository root. A formal project below the root needs
   the scenario to pass a repository-relative project path, or the record is
   inconclusive.
+- The requirement-text baseline lives in the previous report, so a successful rerun
+  replaces it and clears a pending statement re-approval. Whether the baseline should
+  instead be a record a proof rerun cannot replace is a design question, not settled
+  here.
 
 ## Autonomous Decisions
 

@@ -72,7 +72,38 @@ func makeLeanProject(t *testing.T, root, rel string) string {
 	if err := os.Symlink(filepath.Join(dir, "Wallet", "Model.lean"), filepath.Join(dir, "Link.lean")); err != nil {
 		t.Fatal(err)
 	}
+	// The project holds the propositions the recorded outputs link, and the
+	// root's formal: block lists it (review of #265, major 1).
+	leanLinks(t, dir, "Links.lean", recordedLinks...)
+	listFormalProject(t, root, rel)
 	return dir
+}
+
+// recordedLinks are the links the recorded provider outputs' declarations
+// formalize.
+var recordedLinks = func() []string {
+	var links []string
+	for _, id := range []string{"cash-out-forfeits-bonus", "cash-out-paid-only", "exact-deduction", "no-overdraft",
+		"paid-first", "reject-insufficient", "release-restores", "sub-unit-remainder"} {
+		links = append(links, "https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:"+id)
+	}
+	return links
+}()
+
+// listFormalProject adds rel to the lean4 projects of root's formal: block,
+// writing the block (and the file) when there is none.
+func listFormalProject(t *testing.T, root, rel string) {
+	t.Helper()
+	path := filepath.Join(root, "specscore.yaml")
+	data, err := os.ReadFile(path)
+	switch {
+	case err != nil:
+		writeFormalConfig(t, root, rel)
+	case !strings.Contains(string(data), "\nformal:\n"):
+		writeFile(t, path, string(data)+"formal:\n  lean4:\n    projects:\n      - "+rel+"\n")
+	default:
+		writeFile(t, path, string(data)+"      - "+rel+"\n")
+	}
 }
 
 func formalOpts(root string, dirty bool) RunOptions {
@@ -508,5 +539,14 @@ func TestImplementationDigest(t *testing.T) {
 	writeFile(t, filepath.Join(root, "go", "a.go"), "package a // changed\n")
 	if d2 := implementationDigest(root, []string{"missing", "go"}, "def", false); d1 == d2 || !strings.HasPrefix(d2, "sha256:") {
 		t.Fatal("implementation digest follows content, not commit")
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:no-formal-runs-as-before — a scenario that declares no **Formal:** runs as on origin/main: a prose **Evidence-Output:** label is not read (review of #265, minor)
+func TestPlainScenarioIgnoresFormalLabels(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "plain.md")
+	writeFile(t, file, "# Rehearse: plain\n\n**Verifies:** x#ac:y\n**Evidence-Output:** artifacts/test.json\n\n```bash\ntrue\n```\n")
+	if r := Run(bashRegistry(), []string{file})[0]; r.Status != StatusPass || r.Formal != "" || len(r.Steps) != 1 {
+		t.Fatalf("plain scenario: %+v", r)
 	}
 }

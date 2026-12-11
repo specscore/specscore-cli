@@ -25,12 +25,22 @@ package runner
 //   - the digest is "sha256:" followed by the lowercase hex SHA-256 of the
 //     normalized text.
 //
-// Links resolve offline (sourceref.LocalResolver, which never fetches) as
-// `specscore code deps` resolves citations: against the nearest project
-// enclosing the scenario file (sourceref.ProjectResolvers), honouring its
-// specscore.yaml identity and projects: mirrors. A link that does not resolve
-// to exactly one such heading gets the empty digest, which is unknown and
-// never matches: the approval then needs re-confirmation.
+// Links resolve offline (sourceref.LocalResolver, which never fetches) from
+// the declaration's side, as `specscore code deps` resolves the same link in
+// the Lean file that carries it: against the nearest SpecScore project
+// enclosing the formal project the provider output names
+// (sourceref.ProjectResolvers), honouring its specscore.yaml identity and
+// projects: mirrors. The scenario file's location plays no part. The output
+// carries no per-declaration source path, so the formal project's directory
+// stands for each declaration's file. A link that does not resolve to exactly
+// one such heading gets the empty digest, which is unknown and never matches:
+// the approval then needs re-confirmation.
+//
+// Known limit (a design question, not settled here): the baseline these
+// digests are compared with is the previous report's record. A text change is
+// flagged only against previously recorded evidence. A fresh model run
+// records the current text as its new baseline and does not carry an earlier
+// pending re-approval forward, so a successful rerun clears it.
 //
 // Fidelity review: the MVP keeps no fidelity-review record, so Rehearse has
 // nothing to mark invalid for that column; only statement approval is
@@ -50,23 +60,19 @@ import (
 var atxHeading = regexp.MustCompile(`^ {0,3}(#{1,6})(?:[ \t]|$)`)
 
 // requirementDigests returns, for each declaration, the digest of each REQ or
-// AC it formalizes, resolved in the project nearest the scenario file in the
-// repository at root. Each link is resolved once per call; with no links no
-// resolver is built.
-func requirementDigests(root, file string, links map[string][]string) map[string]map[string]string {
+// AC it formalizes, resolved in the SpecScore project nearest the formal
+// project (repository-relative) in the repository at root. Each link is
+// resolved once per call; with no links no resolver is built.
+func requirementDigests(root, project string, links map[string][]string) map[string]map[string]string {
 	out := make(map[string]map[string]string, len(links))
 	if len(links) == 0 {
 		return out
 	}
-	// Both paths are made absolute and symlink-free first: git reports the
-	// repository root resolved (/private/var for /var on macOS), while a
-	// scenario path may be relative or keep the symlink.
-	root = resolvedPath(root)
-	rel, err := filepath.Rel(root, resolvedPath(file))
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		rel = filepath.Base(file) // outside the repository: the root's project
+	if !insideRepository(project) {
+		project = "." // a record that names no usable project: the root's
 	}
-	resolver := sourceref.ProjectResolvers(root, root)(rel)
+	// A file directly in the formal project, as code deps scans its sources.
+	resolver := sourceref.ProjectResolvers(root, root)(filepath.Join(filepath.FromSlash(project), "_"))
 	digests := map[string]string{}
 	for decl, ls := range links {
 		out[decl] = make(map[string]string, len(ls))
@@ -80,21 +86,6 @@ func requirementDigests(root, file string, links map[string][]string) map[string
 		}
 	}
 	return out
-}
-
-// resolvedPath returns path absolute, with the symbolic links of its longest
-// existing ancestor resolved: a scenario file need not exist for its project
-// to be found.
-func resolvedPath(path string) string {
-	path, _ = filepath.Abs(path)
-	if resolved, err := evalSymlinksFn(path); err == nil {
-		return resolved
-	}
-	parent := filepath.Dir(path)
-	if parent == path {
-		return path
-	}
-	return filepath.Join(resolvedPath(parent), filepath.Base(path))
 }
 
 // requirementDigest is the digest of the section link names, or "" when it

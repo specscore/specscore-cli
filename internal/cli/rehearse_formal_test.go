@@ -2,6 +2,7 @@ package cli
 
 import (
 	jsonv1 "encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,8 +28,12 @@ func formalWalletRepo(t *testing.T) string {
 		"lake-manifest.json": `{"version":"1.1.0","packages":[]}`,
 		"lakefile.toml":      "name = \"wallet\"\n",
 		"Wallet/Model.lean":  "def unitCents : Nat := 100\n",
-		"go/credits/a.go":    "package credits\n",
-		"tests/model.md":     "# Rehearse: model\n\n**Verifies:** wallet#ac:model-sound\n**Formal:** model\n**Evidence-Output:** check.json\n\n```bash\ncp '" + fixture + "' check.json\n```\n",
+		// The propositions the recorded output links, and the formal block
+		// that makes the root the scenarios' formal project.
+		"Wallet/Links.lean": walletLinks(),
+		"specscore.yaml":    "formal:\n  lean4:\n    projects:\n      - .\n",
+		"go/credits/a.go":   "package credits\n",
+		"tests/model.md":    "# Rehearse: model\n\n**Verifies:** wallet#ac:model-sound\n**Formal:** model\n**Evidence-Output:** check.json\n\n```bash\ncp '" + fixture + "' check.json\n```\n",
 		"tests/conformance.md": "# Rehearse: conformance\n\n**Verifies:** wallet#ac:reservations\n**Formal:** conformance\n**Evidence-Output:** conformance.json\n\n```bash\n" +
 			`printf '%s' '{"method":"differential","implementation":{"name":"go:credits","paths":["go/credits"]},"reference_model":{"provider":"lean4","project":".","toolchain":"4.36.0","declarations":["Wallet.Credits.reserve"]},"generator":"seeded random requests","seed":20261210,"cases":5039,"domain":"non-negative amounts","exclusions":["negative numbers"],"mismatches":0,"result":"pass"}' > conformance.json` +
 			"\n```\n",
@@ -55,13 +60,28 @@ func formalWalletRepo(t *testing.T) string {
 	return root
 }
 
+// walletIDs are the credit-wallet REQs the recorded output formalizes.
+var walletIDs = []string{"cash-out-forfeits-bonus", "cash-out-paid-only", "exact-deduction", "no-overdraft",
+	"paid-first", "reject-insufficient", "release-restores", "sub-unit-remainder"}
+
+// walletLinks is a Lean source whose propositions formalize each wallet REQ,
+// as the recorded output's links name them. The directive is built by
+// concatenation so code deps does not read this file's lines as citations.
+func walletLinks() string {
+	var b strings.Builder
+	for i, id := range walletIDs {
+		fmt.Fprintf(&b, "/-- P%d.\n-- %s https://specscore.org/github.com/specscore/specscore/examples/lean-wallet/spec/features/credit-wallet#req:%s\n-/\ntheorem p%d : True := trivial\n\n",
+			i, "specscore:formalizes", id, i)
+	}
+	return b.String()
+}
+
 // walletRequirements is a credit-wallet Feature with every REQ the fixture
 // formalizes.
 func walletRequirements() string {
 	var b strings.Builder
 	b.WriteString("# Feature: credit-wallet\n\n**Status:** Approved\n\n## Requirements\n\n")
-	for _, id := range []string{"cash-out-forfeits-bonus", "cash-out-paid-only", "exact-deduction", "no-overdraft",
-		"paid-first", "reject-insufficient", "release-restores", "sub-unit-remainder"} {
+	for _, id := range walletIDs {
 		b.WriteString("#### REQ: " + id + "\n\nThe wallet keeps " + id + ".\n\n")
 	}
 	b.WriteString("## Acceptance Criteria\n")

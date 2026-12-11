@@ -451,3 +451,27 @@ func TestReadFormalConfigValidatesWhateverTheHeaderSays(t *testing.T) {
 		t.Fatalf("valid block, bad header: %+v %v", cfg, err)
 	}
 }
+
+// ReadFormalConfig keeps each listed project's resolved directory, so a reader
+// can compare directories rather than spellings.
+func TestFormalConfigProjectDirs(t *testing.T) {
+	root := formalRoot(t, "formal:\n  lean4:\n    projects: [specs/./credits/formal/]\n")
+	cfg, err := ReadFormalConfig(root)
+	if err != nil || cfg == nil {
+		t.Fatalf("read: %+v %v", cfg, err)
+	}
+	real, err := filepath.EvalSymlinks(filepath.Join(root, "specs", "credits", "formal"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirs := cfg.ProjectDirs(FormalProviderLean4)
+	if len(dirs) != 1 || dirs[0].Path != "specs/credits/formal" || dirs[0].Dir != real || cfg.ProjectDirs("coq") != nil {
+		t.Fatalf("ProjectDirs = %+v, want %s", dirs, real)
+	}
+	// A block that fails on disk keeps no directories.
+	var bad FormalConfig
+	bad.Providers = map[string]FormalProviderConfig{FormalProviderLean4: {Projects: []string{"specs/credits/formal", "specs/credits/formal"}}}
+	if err := bad.ValidateOnDisk(root); err == nil || bad.ProjectDirs(FormalProviderLean4) != nil {
+		t.Fatalf("overlapping projects: %v %+v", err, bad.ProjectDirs(FormalProviderLean4))
+	}
+}

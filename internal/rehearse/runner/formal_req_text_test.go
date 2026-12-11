@@ -41,6 +41,7 @@ func reqTextRepo(t *testing.T, extraLinks ...string) (string, RunReport) {
 		}
 	}
 	makeLeanProject(t, root, ".")
+	leanLinks(t, root, "WalletLinks.lean", append([]string{reqReserve, reqCashOut}, extraLinks...)...)
 	writeFile(t, filepath.Join(root, "spec", "features", "wallet", "README.md"), walletSpec)
 	writeFile(t, filepath.Join(root, "go", "a.go"), "package a\n")
 	gitAt(t, root, "c1")
@@ -219,15 +220,15 @@ func TestRequirementSectionParsing(t *testing.T) {
 
 func TestRequirementDigestResolution(t *testing.T) {
 	root, _ := reqTextRepo(t)
-	if got := requirementDigests(root, filepath.Join(root, "m.md"), nil); len(got) != 0 {
+	if got := requirementDigests(root, ".", nil); len(got) != 0 {
 		t.Fatalf("no links: %v", got)
 	}
-	// A scenario file outside the repository resolves in the root's project.
-	outside := requirementDigests(root, filepath.Join(filepath.Dir(root), "elsewhere.md"), map[string][]string{"d": {reqReserve}})
+	// A project outside the repository resolves in the root's project.
+	outside := requirementDigests(root, "../elsewhere", map[string][]string{"d": {reqReserve}})
 	if outside["d"][reqReserve] == "" {
 		t.Fatalf("scenario outside the repository: %v", outside)
 	}
-	digests := requirementDigests(root, filepath.Join(root, "m.md"), map[string][]string{"d": {
+	digests := requirementDigests(root, ".", map[string][]string{"d": {
 		reqReserve,
 		"feature/wallet#req:reserve",
 		"https://specscore.org/x",
@@ -319,7 +320,7 @@ func TestReqTextMarkdownScanning(t *testing.T) {
 	}
 }
 
-// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — links resolve in the scenario's nearest project: a canonical URL in a monorepo without a root config, and a nested project's short link (review 3)
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:stale-evidence-shown-stale — links resolve in the SpecScore project nearest the formal project, as code deps resolves them from its Lean files: a canonical URL in a monorepo without a root config, and a nested project's short link (reviews 3 and #265 major 2)
 func TestReqTextNearestProject(t *testing.T) {
 	root := t.TempDir()
 	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "git@github.com:acme/mono.git"}} {
@@ -327,43 +328,21 @@ func TestReqTextNearestProject(t *testing.T) {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	makeLeanProject(t, root, ".")
 	writeFile(t, filepath.Join(root, "services", "wallet", "specscore.yaml"), "project:\n  title: wallet\n")
 	writeFile(t, filepath.Join(root, "services", "wallet", "spec", "features", "credit-wallet", "README.md"),
 		"# Feature: credit-wallet\n\n## Requirements\n\n#### REQ: paid-first\n\nPaid credits go first.\n")
 	canonical := "https://specscore.org/github.com/acme/mono/services/wallet/spec/features/credit-wallet#req:paid-first"
 	short := "feature/credit-wallet#req:paid-first"
-	for _, file := range []string{filepath.Join(root, "m.md"), filepath.Join(root, "services", "wallet", "tests", "m.md")} {
-		if d := recordFirstDigests(t, root, file, canonical); d[canonical] == "" {
-			t.Errorf("canonical URL from %s: %v", file, d)
+	links := map[string][]string{"d": {canonical, short}}
+	nested := requirementDigests(root, "services/wallet/model", links)["d"]
+	if nested[canonical] == "" || nested[short] != nested[canonical] {
+		t.Errorf("from the nested project: %v", nested)
+	}
+	for _, project := range []string{".", "models", "../outside"} {
+		top := requirementDigests(root, project, links)["d"]
+		if top[canonical] != nested[canonical] || top[short] != "" {
+			t.Errorf("from %s: %v", project, top)
 		}
-	}
-	nested := recordFirstDigests(t, root, filepath.Join(root, "services", "wallet", "tests", "m.md"), short)
-	if nested[short] == "" {
-		t.Errorf("nested short link: %v", nested)
-	}
-	if top := recordFirstDigests(t, root, filepath.Join(root, "m.md"), short); top[short] != "" {
-		t.Errorf("the short link resolved outside its project: %v", top)
-	}
-	// The repository reached through a symlink, and a scenario directory that
-	// does not exist, still place the scenario in its project.
-	link := filepath.Join(t.TempDir(), "link")
-	if err := os.Symlink(root, link); err != nil {
-		t.Fatal(err)
-	}
-	links := map[string][]string{"d": {short}}
-	if d := requirementDigests(link, filepath.Join(root, "services", "wallet", "gone", "m.md"), links); d["d"][short] != nested[short] {
-		t.Errorf("symlinked root: %v", d)
-	}
-	if d := requirementDigests(root, filepath.Join(link, "services", "wallet", "tests", "m.md"), links); d["d"][short] != nested[short] {
-		t.Errorf("scenario under a symlink: %v", d)
-	}
-	// With no link resolvable, a path is still made absolute up to the root.
-	saved := evalSymlinksFn
-	evalSymlinksFn = func(string) (string, error) { return "", os.ErrNotExist }
-	defer func() { evalSymlinksFn = saved }()
-	if got := resolvedPath(filepath.Join(root, "x")); got != filepath.Join(root, "x") {
-		t.Errorf("resolvedPath without symlink resolution: %s", got)
 	}
 }
 
@@ -395,5 +374,34 @@ func TestReqTextUnresolvableEndToEnd(t *testing.T) {
 func TestReqTextEmptyInnerMap(t *testing.T) {
 	if !requirementTextChanged(map[string]map[string]string{"d": {}}, map[string]map[string]string{"d": {}}) {
 		t.Fatal("an empty per-declaration map counted as current")
+	}
+}
+
+// KNOWN LIMIT (review of #265, major 3; a design question for the founder):
+// the requirement-text baseline lives in the previous report. A fresh model
+// run records the current text as its baseline and does not carry an earlier
+// pending re-approval, so after a rerun the excluded run shows statement
+// approval current again. This test pins that behaviour; change it only with
+// the design.
+func TestReqTextKnownLimit_FreshRunResetsBaseline(t *testing.T) {
+	root, prior := reqTextRepo(t)
+	editSpec(t, root, "Reserving never overdraws the paid balance.", "Reserving may overdraw the bonus.")
+	if model, _ := judgeReqText(t, root, prior); model["statement_approval"] != ApprovalReconfirm {
+		t.Fatalf("against the recorded evidence the change is flagged: %v", model)
+	}
+	check := mutateJSON(t, readFixture(t, fixturePass), func(m map[string]any) {
+		for _, d := range m["declarations"].([]any) {
+			d.(map[string]any)["formalizes"] = []any{reqReserve}
+		}
+		firstDecl(m)["formalizes"] = []any{reqReserve, reqCashOut}
+	})
+	rep, status := runModel(t, check, root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
+	if status != StatusPass {
+		t.Fatalf("rerun: %s %q", status, rep.Detail)
+	}
+	rep.File, rep.Formal = filepath.Join(root, "m.md"), "model"
+	prior2 := roundTrip(t, RunReport{Scenarios: []ScenarioReport{rep, prior.Scenarios[1]}})
+	if model, _ := judgeReqText(t, root, prior2); model["statement_approval"] != FormalCurrent || model["status"] != FormalCurrent {
+		t.Fatalf("known limit changed: after a fresh run the pending re-approval is %v", model)
 	}
 }

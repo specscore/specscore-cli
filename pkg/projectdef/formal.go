@@ -59,6 +59,22 @@ type FormalProviderConfig struct {
 // MUST NOT run any formal check or require any formal toolchain.
 type FormalConfig struct {
 	Providers map[string]FormalProviderConfig
+	// dirs holds each provider's projects as ValidateOnDisk resolved them.
+	dirs map[string][]FormalProjectDir
+}
+
+// FormalProjectDir is one configured formal project: its path as listed
+// (slash-separated, relative to the repository boundary) and its directory
+// with symbolic links resolved.
+type FormalProjectDir struct {
+	Path string
+	Dir  string
+}
+
+// ProjectDirs returns provider's projects as the last successful
+// ValidateOnDisk resolved them (ReadFormalConfig runs it), in listed order.
+func (f *FormalConfig) ProjectDirs(provider string) []FormalProjectDir {
+	return f.dirs[provider]
 }
 
 // ProviderNames returns the configured provider names, sorted.
@@ -278,6 +294,7 @@ func (f *FormalConfig) ValidateOnDisk(boundary string) error {
 		return formalErr("formal", "repository root %q cannot be resolved: %v", boundary, err)
 	}
 	var resolved []formalResolvedDir
+	dirs := map[string][]FormalProjectDir{}
 	for _, name := range f.ProviderNames() {
 		for j, raw := range f.Providers[name].Projects {
 			entry := fmt.Sprintf("formal.%s.projects[%d]", name, j)
@@ -302,9 +319,14 @@ func (f *FormalConfig) ValidateOnDisk(boundary string) error {
 				return formalErr(entry, "%q has no %s file inside the repository; each formal project pins its own toolchain", raw, toolchain)
 			}
 			resolved = append(resolved, formalResolvedDir{entry: entry, raw: raw, dir: real})
+			dirs[name] = append(dirs[name], FormalProjectDir{Path: path.Clean(slashed), Dir: real})
 		}
 	}
-	return checkResolvedOverlap(resolved)
+	if err := checkResolvedOverlap(resolved); err != nil {
+		return err
+	}
+	f.dirs = dirs
+	return nil
 }
 
 // within reports whether path is root or lies below it.

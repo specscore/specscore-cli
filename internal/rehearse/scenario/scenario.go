@@ -79,6 +79,11 @@ type Scenario struct {
 	// formal scenario's steps write (the provider check output or the
 	// conformance result). Required when Formal is set.
 	EvidenceOutput string
+	// FormalProject is the `**Formal-Project:**` body metadata value of a
+	// model scenario: the repository-relative path of the configured formal
+	// project its provider output must name, when the configuration alone
+	// does not single one out. Optional.
+	FormalProject string
 	// Tags are the `**Tags:**` body metadata values, lower-cased, plus
 	// FormalTag for a formal scenario. Never nil.
 	Tags []string
@@ -209,6 +214,9 @@ func ParseBytes(path string, data []byte) (*Scenario, error) {
 		if v, ok := metaValue(trimmed, "Evidence-Output"); ok && sc.EvidenceOutput == "" {
 			sc.EvidenceOutput = v
 		}
+		if v, ok := metaValue(trimmed, "Formal-Project"); ok && sc.FormalProject == "" {
+			sc.FormalProject = strings.TrimSpace(v)
+		}
 		if v, ok := metaValue(trimmed, "Tags"); ok {
 			sc.Tags = appendTags(sc.Tags, v)
 		}
@@ -246,13 +254,14 @@ func appendTags(tags []string, value string) []string {
 
 // validateFormal checks the formal metadata: `**Formal:**` names a known kind
 // and comes with an `**Evidence-Output:**` path that stays inside the
-// scenario's working directory; the scenario then carries FormalTag.
+// scenario's working directory, and a model scenario's optional
+// `**Formal-Project:**` is a path inside the repository; the scenario then
+// carries FormalTag. Without `**Formal:**` the other formal labels are prose,
+// as before formal scenarios existed: they are dropped, never rejected.
 // Feature: cli/rehearse/formal-evidence.
 func validateFormal(sc *Scenario) error {
 	if sc.Formal == "" {
-		if sc.EvidenceOutput != "" {
-			return fmt.Errorf("**Evidence-Output:** needs **Formal:** %s or %s", FormalModel, FormalConformance)
-		}
+		sc.EvidenceOutput, sc.FormalProject = "", ""
 		return nil
 	}
 	if sc.Formal != FormalModel && sc.Formal != FormalConformance {
@@ -267,6 +276,16 @@ func validateFormal(sc *Scenario) error {
 		return fmt.Errorf("**Evidence-Output:** %q must be a file path inside the scenario's working directory", out)
 	}
 	sc.EvidenceOutput = clean
+	if p := sc.FormalProject; p != "" {
+		slashed := filepath.ToSlash(filepath.Clean(filepath.FromSlash(p)))
+		if sc.Formal != FormalModel {
+			return fmt.Errorf("**Formal-Project:** applies to **Formal:** %s only", FormalModel)
+		}
+		if filepath.IsAbs(p) || strings.HasPrefix(p, "/") || slashed == ".." || strings.HasPrefix(slashed, "../") {
+			return fmt.Errorf("**Formal-Project:** %q must be a path inside the repository", p)
+		}
+		sc.FormalProject = slashed
+	}
 	sc.Tags = appendTags(sc.Tags, FormalTag)
 	return nil
 }
