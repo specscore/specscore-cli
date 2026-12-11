@@ -25,7 +25,7 @@ What the tests assert:
 - a copy changed after approval (a model definition, a re-pointed link, an added linked theorem) fails with `model-changed-since-approval`, `links-changed-since-approval` and `not-approved`, and with nothing else;
 - an approval record from another toolchain fails with `toolchain-changed-since-approval`; no record at all fails with `not-approved`;
 - the real model has no violation, and its full check is `pass` where the sandbox works;
-- no sandbox, no toolchain on `PATH`, an unpinned project (no manifest, another toolchain, a git dependency without a commit hash), or modules not built yet: `inconclusive`.
+- no sandbox, a `bwrap` that cannot create its sandbox, no toolchain on `PATH`, an unpinned project (no manifest, another toolchain, a git dependency without a commit hash), or modules not built yet: `inconclusive`.
 
 After a toolchain bump, `run-tests.sh approve` regenerates `formal-approvals.json`; review the diff (every fingerprint changes, nothing else should) before committing it.
 

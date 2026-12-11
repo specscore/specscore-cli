@@ -103,6 +103,17 @@ kernel_tests() {
   expect_in '"kernel-check-could-not-start"' "$outdir/kernel-no-sandbox.json" "no sandbox"
   ok "no sandbox: inconclusive"
 
+  # A bwrap that cannot create its sandbox (here: one that always fails) makes
+  # `lake check` exit 1, which would read as a rejection; on Linux the probe
+  # reports it as inconclusive instead. Elsewhere lake check cannot start at all.
+  (cd "$dest" && run_checker "$outdir/kernel-blocked-sandbox.json" \
+     env COMPARATOR_BWRAP=/bin/false "$CHECKER" --kernel-check-only
+   expect_code 2 "$outdir/kernel-blocked-sandbox.json" "blocked sandbox")
+  if [ "$(uname -s)" = Linux ]; then
+    expect_in '"sandbox-unavailable"' "$outdir/kernel-blocked-sandbox.json" "blocked sandbox"
+  fi
+  ok "blocked sandbox: inconclusive"
+
   # No toolchain on PATH: inconclusive.
   local nopath="$outdir/no-toolchain.json"
   (cd "$dest" && run_checker "$nopath" env -u LAKE PATH=/usr/bin:/bin "$CHECKER" --kernel-check-only
