@@ -288,7 +288,11 @@ def moduleImports (olean : FilePath) : IO (Array Name) := do
   let (md, _) ← readModuleData olean
   let mut imps := md.imports.map (·.module)
   if md.isModule then
-    for (p, _) in ← readModuleDataParts #[olean, olean.addExtension "server", olean.addExtension "private"] do
+    -- The parts present, in order: each may refer to the ones before it.
+    let mut parts := #[olean]
+    for f in [olean.addExtension "server", olean.addExtension "private"] do
+      if ← f.pathExists then parts := parts.push f else break
+    for (p, _) in ← readModuleDataParts parts do
       imps := imps ++ p.imports.map (·.module)
   let sig := olean.withExtension "ir.sig"
   if ← sig.pathExists then
@@ -326,10 +330,9 @@ def loadReplayed (roots : Array Name) (libs : Array FilePath) (sysroot : FilePat
     seen := seen.insert m
     let olean ← try findOLean m catch _ => return .error s!"module-not-found:{m}"
     if ← isToolchainOLean sysLib olean then
-      -- Trusted, but its imports are followed too: a library directory ahead
-      -- of the toolchain's on the search path could shadow one of them.
-      let (md, _) ← readModuleData olean
-      todo := todo ++ md.imports.map (·.module)
+      -- Trusted, but its imports are followed too, from every part: a library
+      -- directory ahead of the toolchain's on the search path could shadow one.
+      todo := todo ++ (← moduleImports olean)
       continue
     if let .error why ← verifyModuleFiles dir olean recorded then return .error why
     todo := todo ++ (← moduleImports olean)
