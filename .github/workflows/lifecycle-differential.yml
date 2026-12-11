@@ -1,0 +1,231 @@
+name: Lifecycle differential
+
+# The SpecScore "Lean as specification" pilot, lifecycle lane (formal/PILOT.md):
+# build the executable Lean model of the status lifecycle in formal/, then run
+# the differential test that compares every `change-status` command against it
+# (internal/cli/lcmodel_differential_test.go), plus the production-only
+# property tests. No continue-on-error, no secrets.
+#
+# This is a separate check: it is not in the repository's required-check
+# policy, so it informs a merge rather than gating it.
+#
+# Runs when the model, any Go package the commands are built from, or this
+# workflow changes. The differential test fails, never skips, when the oracle it
+# is pointed at is missing.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'formal/**'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/lifecycle-differential.yml'
+  pull_request:
+    paths:
+      - 'formal/**'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/lifecycle-differential.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifecycle-differential-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  differential:
+    name: Lean lifecycle model vs change-status
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The one toolchain CI installs. elan installs whatever a lean-toolchain
+      # file names, so formal/lean-toolchain must match this line (checked
+      # below); a pin change is reviewed like a dependency change.
+      LEAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      ELAN_VERSION: v4.5.0
+      ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+      ORACLE: ${{ github.workspace }}/formal/.lake/build/bin/lifecycle-oracle
+      LIFECYCLE_SEED: '20261211'
+      LIFECYCLE_CASES: '400'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Check the toolchain pin against the allow-list
+        run: |
+          set -euo pipefail
+          pin="$(tr -d '[:space:]' < formal/lean-toolchain)"
+          if [ "$pin" != "$LEAN_TOOLCHAIN" ]; then
+            echo "::error file=formal/lean-toolchain::$pin is not the allow-listed toolchain $LEAN_TOOLCHAIN"
+            exit 1
+          fi
+
+      # Only the toolchain is cached, keyed on everything that determines it:
+      # runner OS and architecture, the elan release and its digest, and the
+      # pinned toolchain. The Lean project itself is rebuilt from source.
+      - name: Cache the Lean toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: lean-toolchain-${{ runner.os }}-${{ runner.arch }}-elan-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}-${{ hashFiles('formal/lean-toolchain') }}
+
+      - name: Install elan and the allow-listed toolchain
+        run: |
+          set -euo pipefail
+          dir="$HOME/.elan/toolchains/$(printf '%s' "$LEAN_TOOLCHAIN" | sed 's#/#--#; s#:#---#')"
+          if [ ! -x "$dir/bin/lake" ]; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/elan.tar.gz" \
+              "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+            echo "${ELAN_SHA256}  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+            tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+            "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+            "$HOME/.elan/bin/elan" toolchain install "$LEAN_TOOLCHAIN"
+          fi
+          test -x "$dir/bin/lake"
+          # The toolchain's own binaries rather than elan's proxies.
+          echo "$dir/bin" >> "$GITHUB_PATH"
+
+      - name: Build the model, its checks and the oracle
+        id: build
+        working-directory: formal
+        run: |
+          lean --version
+          rm -rf .lake
+          lake build
+          lake build lifecycle-oracle
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # Each suite runs one named test with `go test -json`; the record below
+      # requires that test's own `pass` event, so a renamed test (zero
+      # matches) or a t.Skip cannot count as a pass.
+      - name: Differential test
+        id: differential
+        env:
+          SPECSCORE_LIFECYCLE_ORACLE: ${{ env.ORACLE }}
+          LIFECYCLE_EVIDENCE: ${{ runner.temp }}/differential.json
+          LIFECYCLE_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e
+          go test -json ./internal/cli/ -run '^TestLifecycleModelDifferential$' -count=1 -v -timeout 20m > "$RUNNER_TEMP/differential.jsonl"
+          rc=$?
+          set -e
+          jq -j 'select(.Action == "output") | .Output' "$RUNNER_TEMP/differential.jsonl"
+          exit $rc
+
+      - name: Matrix properties
+        id: matrix_property
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set +e
+          go test -json ./internal/cli/ -run '^TestLifecycleModelProperty_Matrix$' -count=1 -v -timeout 10m > "$RUNNER_TEMP/matrix_property.jsonl"
+          rc=$?
+          set -e
+          jq -j 'select(.Action == "output") | .Output' "$RUNNER_TEMP/matrix_property.jsonl"
+          exit $rc
+
+      - name: Behavioural properties
+        id: behavioural_property
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          LIFECYCLE_PROPERTIES: '1'
+        run: |
+          set +e
+          go test -json ./internal/cli/ -run '^TestLifecycleModelProperty_Behavior$' -count=1 -v -timeout 20m > "$RUNNER_TEMP/behavioural_property.jsonl"
+          rc=$?
+          set -e
+          jq -j 'select(.Action == "output") | .Output' "$RUNNER_TEMP/behavioural_property.jsonl"
+          exit $rc
+
+      # Written after every suite has run. `pass` needs: the build step
+      # succeeded, each named test emitted its own `pass` event, and the
+      # differential record exists and says pass.
+      - name: Write the conformance record
+        if: always()
+        env:
+          OUT: ${{ runner.temp }}/conformance.json
+          DIR: ${{ runner.temp }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BUILD: ${{ steps.build.outcome }}
+          DIFFERENTIAL: ${{ steps.differential.outcome }}
+          MATRIX: ${{ steps.matrix_property.outcome }}
+          BEHAVIOURAL: ${{ steps.behavioural_property.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          d = os.environ["DIR"]
+
+          def test_result(stem, name):
+              path = os.path.join(d, stem + ".jsonl")
+              if not os.path.exists(path):
+                  return "not-run"
+              result = "no-result"
+              with open(path) as f:
+                  for line in f:
+                      try:
+                          ev = json.loads(line)
+                      except ValueError:
+                          continue
+                      if ev.get("Test") == name and ev.get("Action") in ("pass", "fail", "skip"):
+                          result = ev["Action"]
+              return result
+
+          tests = {
+              "differential": test_result("differential", "TestLifecycleModelDifferential"),
+              "matrix_property": test_result("matrix_property", "TestLifecycleModelProperty_Matrix"),
+              "behavioural_property": test_result("behavioural_property", "TestLifecycleModelProperty_Behavior"),
+          }
+          steps = {
+              "build": os.environ["BUILD"] or "skipped",
+              "differential": os.environ["DIFFERENTIAL"] or "skipped",
+              "matrix_property": os.environ["MATRIX"] or "skipped",
+              "behavioural_property": os.environ["BEHAVIOURAL"] or "skipped",
+          }
+          diff = None
+          diff_path = os.path.join(d, "differential.json")
+          if os.path.exists(diff_path):
+              with open(diff_path) as f:
+                  diff = json.load(f)
+          ok = (steps["build"] == "success"
+                and all(v == "pass" for v in tests.values())
+                and all(v == "success" for v in steps.values())
+                and diff is not None and diff.get("result") == "pass")
+          record = {
+              "tested_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "pr_head": os.environ["PR_HEAD"] or None,
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "steps": steps,
+              "tests": tests,
+              "result": "pass" if ok else "fail",
+              "differential": diff,
+          }
+          with open(os.environ["OUT"], "w") as f:
+              json.dump(record, f, indent=2)
+              f.write("\n")
+          print(json.dumps({k: record[k] for k in ("tested_commit", "pr_head", "steps", "tests", "result")}, indent=2))
+          if not ok:
+              raise SystemExit("conformance: not every suite passed; see the record above")
+          PY
+
+      - name: Upload the conformance record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lifecycle-conformance
+          path: ${{ runner.temp }}/conformance.json
+          if-no-files-found: warn

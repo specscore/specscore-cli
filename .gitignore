@@ -29,3 +29,6 @@ cover*.out
 
 # Rehearse run reports are local run artifacts (not committed)
 .specscore/rehearse/
+
+# Lean build output of the formal lifecycle model
+formal/.lake/

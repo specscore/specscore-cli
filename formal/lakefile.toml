@@ -1,0 +1,17 @@
+# Executable reference model of the SpecsCore artifact status lifecycle.
+# Core Lean only: no Mathlib, no other package.
+name = "specscore-lifecycle"
+version = "0.1.0"
+# Only the library is a default target, so `lake check` (which exports every
+# default target into one environment) never sees two `main`s. Build the
+# oracle by name: `lake build lifecycle-oracle`.
+defaultTargets = ["SpecscoreLifecycle"]
+
+# The model, its tables and the executable AC checks (Examples.lean).
+[[lean_lib]]
+name = "SpecscoreLifecycle"
+
+# The model as a JSON-lines executable: one request per line in, one result out.
+[[lean_exe]]
+name = "lifecycle-oracle"
+root = "Oracle"
