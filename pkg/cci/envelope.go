@@ -39,7 +39,33 @@ const (
 	EvidenceRuntimeObserved           = "runtime_observed"
 	EvidenceDiscoveredCandidate       = "discovered_candidate"
 	EvidenceProposedUnapproved        = "proposed_unapproved"
+	// EvidenceModelProved marks a formal model check that passed the proof
+	// policy, with every linked proposition approved, on a clean working tree.
+	// It is evidence about the formal model only: it never sets or implies an
+	// implementation verification status, and only ArtifactKindFormalModel
+	// can derive it.
+	EvidenceModelProved = "model_proved"
 )
+
+// ArtifactKindFormalModel is the artifact kind of a formal provider's model
+// check. It is the only kind that can derive EvidenceModelProved, and it never
+// derives an implementation class such as EvidenceDeterministicallyVerified.
+const ArtifactKindFormalModel = "formal_model_check"
+
+// EvidenceInputs are the facts the executing runner derives field 11
+// (evidence_class) from. The zero value derives no authority: CleanTree false
+// means the working tree is dirty or its state is unknown.
+type EvidenceInputs struct {
+	ArtifactKind     string
+	DeterminismClass string
+	Outcome          string
+	// HumanApproved is the recorded human approval. For a formal model check
+	// it is true only when every linked proposition is approved.
+	HumanApproved bool
+	// CleanTree is true only when the run was on a clean working tree at a
+	// known commit. A formal model check is model_proved only on a clean tree.
+	CleanTree bool
+}
 
 // InputDigest describes one content-addressed input to an action.
 type InputDigest struct {
@@ -289,26 +315,35 @@ func CanRead(att ResultAttestation, policy PolicyMetadata, nowUnix int64) error 
 }
 
 // DeriveEvidenceClass deterministically computes field 11 (evidence_class)
-// from artifactKind, determinismClass, outcome, and humanApproved.
-func DeriveEvidenceClass(artifactKind, determinismClass, outcome string, humanApproved bool) string {
-	normOutcome := strings.ToLower(strings.TrimSpace(outcome))
+// from the runner's own facts; a caller never supplies the class. A formal
+// model check derives only model_proved or proposed_unapproved; every other
+// artifact kind derives from its determinism class as before, and never
+// model_proved.
+func DeriveEvidenceClass(in EvidenceInputs) string {
+	normOutcome := strings.ToLower(strings.TrimSpace(in.Outcome))
+	passed := normOutcome == "passed" || normOutcome == "pass" || normOutcome == "verified" || normOutcome == "success"
+	if in.ArtifactKind == ArtifactKindFormalModel {
+		if passed && in.HumanApproved && in.CleanTree && in.DeterminismClass == DeterminismPureDeterministic {
+			return EvidenceModelProved
+		}
+		return EvidenceProposedUnapproved
+	}
 	if normOutcome == "discovered" || normOutcome == "candidate" {
 		return EvidenceDiscoveredCandidate
 	}
-	passed := normOutcome == "passed" || normOutcome == "pass" || normOutcome == "verified" || normOutcome == "success"
-	if !passed || strings.TrimSpace(artifactKind) == "" {
+	if !passed || strings.TrimSpace(in.ArtifactKind) == "" {
 		return EvidenceProposedUnapproved
 	}
-	switch determinismClass {
+	switch in.DeterminismClass {
 	case DeterminismPureDeterministic:
 		return EvidenceDeterministicallyVerified
 	case DeterminismBoundedStochastic:
-		if humanApproved {
+		if in.HumanApproved {
 			return EvidenceEmpiricallyAttested
 		}
 		return EvidenceProposedUnapproved
 	case DeterminismEnvSensitive:
-		if humanApproved {
+		if in.HumanApproved {
 			return EvidenceRuntimeObserved
 		}
 		return EvidenceProposedUnapproved
@@ -319,8 +354,8 @@ func DeriveEvidenceClass(artifactKind, determinismClass, outcome string, humanAp
 
 // ValidateEvidenceClass rejects any caller-supplied evidence_class that does
 // not match the value derived by DeriveEvidenceClass.
-func ValidateEvidenceClass(artifactKind, determinismClass, outcome string, humanApproved bool, claimed string) error {
-	want := DeriveEvidenceClass(artifactKind, determinismClass, outcome, humanApproved)
+func ValidateEvidenceClass(in EvidenceInputs, claimed string) error {
+	want := DeriveEvidenceClass(in)
 	if claimed != want {
 		return fmt.Errorf("evidence_class %q rejected: derived class is %q", claimed, want)
 	}
@@ -342,7 +377,7 @@ func isValidVisibilityScope(s string) bool {
 
 func isValidEvidenceClass(c string) bool {
 	switch c {
-	case EvidenceDeterministicallyVerified, EvidenceEmpiricallyAttested, EvidenceRuntimeObserved, EvidenceDiscoveredCandidate, EvidenceProposedUnapproved:
+	case EvidenceDeterministicallyVerified, EvidenceEmpiricallyAttested, EvidenceRuntimeObserved, EvidenceDiscoveredCandidate, EvidenceProposedUnapproved, EvidenceModelProved:
 		return true
 	default:
 		return false
