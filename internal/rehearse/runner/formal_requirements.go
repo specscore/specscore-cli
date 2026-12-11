@@ -195,25 +195,28 @@ func declarationLinks(digests map[string]map[string]string) map[string][]string 
 	return out
 }
 
-// requirementTextChanged reports whether the text of a REQ or AC a record's
-// declarations formalize changed, is gone, or is unknown on either side.
-// recorded is the baseline judgePrior builds from the approval record, for
-// the record's declarations and links. A record without requirement digests
-// (written before they existed), or with a declaration holding none, is
-// unknown, never current.
-func requirementTextChanged(recorded, current map[string]map[string]string) bool {
-	if len(recorded) == 0 {
-		return true
+// requirementTextStatus compares, for each declaration and link of a record,
+// the approved digest (baseline, built by baselineFor) with the current one.
+// changed: an approved digest differs from the current one (the text changed,
+// is gone or no longer resolves). missing: there is nothing approved to
+// compare with (no baseline at all, as in a record written before requirement
+// digests existed, a declaration holding none, or a link without one).
+func requirementTextStatus(baseline, current map[string]map[string]string) (changed, missing bool) {
+	if len(baseline) == 0 {
+		return false, true
 	}
-	for decl, byLink := range recorded {
+	for decl, byLink := range baseline {
 		if len(byLink) == 0 {
-			return true
+			missing = true
 		}
 		for link, digest := range byLink {
-			if digest == "" || current[decl][link] != digest {
-				return true
+			switch {
+			case digest == "":
+				missing = true
+			case current[decl][link] != digest:
+				changed = true
 			}
 		}
 	}
-	return false
+	return changed, missing
 }

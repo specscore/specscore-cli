@@ -24,11 +24,19 @@ package runner
 // fails closed: statement approval reads reconfirm until the digests are
 // recorded again.
 //
-// A carried-forward model record is judged against the record as committed
-// (git show <HEAD>:<path>; on disk only outside Git), for the declarations and
-// links the check reported. A link the record holds no digest for, a record
-// that approves another statement (fingerprint) for the declaration, or no
-// readable record at all, is unknown: statement approval reads reconfirm.
+// When a check runs, Rehearse reads the record it names, wherever it is (the
+// reusable workflow passes a trusted copy outside the checkout), and keeps a
+// snapshot of the approved digests, for declarations whose approved
+// fingerprint is the check's, in the record's inputs. The run judges its
+// requirement text against that snapshot. A carried-forward record is judged
+// against the record as committed (git show <HEAD>:<path>; on disk only
+// outside Git) when it lies in the repository, gone or unreadable there being
+// no baseline; a record outside the repository is judged against the
+// snapshot. The baseline only ever comes from the approval record, never
+// from the current text, so a rerun cannot clear a pending re-approval. A
+// link with no approved digest, a declaration approved for another
+// statement, or no record at all, is no baseline: statement approval reads
+// reconfirm (requirement_baseline_missing).
 
 import (
 	"bytes"
@@ -37,27 +45,35 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
 )
 
-// approvalsPath returns the repository-relative path of the approval record a
-// check output names (relative to the formal project, the directory the check
-// ran in, or absolute), or "" when it names none, or one outside the
-// repository at root.
-func approvalsPath(root, project string, named *string) string {
-	if named == nil || strings.TrimSpace(*named) == "" || !insideRepository(project) {
+// approvalsFile returns the approval record a check output names, as a path
+// on this machine: relative to the formal project (the directory the check
+// ran in) or absolute, inside the repository at root or not (the reusable
+// workflow's trusted copy). It is "" when the output names none.
+func approvalsFile(root, project string, named *string) string {
+	if named == nil || strings.TrimSpace(*named) == "" {
 		return ""
 	}
 	p := filepath.FromSlash(*named)
 	if !filepath.IsAbs(p) {
+		if !insideRepository(project) {
+			return ""
+		}
 		p = filepath.Join(root, filepath.FromSlash(project), p)
 	}
-	return repoRelative(root, p)
+	return p
 }
 
 // repoRelative returns path relative to root, slash-separated, both with
 // symbolic links resolved (the file's directory when the file does not
-// exist), or "" when it lies outside root.
+// exist), or "" when path is empty or lies outside root.
 func repoRelative(root, path string) string {
+	if path == "" {
+		return ""
+	}
 	resolved := canonicalPath(filepath.Join(canonicalPath(filepath.Dir(path)), filepath.Base(path)))
 	rel, _ := filepath.Rel(canonicalPath(root), resolved) // both absolute
 	rel = filepath.ToSlash(rel)
@@ -73,20 +89,9 @@ type approvedEntry struct {
 	RequirementDigests map[string]string `json:"requirement_digests"`
 }
 
-// readApprovalRecord returns the approved declarations of the record at rel
-// (repository-relative) as committed at sha, or on disk when sha is empty (no
-// Git). It returns nil when there is no record or it cannot be read.
-func readApprovalRecord(root, sha, rel string) map[string]approvedEntry {
-	if rel == "" {
-		return nil
-	}
-	var data []byte
-	var err error
-	if sha == "" {
-		data, err = osReadFileFn(filepath.Join(root, filepath.FromSlash(rel)))
-	} else {
-		data, err = ExecCommandFn(root, "git", "show", sha+":"+rel)
-	}
+// parseApproved returns an approval record's approved declarations, or nil
+// when data is not one.
+func parseApproved(data []byte, err error) map[string]approvedEntry {
 	if err != nil {
 		return nil
 	}
@@ -99,25 +104,77 @@ func readApprovalRecord(root, sha, rel string) map[string]approvedEntry {
 	return rec.Approved
 }
 
-// approvedRequirementDigests returns, for each declaration and link of the
-// recorded check, the digest the approval record at sha holds for it, or ""
-// when it holds none or approves another statement for the declaration.
-func approvedRequirementDigests(root, sha string, recorded FormalInputs) map[string]map[string]string {
-	approved := readApprovalRecord(root, sha, recorded.Approvals)
-	out := make(map[string]map[string]string, len(recorded.RequirementDigests))
-	for decl, byLink := range recorded.RequirementDigests {
+// readApprovalFile reads the approval record at path as the check read it,
+// from disk; nil when there is none.
+func readApprovalFile(path string) map[string]approvedEntry {
+	if path == "" {
+		return nil
+	}
+	return parseApproved(osReadFileFn(path))
+}
+
+// readApprovalRecord returns the approved declarations of the record at rel
+// (repository-relative) as committed at sha, or on disk when sha is empty (no
+// Git); nil when there is no such record or it cannot be read.
+func readApprovalRecord(root, sha, rel string) map[string]approvedEntry {
+	if sha == "" {
+		return parseApproved(osReadFileFn(filepath.Join(root, filepath.FromSlash(rel))))
+	}
+	return parseApproved(ExecCommandFn(root, "git", "show", sha+":"+rel))
+}
+
+// snapshotApproved returns, for each declaration whose approved fingerprint
+// is the check's (fingerprints), the digest approved for each of its links
+// that has one. A declaration approved for another statement contributes
+// nothing.
+func snapshotApproved(approved map[string]approvedEntry, fingerprints map[string]string, links map[string][]string) map[string]map[string]string {
+	out := map[string]map[string]string{}
+	for decl, ls := range links {
 		entry, ok := approved[decl]
-		ok = ok && entry.Fingerprint != "" && entry.Fingerprint == recorded.Fingerprints[decl]
-		out[decl] = make(map[string]string, len(byLink))
-		for link := range byLink {
-			if ok {
-				out[decl][link] = entry.RequirementDigests[link]
-			} else {
-				out[decl][link] = ""
+		if !ok || entry.Fingerprint == "" || entry.Fingerprint != fingerprints[decl] {
+			continue
+		}
+		for _, link := range ls {
+			if d := entry.RequirementDigests[link]; d != "" {
+				if out[decl] == nil {
+					out[decl] = map[string]string{}
+				}
+				out[decl][link] = d
 			}
 		}
 	}
 	return out
+}
+
+// baselineFor returns the approved digest for each declaration and link the
+// record holds (recorded), "" where approved has none.
+func baselineFor(approved, recorded map[string]map[string]string) map[string]map[string]string {
+	out := make(map[string]map[string]string, len(recorded))
+	for decl, byLink := range recorded {
+		out[decl] = make(map[string]string, len(byLink))
+		for link := range byLink {
+			out[decl][link] = approved[decl][link]
+		}
+	}
+	return out
+}
+
+// liveStaleness is a live check's judgement of statement approval, in the
+// form an excluded run reports it: its requirement text against the approved
+// baseline it just read, and reconfirm when a declaration is not approved as
+// it stands.
+func liveStaleness(out providerOutput, inputs FormalInputs) *FormalStaleness {
+	baseline := inputs
+	baseline.RequirementDigests = baselineFor(inputs.ApprovedRequirementDigests, inputs.RequirementDigests)
+	st := EvaluateFormalStaleness(scenario.FormalModel, baseline, inputs)
+	if !slices.ContainsFunc(out.Declarations, func(d providerDeclaration) bool { return !d.approved() }) {
+		return &st
+	}
+	st.StatementApproval = ApprovalReconfirm
+	if st.Reason == "" {
+		st.Reason = ReasonDeclarationNotApproved
+	}
+	return &st
 }
 
 // RecordRequirementDigests adds to (or refreshes in) each declaration of the

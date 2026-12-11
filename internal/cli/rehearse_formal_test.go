@@ -225,8 +225,9 @@ func TestRehearseRun_FormalWalletEvidenceAndExclusion(t *testing.T) {
 	// Sol's sequence (#266): the model check runs again and passes, yet the
 	// next excluded run still asks for re-confirmation: the baseline is the
 	// committed approval record, which a rerun does not replace.
+	// The live run itself says so: model_proved and re-confirm together.
 	if out, _, err := runRehearseCmd(t, "run", "--report-out", report, "tests"); err != nil ||
-		!strings.Contains(out, "model evidence: model_proved, result pass") {
+		!strings.Contains(out, "model evidence: model_proved, result pass, 10 linked declaration(s) — about the formal model, not the implementation — changed: requirement_text — statement approval: re-confirm\n") {
 		t.Fatalf("rerun: %v\n%s", err, out)
 	}
 	if out, _, err := runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests"); err != nil ||

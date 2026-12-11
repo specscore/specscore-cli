@@ -30,9 +30,13 @@ lake build                       # your default targets
 # --project-path: this project's path from the repository root (. if it is the root)
 lake exe specscore-lean-check --project-path specs/credits/formal \
   --write-approvals formal-approvals.json MyModel   # first time
+# record the text of each linked REQ/AC (run from anywhere in the repository):
+specscore rehearse requirement-digests specs/credits/formal/formal-approvals.json
 # a person reviews formal-approvals.json and commits it; from then on:
 lake exe specscore-lean-check --project-path specs/credits/formal --approvals formal-approvals.json MyModel
 ```
+
+The check approves statements and models; the text of the requirements they formalize is approved through the same record. `specscore rehearse requirement-digests` adds to each approved declaration a `requirement_digests` object, the digest of each linked REQ or AC as Rehearse reads it, because the check cannot read Markdown as Rehearse does. The check ignores that field, and `--write-approvals` rewrites the record without it, so run the command again after every `--write-approvals`; until then Rehearse reports statement approval as `reconfirm` (`requirement_baseline_missing`). Rehearse also reports `reconfirm` when a linked requirement's text no longer matches its approved digest, until a person records the new text and commits the record. See the [formal evidence feature](../spec/features/cli/rehearse/formal-evidence/README.md#req-requirement-text-baseline-approved).
 
 | Option | Meaning |
 |---|---|

@@ -168,8 +168,10 @@ the trailing blank lines are dropped, and the digest is `sha256:` plus the hex S
 of the lines joined with `\n`. The record's digests name the declarations and links
 it is judged for; the baseline they are judged against is the approval record (see
 requirement-text-baseline-approved). When the approved digest differs from the current
-one, the REQ or AC is gone or does not resolve, or there is no approved digest for a
-recorded link, the model record's `statement_approval` is `reconfirm`; its proof status
+one, or the REQ or AC is gone or does not resolve, the change is `requirement_text`;
+when there is no approved digest for a recorded link it is no baseline
+(`requirement_baseline_missing`); either way the model record's `statement_approval`
+is `reconfirm`; its proof status
 and conformance records stay as the other inputs and the project binding leave them (a
 record with no digests at all, written before this rule, has no links, so it is
 `reconfirm` and its scenario must name the project, or the carried record is `stale`;
@@ -178,14 +180,24 @@ statement approval sets `reconfirm` too.
 
 #### REQ: requirement-text-baseline-approved
 
-The requirement-text baseline is the committed approval record, never a run's output:
-a rerun cannot replace it, and a fresh checkout without a report compares with it
-from its first run. The model record keeps the approval record the provider output
-names in `approvals` (relative to the formal project, or absolute) as a
-repository-relative path; a record outside the repository, or none, is no baseline.
-An excluded run reads it as committed at `HEAD` (from disk only outside Git), so a
-re-approval counts once it is committed. Each approved declaration may hold
-`requirement_digests`, an object mapping each `formalizes` link to its digest:
+The requirement-text baseline is the approval record, never a run's output or the
+current text: a rerun cannot replace it, and a fresh checkout without a report
+compares with it from its first run. When a check runs, Rehearse reads the record
+the provider output names in `approvals` (relative to the formal project, or
+absolute, inside the repository or not, such as the reusable workflow's trusted copy
+`/trusted/formal-approvals.json`), keeps its repository-relative path when it lies in
+the repository (`inputs.approvals`), and keeps a snapshot of the approved digests
+(`inputs.approved_requirement_digests`). The live record reports `staleness` in the
+form an excluded run does: statement approval is `reconfirm` when the text differs
+from the snapshot, when there is no baseline, or when a declaration is not approved
+as it stands (`declaration_not_approved`), and the human line adds
+`— statement approval: re-confirm`, so a reworded REQ shows `model_proved` and
+`reconfirm` in the same run. An excluded run judges a record in the repository as
+committed at `HEAD` (from disk only outside Git), so a re-approval counts once it is
+committed, and a record gone from `HEAD` is no baseline; a record outside the
+repository is judged against the snapshot, which only a rerun after a re-approval of
+that record refreshes. Each approved declaration may hold `requirement_digests`, an
+object mapping each `formalizes` link to its digest:
 
 ```json
 "Credits.reserve_le_balance": {
@@ -199,7 +211,9 @@ For each declaration and link of the model record, the baseline is the digest th
 approved declaration holds for it, and only when that declaration's `fingerprint` is
 the one the record holds: a record approving another statement, a missing record,
 declaration, field or link, or an unreadable record is no baseline, so statement
-approval is `reconfirm`. `specscore rehearse requirement-digests <approvals-file>
+approval is `reconfirm` with the reason `requirement_baseline_missing`, never as a
+`requirement_text` change; a digest that differs from the current text is the
+`requirement_text` change. `specscore rehearse requirement-digests <approvals-file>
 [--project-path <path>]` writes them: for each approved declaration it adds or
 refreshes the digest of each `formalizes` link, defined and resolved as above, from
 the formal project at `--project-path` (repository-relative; by default the record's
@@ -331,8 +345,8 @@ before this feature.
 **Requirements:** cli/rehearse/formal-evidence#req:requirement-text-baseline-approved
 
 **Given** an approved check whose committed approval record holds the requirement digests that `rehearse requirement-digests` wrote, and a later change to the text of a linked REQ only
-**When** the check runs again and passes, then a run with `--exclude-tag formal` judges its record, or a fresh checkout with no report runs it once and is judged the same way
-**Then** statement approval is `reconfirm` until a person records the new text and commits the record; a record without digests, missing a link, approving another statement, or not committed is `reconfirm` too; the proof and conformance stay current
+**When** the check runs again and passes, then a run with `--exclude-tag formal` judges its record, or a fresh checkout with no report runs it once and is judged the same way, or the record is the reusable workflow's trusted copy outside the checkout
+**Then** the live run shows `model_proved` with statement approval `reconfirm`, and so does every excluded run, until a person records the new text and commits the record; a record without digests, missing a link, approving another statement, or not committed is `reconfirm` too, with the reason `requirement_baseline_missing` rather than a `requirement_text` change; the proof and conformance stay current
 
 ### AC: excluded-reported-not-run
 
@@ -368,11 +382,6 @@ before this feature.
   Rehearse resolves from the repository root. A formal project below the root needs
   the scenario to pass a repository-relative project path, or the record is
   inconclusive.
-- The reusable Lean workflow passes the approval record it copied from the trusted
-  base as an absolute path outside the checkout (`/trusted/formal-approvals.json`), so
-  a report built from that workflow's output has no requirement-text baseline and
-  reads `reconfirm`. Rehearse could locate the record from the workflow's
-  `approvals` input instead.
 - The Lean checker's `--write-approvals` drops `requirement_digests`. Keeping them
   when the links are unchanged would save rerunning `rehearse requirement-digests`
   after a statement re-approval; it needs a Lean change.

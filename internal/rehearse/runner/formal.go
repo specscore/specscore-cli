@@ -59,6 +59,10 @@ type ModelEvidence struct {
 	DependencyManifestDigest string                `json:"dependency_manifest_digest"`
 	Inputs                   FormalInputs          `json:"inputs"`
 	Declarations             []DeclarationEvidence `json:"declarations"`
+	// Staleness is the run's own judgement of statement approval, in the
+	// form an excluded run reports it: the requirement text against the
+	// approval record's digests, and the declarations' approvals.
+	Staleness *FormalStaleness `json:"staleness,omitempty"`
 	// ProviderOutput is the provider's check output, unchanged.
 	ProviderOutput jsonv1.RawMessage `json:"provider_output"`
 
@@ -149,6 +153,12 @@ type FormalInputs struct {
 	// compared with, repository-relative; empty when it had none or named one
 	// outside the repository.
 	Approvals string `json:"approvals,omitempty"`
+	// ApprovedRequirementDigests (model records only) is the approved
+	// baseline, read from that record when the check ran (wherever it was,
+	// the reusable workflow's trusted copy included): per declaration whose
+	// approved fingerprint is the check's, the digest approved for each of
+	// its links. Never taken from the current text.
+	ApprovedRequirementDigests map[string]map[string]string `json:"approved_requirement_digests,omitempty"`
 }
 
 // formalProvider describes where a provider keeps the files Rehearse digests.
@@ -329,8 +339,11 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		projErr = bindFormalProject(root, named, out.Provider, out.Project, claimedLinks(links))
 	}
 	inputs.RequirementDigests = requirementDigests(root, out.Provider, out.Project, links)
-	inputs.Approvals = approvalsPath(root, out.Project, out.Approvals)
+	approvals := approvalsFile(root, out.Project, out.Approvals)
+	inputs.Approvals = repoRelative(root, approvals)
+	inputs.ApprovedRequirementDigests = snapshotApproved(readApprovalFile(approvals), inputs.Fingerprints, links)
 	rec.Inputs = inputs
+	rec.Staleness = liveStaleness(out, inputs)
 	rec.DependencyManifestDigest = inputs.DependencyManifestDigest
 	if projErr != nil {
 		rec.Result = formalResultInconclusive

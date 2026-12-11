@@ -68,8 +68,12 @@ func TotalsSuffix(counts map[string]int) string {
 // still current. An ordinary scenario gets no lines.
 func WriteFormalLines(w io.Writer, r ScenarioReport) {
 	if m := r.ModelEvidence; m != nil {
-		writeIndented(w, fmt.Sprintf("model evidence: %s, result %s, %d linked declaration(s) — about the formal model, not the implementation",
-			m.EvidenceClass, m.Result, len(m.Declarations)))
+		line := fmt.Sprintf("model evidence: %s, result %s, %d linked declaration(s) — about the formal model, not the implementation",
+			m.EvidenceClass, m.Result, len(m.Declarations))
+		if st := m.Staleness; st != nil && st.StatementApproval == ApprovalReconfirm {
+			line += approvalDetail(*st)
+		}
+		writeIndented(w, line)
 	}
 	if c := r.ConformanceEvidence; c != nil {
 		writeIndented(w, fmt.Sprintf("conformance (%s): testing on %d input(s), seed %s, %d mismatch(es), result %s — not a proof",
@@ -85,17 +89,25 @@ func WriteFormalLines(w io.Writer, r ScenarioReport) {
 			commit += ", dirty"
 		}
 		line := fmt.Sprintf("last %s evidence (commit %s, %s, result %s): %s", p.Formal, commit, firstNonEmpty(p.EvidenceClass, "no class"), p.Result, p.Staleness.Status)
-		if p.Staleness.Reason != "" {
-			line += " — " + p.Staleness.Reason
-		}
-		if len(p.Staleness.Changes) > 0 {
-			line += " — changed: " + strings.Join(p.Staleness.Changes, ", ")
-		}
-		if p.Staleness.StatementApproval == ApprovalReconfirm {
-			line += " — statement approval: re-confirm"
-		}
-		writeIndented(w, line)
+		writeIndented(w, line+approvalDetail(p.Staleness))
 	}
+}
+
+// approvalDetail is what a staleness judgement adds to a formal evidence
+// line: its reason, the input changes, and whether statement approval needs
+// re-confirmation.
+func approvalDetail(st FormalStaleness) string {
+	var out string
+	if st.Reason != "" {
+		out += " — " + st.Reason
+	}
+	if len(st.Changes) > 0 {
+		out += " — changed: " + strings.Join(st.Changes, ", ")
+	}
+	if st.StatementApproval == ApprovalReconfirm {
+		out += " — statement approval: re-confirm"
+	}
+	return out
 }
 
 // shortSHA abbreviates a commit for the human report ("unknown" when empty).

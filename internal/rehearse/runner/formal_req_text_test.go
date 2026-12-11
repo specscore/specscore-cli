@@ -85,6 +85,13 @@ func walletCheck(t *testing.T, extraLinks ...string) []byte {
 // as the record holds them after `specscore rehearse requirement-digests`.
 func approve(t *testing.T, root, project string, check []byte, withDigests bool) {
 	t.Helper()
+	approveAt(t, filepath.Join(root, filepath.FromSlash(project), "formal-approvals.json"), root, project, check, withDigests)
+}
+
+// approveAt writes that approval record at path, which may lie outside the
+// repository (the reusable workflow's /trusted copy).
+func approveAt(t *testing.T, path, root, project string, check []byte, withDigests bool) {
+	t.Helper()
 	var out struct {
 		Declarations []struct {
 			Declaration, Fingerprint, Model, Statement string
@@ -111,7 +118,7 @@ func approve(t *testing.T, root, project string, check []byte, withDigests bool)
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(root, filepath.FromSlash(project), "formal-approvals.json"), string(data)+"\n")
+	writeFile(t, path, string(data)+"\n")
 }
 
 func roundTrip(t *testing.T, rep RunReport) RunReport {
@@ -312,8 +319,8 @@ func TestRequirementDigestResolution(t *testing.T) {
 			t.Errorf("%s resolved: %q", link, digests[link])
 		}
 	}
-	if !requirementTextChanged(map[string]map[string]string{"d": {"l": ""}}, map[string]map[string]string{"d": {"l": ""}}) {
-		t.Fatal("an unknown recorded digest is never current")
+	if _, missing := requirementTextStatus(map[string]map[string]string{"d": {"l": ""}}, map[string]map[string]string{"d": {"l": ""}}); !missing {
+		t.Fatal("an unknown approved digest is never current")
 	}
 }
 
@@ -450,7 +457,7 @@ func TestReqTextUnresolvableEndToEnd(t *testing.T) {
 
 // An empty per-declaration map is unknown, never current (review minor 2).
 func TestReqTextEmptyInnerMap(t *testing.T) {
-	if !requirementTextChanged(map[string]map[string]string{"d": {}}, map[string]map[string]string{"d": {}}) {
+	if _, missing := requirementTextStatus(map[string]map[string]string{"d": {}}, map[string]map[string]string{"d": {}}); !missing {
 		t.Fatal("an empty per-declaration map counted as current")
 	}
 }

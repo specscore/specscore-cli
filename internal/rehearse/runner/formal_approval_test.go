@@ -296,8 +296,132 @@ func TestApprovalsPath(t *testing.T) {
 		{"models", nil, ""},
 		{"../x", str("formal-approvals.json"), ""},
 	} {
-		if got := approvalsPath(root, c.project, c.named); got != c.want {
-			t.Errorf("approvalsPath(%q, %v) = %q, want %q", c.project, c.named, got, c.want)
+		if got := repoRelative(root, approvalsFile(root, c.project, c.named)); got != c.want {
+			t.Errorf("approvals path (%q, %v) = %q, want %q", c.project, c.named, got, c.want)
 		}
+	}
+}
+
+// recordedStaleness returns the statement-approval judgement a live model record
+// carries, decoded from its JSON form.
+func recordedStaleness(t *testing.T, rep ScenarioReport) map[string]any {
+	t.Helper()
+	data, err := jsonv1.Marshal(rep.ModelEvidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		Staleness map[string]any `json:"staleness"`
+	}
+	if err := jsonv1.Unmarshal(data, &m); err != nil {
+		t.Fatal(err)
+	}
+	return m.Staleness
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:requirement-baseline-is-approval-record — a live run reports statement approval against the approval record: model_proved and reconfirm in the same run when a linked REQ was reworded
+func TestReqTextLiveRunReportsStatementApproval(t *testing.T) {
+	root, _ := reqTextRepo(t)
+	opts := RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}
+	rep, _ := runModel(t, walletCheck(t), root, opts, StatusPass)
+	if st := recordedStaleness(t, rep); st["statement_approval"] != FormalCurrent || st["dimension"] != DimensionModelProof {
+		t.Fatalf("approved text, live: %v", st)
+	}
+	editSpec(t, root, reserveText, reserveEdit)
+	rep, status := runModel(t, walletCheck(t), root, opts, StatusPass)
+	st := recordedStaleness(t, rep)
+	if status != StatusPass || rep.EvidenceClass != cci.EvidenceModelProved || st["statement_approval"] != ApprovalReconfirm ||
+		!strings.Contains(jsonString(t, st["changes"]), ChangeRequirementText) {
+		t.Fatalf("reworded REQ, live: %s %s %v", status, rep.EvidenceClass, st)
+	}
+	var human strings.Builder
+	WriteFormalLines(&human, rep)
+	if !strings.Contains(human.String(), "model_proved, result pass") || !strings.Contains(human.String(), "statement approval: re-confirm") {
+		t.Fatalf("live human line: %q", human.String())
+	}
+
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:requirement-baseline-is-approval-record — the reusable workflow's trusted record (an absolute path outside the checkout) is the baseline: snapshotted at record time, so excluded runs judge against it, and Sol's sequence still gives reconfirm
+func TestReqTextTrustedRecordOutsideRepo(t *testing.T) {
+	root, _ := reqTextRepo(t)
+	if err := os.Remove(filepath.Join(root, "formal-approvals.json")); err != nil {
+		t.Fatal(err)
+	}
+	trusted := filepath.Join(t.TempDir(), "trusted", "formal-approvals.json")
+	approveAt(t, trusted, root, ".", walletCheck(t), true)
+	check := mutateJSON(t, walletCheck(t), func(m map[string]any) { m["approvals"] = trusted })
+	opts := RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}
+	run := func() RunReport {
+		t.Helper()
+		rep, status := runModel(t, check, root, opts, StatusPass)
+		if status != StatusPass {
+			t.Fatalf("check: %s %q", status, rep.Detail)
+		}
+		rep.File, rep.Formal = filepath.Join(root, "m.md"), "model"
+		return roundTrip(t, RunReport{Scenarios: []ScenarioReport{rep}})
+	}
+	judge := func(prior RunReport) FormalStaleness {
+		t.Helper()
+		got := []ScenarioReport{{File: filepath.Join(root, "m.md"), Status: StatusNotRun}}
+		AttachPriorEvidence(got, prior, root, nil)
+		return got[0].PriorEvidence[0].Staleness
+	}
+	first := run()
+	if st := judge(first); st.StatementApproval != FormalCurrent || st.Status != FormalCurrent {
+		t.Fatalf("approved through the trusted record: %+v", st)
+	}
+	editSpec(t, root, reserveText, reserveEdit)
+	if st := judge(first); st.StatementApproval != ApprovalReconfirm {
+		t.Fatalf("reworded: %+v", st)
+	}
+	again := run()
+	if st := recordedStaleness(t, again.Scenarios[0]); st["statement_approval"] != ApprovalReconfirm {
+		t.Fatalf("rerun, live: %v", st)
+	}
+	if st := judge(again); st.StatementApproval != ApprovalReconfirm || st.Status != FormalCurrent {
+		t.Fatalf("Sol's sequence with the trusted record: %+v", st)
+	}
+	// The trusted record is re-approved and the check runs again: current.
+	approveAt(t, trusted, root, ".", walletCheck(t), true)
+	if st := judge(run()); st.StatementApproval != FormalCurrent {
+		t.Fatalf("re-approved trusted record, rerun: %+v", st)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:requirement-baseline-is-approval-record — no baseline is reported as requirement_baseline_missing, not as a requirement text change; a changed text keeps requirement_text
+func TestReqTextBaselineMissingReason(t *testing.T) {
+	root, prior := reqTextRepo(t)
+	approve(t, root, ".", walletCheck(t), false)
+	model, _ := judgeReqText(t, root, prior)
+	if model["statement_approval"] != ApprovalReconfirm || model["reason"] != "requirement_baseline_missing" ||
+		strings.Contains(jsonString(t, model["changes"]), ChangeRequirementText) {
+		t.Fatalf("no digests: %v", model)
+	}
+	rep, _ := runModel(t, walletCheck(t), root, RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}, StatusPass)
+	if st := recordedStaleness(t, rep); st["statement_approval"] != ApprovalReconfirm || st["reason"] != "requirement_baseline_missing" {
+		t.Fatalf("no digests, live: %v", st)
+	}
+	var human strings.Builder
+	WriteFormalLines(&human, rep)
+	if !strings.Contains(human.String(), "requirement_baseline_missing") || strings.Contains(human.String(), "changed: requirement_text") {
+		t.Fatalf("no digests, live line: %q", human.String())
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:requirement-baseline-is-approval-record — a live check with a declaration not approved as it stands reads reconfirm (declaration_not_approved); one that names no approval record has no baseline
+func TestLiveStatementApprovalEdges(t *testing.T) {
+	root, _ := reqTextRepo(t)
+	opts := RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}
+	unapproved := mutateJSON(t, walletCheck(t), func(m map[string]any) { firstDecl(m)["approved_fingerprint"] = nil })
+	rep, _ := runModel(t, unapproved, root, opts, StatusPass)
+	if st := recordedStaleness(t, rep); rep.EvidenceClass != cci.EvidenceProposedUnapproved ||
+		st["statement_approval"] != ApprovalReconfirm || st["reason"] != ReasonDeclarationNotApproved {
+		t.Fatalf("unapproved declaration: %s %v", rep.EvidenceClass, st)
+	}
+	unnamed := mutateJSON(t, walletCheck(t), func(m map[string]any) { m["approvals"] = nil })
+	rep, _ = runModel(t, unnamed, root, opts, StatusPass)
+	if st := recordedStaleness(t, rep); st["statement_approval"] != ApprovalReconfirm || st["reason"] != ReasonRequirementBaselineMissing {
+		t.Fatalf("no approval record named: %v", st)
 	}
 }
