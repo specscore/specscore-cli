@@ -17,6 +17,9 @@
 #   run-tests.sh approve
 #       Regenerate formal-approvals.json (after a toolchain bump, for example).
 #       Review the diff before committing it.
+#   run-tests.sh ci
+#       Tests of the reusable workflow's host-side guards (../ci/guard.sh) and
+#       of the Lean check's path classifier (../ci/changed.sh). Needs jq and git.
 #   run-tests.sh all
 #       Everything above on this machine, in a temporary copy.
 #
@@ -327,11 +330,13 @@ audit_tests() {
   # Bound to the kernel check's files. A passing kernel-check report as this
   # machine's lake check would write it, its digests computed by sha256sum: the
   # check's own SHA-256 must agree with them, file by file.
+  # Run as the reusable workflow's container runs it: no lake or lean on PATH,
+  # the toolchain named by LEAN_SYSROOT, nothing else in the environment.
   kernel_report "$work/k-pass.json"
-  run_checker "$work/bound.json" "$CHECKER" --project-path lean/test \
-    --kernel-check-report "$work/k-pass.json" --approvals formal-approvals.json Wallet
+  run_checker "$work/bound.json" env -i HOME="$work" PATH=/usr/bin:/bin LEAN_SYSROOT="$(lean --print-prefix)" \
+    "$CHECKER" --project-path lean/test --kernel-check-report "$work/k-pass.json" --approvals formal-approvals.json Wallet
   expect_code 0 "$work/bound.json" "real model, passing kernel check"
-  ok "real model, passing kernel check, digests as sha256sum computes them: pass"
+  ok "real model, passing kernel check, digests as sha256sum computes them, no lake on PATH: pass"
 
   # Anything else is inconclusive or fail, and loads nothing it should not.
   local bound="$work/bound-copy" lib=.lake/build/lib/lean
@@ -553,6 +558,182 @@ audit_tests() {
   rm -rf "$work"
 }
 
+ci_tests() {
+  local guard="$LEAN_DIR/ci/guard.sh" classify="$LEAN_DIR/ci/changed.sh"
+  command -v jq > /dev/null || fail "the ci tests need jq"
+  local t; t="$(mktemp -d)"
+  local inputs=(PROJECT_PATH=lean/test APPROVALS=lean/test/formal-approvals.json
+                ALLOW_LIST=lean/test/toolchain-allow-list.txt MODULES=Wallet)
+
+  # Workflow inputs: normalized, or refused.
+  inputs_ok() {
+    local want="$1"; shift
+    env "${inputs[@]}" "$@" "$guard" inputs > "$t/out" 2> "$t/err" || { cat "$t/err" >&2; fail "inputs refused: $*"; }
+    grep -qxF -- "$want" "$t/out" || { cat "$t/out" >&2; fail "inputs $*: no line $want"; }
+  }
+  inputs_refused() {
+    local why="$1"; shift
+    if env "${inputs[@]}" "$@" "$guard" inputs > "$t/out" 2> "$t/err"; then cat "$t/out" >&2; fail "inputs accepted: $*"; fi
+    grep -qF -- "$why" "$t/err" || { cat "$t/err" >&2; fail "inputs $*: refused without '$why'"; }
+  }
+  inputs_ok 'project_path=lean/test'
+  inputs_ok 'project_path=lean/test' PROJECT_PATH=lean/test/
+  inputs_ok 'project_path=lean/test' PROJECT_PATH=./lean/test
+  inputs_ok 'project_path=.' PROJECT_PATH=.
+  inputs_ok 'project_path=.' PROJECT_PATH=./
+  inputs_ok 'modules=Wallet Wallet.Extra_2' 'MODULES=Wallet Wallet.Extra_2'
+  inputs_ok 'modules=Wallet Wallet.Extra' "MODULES=$(printf 'Wallet\nWallet.Extra\n')"
+  inputs_refused "control character or ':'" PROJECT_PATH=lean:test
+  inputs_refused "control character or ':'" "PROJECT_PATH=$(printf 'lean\ttest')"
+  inputs_refused 'climbs out' PROJECT_PATH=lean/../../x
+  inputs_refused 'must be relative' PROJECT_PATH=/lean
+  inputs_refused 'empty or' PROJECT_PATH=lean//test
+  inputs_refused 'must name a file' APPROVALS=./
+  inputs_refused "not a Lean module name: '--approvals'" 'MODULES=--approvals x.json Wallet'
+  inputs_refused "not a Lean module name: 'Wallet;true'" 'MODULES=Wallet;true'
+  inputs_refused 'no module to audit' 'MODULES= '
+  ok "ci guard: inputs normalized, or refused"
+
+  # Trusted inputs: regular files of the base, copied read-only.
+  mkdir -p "$t/base/lean" "$t/elsewhere"
+  echo 'leanprover/lean4:v4.36.0' > "$t/base/lean/allow.txt"
+  echo '{}' > "$t/base/lean/approvals.json"
+  "$guard" trusted "$t/base" lean/approvals.json lean/allow.txt "$t/trusted" > /dev/null 2>&1 ||
+    fail "trusted: refused regular files"
+  [ -f "$t/trusted/formal-approvals.json" ] && [ -f "$t/trusted/toolchain-allow-list.txt" ] ||
+    fail "trusted: not copied"
+  [ ! -w "$t/trusted/formal-approvals.json" ] || fail "trusted: copy is writable"
+  echo '{}' > "$t/elsewhere/approvals.json"
+  rm "$t/base/lean/approvals.json"; ln -s "$t/elsewhere/approvals.json" "$t/base/lean/approvals.json"
+  if "$guard" trusted "$t/base" lean/approvals.json lean/allow.txt "$t/trusted2" > /dev/null 2>&1; then
+    fail "trusted: accepted a linked approval record"
+  fi
+  if "$guard" trusted "$t/base" lean/approvals.json lean/missing.txt "$t/trusted3" > /dev/null 2>&1; then
+    fail "trusted: accepted a missing allow-list"
+  fi
+  chmod -R u+w "$t/trusted" "$t/trusted2" "$t/trusted3" 2> /dev/null || true
+  ok "ci guard: trusted inputs copied read-only; a link or a missing allow-list refused"
+
+  # The checkout: symbolic links, the project path, .lake.
+  fresh_change() {
+    rm -rf "$t/ws"; mkdir -p "$t/ws/change/lean/test/sub" "$t/ws/base/lean/test" "$t/ws/checker"
+    echo 'leanprover/lean4:v4.36.0' > "$t/ws/change/lean/test/lean-toolchain"
+    cp "$t/ws/change/lean/test/lean-toolchain" "$t/ws/base/lean/test/"
+  }
+  tree_refused() {
+    local why="$1" pp="${2:-lean/test}"
+    if "$guard" tree "$t/ws/change" "$pp" > "$t/out" 2> "$t/err"; then cat "$t/out" >&2; fail "tree accepted: $why"; fi
+    grep -qF -- "$why" "$t/err" || { cat "$t/err" >&2; fail "tree: refused without '$why'"; }
+  }
+  fresh_change
+  mkdir -p "$t/ws/change/lean/test/.lake/build/lib/lean" "$t/ws/change/lean/test/sub/.lake"
+  echo seeded > "$t/ws/change/lean/test/.lake/build/lib/lean/Wallet.olean"
+  ln -s ../README.md "$t/ws/change/lean/README.link"; echo readme > "$t/ws/change/README.md"
+  "$guard" tree "$t/ws/change" lean/test > "$t/out" 2> "$t/err" || { cat "$t/err" >&2; fail "tree refused a clean checkout"; }
+  [ "$(cat "$t/out")" = "$(cd "$t/ws/change/lean/test" && pwd -P)" ] || fail "tree: wrong project path $(cat "$t/out")"
+  [ -z "$(find "$t/ws/change/lean/test" -name .lake)" ] || fail "tree: a .lake was left"
+  "$guard" tree "$t/ws/change" . > "$t/out" 2> "$t/err" || { cat "$t/err" >&2; fail "tree refused project path ."; }
+  ok "ci guard: tree accepted; pre-seeded and nested .lake deleted"
+
+  fresh_change
+  ln -s ../../.. "$t/ws/change/lean/test/.lake"
+  tree_refused 'resolves outside the checkout'
+  fresh_change
+  rm -rf "$t/ws/change/lean/test"; ln -s ../../base/lean/test "$t/ws/change/lean/test"
+  tree_refused 'resolves outside the checkout'
+  fresh_change
+  rm -rf "$t/ws/change/lean"; ln -s ../base/lean "$t/ws/change/lean"
+  tree_refused 'resolves outside the checkout'
+  fresh_change
+  ln -s nowhere "$t/ws/change/lean/test/dangling"
+  tree_refused 'resolves nowhere'
+  fresh_change
+  mkdir -p "$t/ws/change/lean/test/.lake/gen"; ln -s .lake/gen "$t/ws/change/lean/test/src"
+  tree_refused 'into a .lake directory'
+  fresh_change
+  tree_refused 'is not a directory' lean/missing
+  fresh_change
+  mkdir -p "$t/ws/change/other"; echo keep > "$t/ws/change/other/keep"
+  ln -s ../../other "$t/ws/change/lean/test/.lake"
+  "$guard" tree "$t/ws/change" lean/test > /dev/null 2>&1 || fail "tree refused a .lake link inside the checkout"
+  [ ! -e "$t/ws/change/lean/test/.lake" ] && [ -f "$t/ws/change/other/keep" ] ||
+    fail "tree: a .lake link was followed, or not removed"
+  ok "ci guard: links out of the checkout, into base, nowhere or into .lake refused; a .lake link removed, not followed"
+
+  # The kernel check's verdict and the final verdict, read on the host.
+  local k='{"kind": "lean4-kernel-check", "kernel_check": {"source": "run", "result": "pass", "exit_code": 0, "reason": null}}'
+  echo "$k" > "$t/k.json"
+  "$guard" kernel "$t/k.json" 0 2> /dev/null || fail "kernel: refused a pass"
+  kernel_refused() {
+    echo "$1" > "$t/k2.json"
+    if "$guard" kernel "$t/k2.json" "${2:-0}" 2> /dev/null; then fail "kernel: accepted $1 (exit ${2:-0})"; fi
+  }
+  kernel_refused "$k" 2
+  kernel_refused "$(echo "$k" | jq -c '.kernel_check.result = "fail"')"
+  kernel_refused "$(echo "$k" | jq -c '.kernel_check.exit_code = 1')"
+  kernel_refused "$(echo "$k" | jq -c '.kernel_check.reason = "x"')"
+  kernel_refused "$(echo "$k" | jq -c 'del(.kind)')"
+  local r='{"result": "pass", "kernel_check": {"result": "pass"}, "violations": [], "inconclusive": [],
+            "declarations": [{"declaration": "A.a", "result": "pass"}, {"declaration": "A.b", "result": "pass"}]}'
+  echo "$r" > "$t/r.json"
+  echo '{"approved": {"A.a": {}, "A.b": {}}}' > "$t/a.json"
+  "$guard" verdict "$t/r.json" 0 "$t/a.json" 2> /dev/null || fail "verdict: refused a pass"
+  "$guard" verdict "$t/r.json" 0 "$t/absent.json" 2> /dev/null || fail "verdict: refused a pass without approvals"
+  verdict_refused() {
+    echo "$1" > "$t/r2.json"; echo "${3:-{\"approved\": {\"A.a\": {}}}}" > "$t/a2.json"
+    if "$guard" verdict "$t/r2.json" "${2:-0}" "$t/a2.json" 2> /dev/null; then fail "verdict: accepted $1 (exit ${2:-0})"; fi
+  }
+  verdict_refused "$r" 2
+  verdict_refused "$(echo "$r" | jq -c '.result = "inconclusive"')"
+  verdict_refused "$(echo "$r" | jq -c '.inconclusive = ["x"]')"
+  verdict_refused "$(echo "$r" | jq -c '.declarations[1].result = "fail"')"
+  verdict_refused "$(echo "$r" | jq -c '.declarations = []')"
+  verdict_refused "$r" 0 '{"approved": {"A.a": {}, "A.c": {}}}'
+  ok "ci guard: kernel and final verdicts checked on the host"
+
+  # The path classifier, on commits made without a work tree or hooks.
+  local repo="$t/repo"
+  git init -q "$repo"
+  export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+  export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+  commit_of() { # PARENT FILE... : PARENT's tree with each FILE written anew, each "-FILE" removed
+    local parent="$1" f; shift
+    (cd "$repo"
+     if [ -n "$parent" ]; then git read-tree "$parent"; else git read-tree --empty; fi
+     for f in "$@"; do
+       case "$f" in
+         -*) git rm -q --cached "${f#-}" ;;
+         *) git update-index --add --cacheinfo "100644,$(printf '%s %s\n' "$f" "$parent" | git hash-object -w --stdin),$f" ;;
+       esac
+     done
+     if [ -n "$parent" ]; then git commit-tree "$(git write-tree)" -p "$parent" -m c
+     else git commit-tree "$(git write-tree)" -m c; fi)
+  }
+  classified() { # WANT EVENT BASE HEAD
+    local got
+    got="$(cd "$repo" && EVENT_NAME="$2" BASE_SHA="$3" HEAD_SHA="$4" "$classify")"
+    [ "$got" = "lean=$1" ] || fail "changed.sh $2 $3..$4: $got, want lean=$1"
+  }
+  local c0 c1 c2 c3 c4 zero=0000000000000000000000000000000000000000
+  c0="$(commit_of '' README.md lean/x.lean)"
+  c1="$(commit_of "$c0" README.md go.mod)"
+  c2="$(commit_of "$c1" lean/x.lean)"
+  c3="$(commit_of "$c2" -lean/x.lean y.lean)"
+  c4="$(commit_of "$c3" .github/workflows/lean-check-reusable.yml)"
+  classified false push "$c0" "$c1"
+  classified false pull_request "$c0" "$c1"
+  classified true push "$c1" "$c2"
+  classified true push "$c2" "$c3"
+  classified true push "$c3" "$c4"
+  classified true push "$zero" "$c1"
+  classified true push '' "$c1"
+  classified true workflow_dispatch "$c0" "$c1"
+  classified true push 1111111111111111111111111111111111111111 "$c1"
+  ok "ci classifier: lean/ or its workflows changed, or anything undecided: true"
+
+  rm -rf "$t"
+}
+
 approve() {
   ensure_checker
   local tmp; tmp="$(mktemp -d)"
@@ -570,9 +751,11 @@ case "$cmd" in
   kernel) kernel_tests "${2:?DEST}" "${3:?OUTDIR}" "${4:?EXPECTED}" ;;
   audit) audit_tests "${2:?DEST}" "${3:?KERNELDIR}" "${4:?EXPECTED}" ;;
   approve) approve ;;
+  ci) ci_tests ;;
   all)
     expected=inconclusive
     if [ "$(uname -s)" = Linux ] && [ "${LEAN_SANDBOX_WORKS:-}" = 1 ]; then expected=pass; fi
+    ci_tests
     tmp="$(mktemp -d)"
     materialize "$tmp/wallet"
     kernel_tests "$tmp/wallet" "$tmp/kernel" "$expected"
@@ -580,5 +763,5 @@ case "$cmd" in
     rm -rf "$tmp"
     echo "all tests passed"
     ;;
-  *) echo "usage: $0 materialize|kernel|audit|approve|all ..." >&2; exit 3 ;;
+  *) echo "usage: $0 materialize|kernel|audit|approve|ci|all ..." >&2; exit 3 ;;
 esac
