@@ -3,12 +3,16 @@ package cli
 // Features implemented: cli/code
 
 import (
+	"errors"
 	"fmt"
+	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/specscore/specscore-cli/pkg/exitcode"
 	"github.com/specscore/specscore-cli/pkg/feature"
+	"github.com/specscore/specscore-cli/pkg/projectdef"
 	"github.com/specscore/specscore-cli/pkg/sourceref"
 	"github.com/spf13/cobra"
 )
@@ -40,7 +44,7 @@ This is a read-only command that scans the working tree and does not mutate anyt
 		Args: cobra.NoArgs,
 		RunE: runCodeDeps,
 	}
-	cmd.Flags().String("path", "**/*", "glob pattern to select files (e.g., pkg/**/*.go). Defaults to **/* (all files)")
+	cmd.Flags().String("path", "**/*", "glob pattern to select files (e.g., pkg/**/*.go). Defaults to **/*: every file git does not ignore, or every file outside git")
 	cmd.Flags().String("type", "", "filter results to a specific resource type: feature, plan, or doc")
 	cmd.Flags().Bool("check", false, "validate typed relations and Feature #REQ/#AC citations against local configured repositories (offline; no fetch)")
 	return cmd
@@ -60,6 +64,18 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return exitcode.InvalidArgsErrorf("invalid glob pattern %q: %v", pathPattern, err)
 	}
+	root, rootErr := feature.FindSpecRepoRoot(".")
+	if check {
+		// With no project at or above the working directory, nested projects
+		// are still found from the scanned files.
+		formalRoot := root
+		if rootErr != nil {
+			formalRoot = "."
+		}
+		if err := checkFormalConfigs(formalRoot, files); err != nil {
+			return err
+		}
+	}
 	if len(files) == 0 {
 		return nil
 	}
@@ -69,12 +85,14 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 		return exitcode.UnexpectedErrorf("scanning files: %v", err)
 	}
 	warnSkippedFiles(cmd, result.Skipped)
+	var resolverFor func(file string) *sourceref.LocalResolver
+	if rootErr == nil {
+		resolverFor = projectResolvers(root)
+	}
 	if check {
-		root, rootErr := feature.FindSpecRepoRoot(".")
 		if rootErr != nil {
 			return exitcode.UnexpectedErrorf("resolving project for --check: %v", rootErr)
 		}
-		resolverFor := projectResolvers(root)
 		files := make([]string, 0, len(result.FileRefs)+len(result.ParseErrors))
 		seenFiles := map[string]bool{}
 		for file := range result.FileRefs {
@@ -106,7 +124,7 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 					continue
 				}
 				if _, validateErr := resolver.ValidateFeatureCitation(ref); validateErr != nil {
-					failures = append(failures, fmt.Sprintf("%s: %s: %v", file, ref.Canonical(), validateErr))
+					failures = append(failures, fmt.Sprintf("%s: %s: %v", formalizesLocation(result, file, ref), ref.Canonical(), validateErr))
 				}
 			}
 		}
@@ -122,7 +140,69 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 	if output != "" {
 		_, _ = fmt.Fprint(w, output)
 	}
+	// The formalizes reverse index follows the listing. It concerns Feature
+	// REQs and ACs only, so a --type of plan or doc leaves it out.
+	if typeFilter == "" || typeFilter == "feature" {
+		var keyOf func(file string, ref *sourceref.Reference) string
+		if resolverFor != nil {
+			keyOf = func(file string, ref *sourceref.Reference) string { return resolverFor(file).TargetKey(ref) }
+		}
+		if index := sourceref.FormatFormalizesIndex(result, keyOf); index != "" {
+			// A formalizes link is a Feature citation, so the listing above
+			// is never empty when the index exists.
+			_, _ = fmt.Fprintln(w)
+			_, _ = fmt.Fprint(w, index)
+		}
+	}
 
+	return nil
+}
+
+// formalizesLocation is the file, followed by the lines of its formalizes
+// directives that name ref ("file:3,8"), so a missing REQ or AC is reported where
+// each formal proposition cites it. A reference no formalizes directive names is
+// reported by file alone, as every citation always was.
+func formalizesLocation(result *sourceref.ScanResult, file string, ref *sourceref.Reference) string {
+	var lines []string
+	for _, link := range result.Formalizes[file] {
+		if link.Target.Canonical() == ref.Canonical() {
+			lines = append(lines, strconv.Itoa(link.Line))
+		}
+	}
+	if len(lines) == 0 {
+		return file
+	}
+	return file + ":" + strings.Join(lines, ",")
+}
+
+// checkFormalConfigs fails when the specscore.yaml of any project the scan
+// visits carries a malformed `formal:` block
+// (repo-config#req:formal-block-shape): the working directory's project and the
+// nearest project of every scanned file, nested ones included, whichever
+// directory the command runs from. Any other config problem is left to the
+// checks that already report it, and a project with no `formal:` block is
+// untouched (repo-config#req:formal-block-optional).
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:formal-config-checked
+func checkFormalConfigs(root string, files []string) error {
+	rootOf := projectRootFinder(root)
+	roots := []string{root}
+	seen := map[string]bool{root: true}
+	for _, file := range files {
+		if r := rootOf(file); !seen[r] {
+			seen[r] = true
+			roots = append(roots, r)
+		}
+	}
+	for _, r := range roots {
+		_, err := projectdef.ReadFormalConfig(r)
+		// A specscore.yaml that cannot be parsed fails the check, naming the
+		// file and, when YAML reports one, its line. origin/main ignored that read error; a missing
+		// brace is an ordinary typo and must not pass.
+		_, formal := projectdef.AsFormalConfigError(err)
+		if formal || errors.Is(err, projectdef.ErrSpecConfigSyntax) {
+			return exitcode.InvalidStateErrorf("%s: %v", filepath.Join(r, projectdef.SpecConfigFile), err)
+		}
+	}
 	return nil
 }
 
@@ -135,6 +215,13 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
 func projectResolvers(fallback string) func(file string) *sourceref.LocalResolver {
 	return sourceref.ProjectResolvers("", fallback)
+}
+
+// projectRootFinder returns, for a scanned file, the root of the nearest
+// project enclosing it: the closest directory between the file and the working
+// directory with a specscore.yaml, else fallback.
+func projectRootFinder(fallback string) func(file string) string {
+	return sourceref.ProjectRootFinder("", fallback)
 }
 
 // warnSkippedFiles reports each file the scan skipped on stderr, in path

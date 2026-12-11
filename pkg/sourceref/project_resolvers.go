@@ -16,9 +16,24 @@ import (
 // Rehearse's requirement digests both resolve links this way.
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
 func ProjectResolvers(base, fallback string) func(file string) *LocalResolver {
+	rootOf := ProjectRootFinder(base, fallback)
 	byRoot := map[string]*LocalResolver{}
-	rootOf := map[string]string{} // a file's directory → its project's root
 	return func(file string) *LocalResolver {
+		root := rootOf(file)
+		if byRoot[root] == nil {
+			byRoot[root] = NewLocalResolver(filepath.Join(root, "spec"))
+		}
+		return byRoot[root]
+	}
+}
+
+// ProjectRootFinder returns, for a file relative to base, the root of the
+// nearest project enclosing it: the closest directory between the file and
+// base with a specscore.yaml, joined to base, else fallback. Roots are
+// remembered per directory.
+func ProjectRootFinder(base, fallback string) func(file string) string {
+	rootOf := map[string]string{} // a file's directory → its project's root
+	return func(file string) string {
 		dir := filepath.Dir(file)
 		root, known := rootOf[dir]
 		if !known {
@@ -31,9 +46,6 @@ func ProjectResolvers(base, fallback string) func(file string) *LocalResolver {
 			}
 			rootOf[dir] = root
 		}
-		if byRoot[root] == nil {
-			byRoot[root] = NewLocalResolver(filepath.Join(root, "spec"))
-		}
-		return byRoot[root]
+		return root
 	}
 }

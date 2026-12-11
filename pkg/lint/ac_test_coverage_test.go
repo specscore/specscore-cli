@@ -376,3 +376,13 @@ func TestACTestCoverage_PlanTreeErrors(t *testing.T) {
 		acWant(t, acCheck(t, sr, false), "orders#ac:x")
 	})
 }
+
+// A `formalizes` link to an AC in a test-file glob names no test: a formal
+// proposition does not verify the AC it states
+// (source-references#req:formalizes-source).
+func TestACTestCoverage_FormalizesDoesNotCover(t *testing.T) {
+	sr := gradeSpecRoot(t, acOptIn)
+	writeMD(t, sr, "features/orders/README.md", acFeatureDoc("Stable", "a", "b"))
+	writeRootFile(t, sr, "orders_test.go", "// specscore:"+"formalizes feature/orders#ac:a\n// specscore:"+"verifies feature/orders#ac:b\n")
+	acWant(t, acCheck(t, sr, false), "orders#ac:a")
+}
