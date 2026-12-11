@@ -172,6 +172,13 @@ jobs:
             "$guard" place "$GITHUB_WORKSPACE/change" "$PROJECT_PATH" "$RUNNER_TEMP/project-artifact"
           fi
           project="$("$guard" tree "$GITHUB_WORKSPACE/change" "$PROJECT_PATH")"
+          # Every later phase names the project by the path that was resolved
+          # and is mounted: an alias (a symbolic link on the way) does not
+          # exist in the audit container, which mounts only the project.
+          canonical="$("$guard" canonical "$GITHUB_WORKSPACE/change" "$project")"
+          if [ "$canonical" != "$PROJECT_PATH" ]; then
+            echo "::notice::project-path $PROJECT_PATH resolves to $canonical; the check and its report use $canonical"
+          fi
           [ -f "$project/lean-toolchain" ] || { echo "::error::no lean-toolchain in $PROJECT_PATH"; exit 1; }
           pin="$(tr -d '[:space:]' < "$project/lean-toolchain")"
           [ -n "$pin" ] || { echo "::error file=$PROJECT_PATH/lean-toolchain::empty lean-toolchain"; exit 1; }
@@ -183,11 +190,12 @@ jobs:
           if [ "$pin" != "$checker_pin" ]; then
             echo "::warning::the checker at $CHECKER_REF is tested on $checker_pin; building it on $pin"
           fi
-          # CHANGE_ROOT is the repository root that PROJECT_PATH is relative
-          # to, as a real path: the checker resolves the project path against
-          # it and refuses one that does not name the directory it checks.
+          # CHANGE_ROOT is the repository root that PROJECT_PATH_RESOLVED is
+          # relative to, as a real path: the checker resolves the project path
+          # against it and refuses one that does not name the directory it checks.
           {
             echo "PROJECT=$project"
+            echo "PROJECT_PATH_RESOLVED=$canonical"
             echo "CHANGE_ROOT=$(cd "$GITHUB_WORKSPACE/change" && pwd -P)"
             echo "LEAN_TOOLCHAIN=$pin"
           } >> "$GITHUB_ENV"
@@ -236,15 +244,13 @@ jobs:
 
       - name: Kernel check (lake check, in its build sandbox)
         timeout-minutes: 30
-        env:
-          PROJECT_PATH: ${{ steps.inputs.outputs.project_path }}
         run: |
           # The step's shell stops at the first failing command; the exit code
           # is wanted here instead.
           set +e -uo pipefail
           mkdir -p "$RUNNER_TEMP/report"
           kernel="$RUNNER_TEMP/report/kernel.json"
-          (cd "$PROJECT" && "$CHECKER" --kernel-check-only --repo-root "$CHANGE_ROOT" --project-path "$PROJECT_PATH") > "$kernel"
+          (cd "$PROJECT" && "$CHECKER" --kernel-check-only --repo-root "$CHANGE_ROOT" --project-path "$PROJECT_PATH_RESOLVED") > "$kernel"
           code=$?
           cat "$kernel"
           set -e
@@ -256,7 +262,6 @@ jobs:
         id: audit
         timeout-minutes: 20
         env:
-          PROJECT_PATH: ${{ steps.inputs.outputs.project_path }}
           MODULE_LIST: ${{ steps.inputs.outputs.modules }}
         run: |
           set +e -uo pipefail
@@ -291,7 +296,7 @@ jobs:
             -v "$PROJECT:$PROJECT:ro" -w "$PROJECT" \
             "$AUDIT_IMAGE" \
             /check/specscore-lean-check --kernel-check-report /kernel/kernel.json \
-              "${approvals[@]}" --repo-root "$CHANGE_ROOT" --project-path "$PROJECT_PATH" -- "${mods[@]}" > "$report"
+              "${approvals[@]}" --repo-root "$CHANGE_ROOT" --project-path "$PROJECT_PATH_RESOLVED" -- "${mods[@]}" > "$report"
           code=$?
           cat "$report"
           result="$(jq -r '.result // "none"' "$report" 2>/dev/null || echo none)"

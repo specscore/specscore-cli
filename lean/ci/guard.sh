@@ -155,6 +155,19 @@ tree() {
   printf '%s\n' "$preal"
 }
 
+# The repository-relative path of PROJECT, a real path that tree printed: the
+# project path with every symbolic link resolved, as the later phases see it
+# (the audit container mounts only PROJECT, so an alias does not exist there).
+canonical() {
+  local change="$1" preal="$2" croot
+  croot="$(cd "$change" && pwd -P)"
+  if [ "$preal" = "$croot" ]; then printf '.\n'; return; fi
+  case "$preal" in
+    "$croot"/?*) printf '%s\n' "${preal#"$croot"/}" ;;
+    *) die "project $preal is not inside the checkout $croot" ;;
+  esac
+}
+
 # jq -e over the one JSON document in FILE: a stream of several, or none, is
 # refused, so no check can be split across documents.
 one_doc() {
@@ -195,7 +208,8 @@ case "$cmd" in
   trusted) trusted "${2:?BASE}" "${3:?APPROVALS}" "${4:?ALLOW_LIST}" "${5:?DEST}" ;;
   place) place "${2:?CHANGE}" "${3:?PROJECT_PATH}" "${4:?ARTIFACT}" ;;
   tree) tree "${2:?CHANGE}" "${3:?PROJECT_PATH}" ;;
+  canonical) canonical "${2:?CHANGE}" "${3:?PROJECT}" ;;
   kernel) kernel "${2:?REPORT}" "${3:?EXIT_CODE}" ;;
   verdict) verdict "${2:?REPORT}" "${3:?EXIT_CODE}" "${4:?APPROVALS}" ;;
-  *) echo "usage: $0 inputs|trusted|place|tree|kernel|verdict ..." >&2; exit 3 ;;
+  *) echo "usage: $0 inputs|trusted|place|tree|canonical|kernel|verdict ..." >&2; exit 3 ;;
 esac
