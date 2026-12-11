@@ -13,6 +13,9 @@ type Relation string
 const (
 	RelationImplements Relation = "implements"
 	RelationVerifies   Relation = "verifies"
+	// RelationFormalizes links a formal proposition to the REQ or AC it states
+	// (source-references#req:formalizes-source).
+	RelationFormalizes Relation = "formalizes"
 	RelationReferences Relation = "references"
 )
 
@@ -26,7 +29,10 @@ type Directive struct {
 }
 
 var (
-	directiveRe        = regexp.MustCompile(`\bspecscore:(implements|verifies|references)\s+([^\s]+)`)
+	directiveRe = regexp.MustCompile(`\bspecscore:(implements|verifies|references)\s+([^\s]+)`)
+	// formalizesRe matches a directive only directly after a comment prefix,
+	// capturing its target ("" when it is missing).
+	formalizesRe       = regexp.MustCompile(`^\s*(?://|#|--|/\*|\*|%|;)\s*specscore:formalizes(?:\s+([^\s]+))?(?:\s|$)`)
 	unknownDirectiveRe = regexp.MustCompile(`\bspecscore:([A-Za-z][A-Za-z-]*)\s+(?:(?:https://specscore\.org/)|(?:specscore:)|(?:feature|plan|doc)/)`)
 )
 
@@ -35,6 +41,17 @@ var (
 // a short reference, a specscore authority reference, or a canonical
 // https://specscore.org URL.
 func ParseDirective(line string) (*Directive, error) {
+	if m := formalizesRe.FindStringSubmatch(line); m != nil {
+		if m[1] == "" {
+			return nil, fmt.Errorf("malformed specscore directive: expected relation and target")
+		}
+		target, err := parseDirectiveTarget(m[1])
+		if err != nil {
+			return nil, err
+		}
+		return &Directive{Relation: RelationFormalizes, Target: target}, nil
+	}
+	// Any other line goes to the original parser unchanged, byte for byte.
 	if m := directiveRe.FindStringSubmatch(line); m != nil {
 		target, err := parseDirectiveTarget(m[2])
 		if err != nil {
@@ -108,6 +125,10 @@ func ValidateRelationTarget(relation Relation, target *Reference) error {
 	case RelationVerifies:
 		if target.Type != "feature" || (!hasFragmentPrefix(target.Fragment, "req") && !hasFragmentPrefix(target.Fragment, "ac")) {
 			return fmt.Errorf("verifies target must be an AC or REQ")
+		}
+	case RelationFormalizes:
+		if target.Type != "feature" || (!hasFragmentPrefix(target.Fragment, "req") && !hasFragmentPrefix(target.Fragment, "ac")) {
+			return fmt.Errorf("formalizes target must be a REQ or an AC")
 		}
 	default:
 		return fmt.Errorf("unknown source relation %q", relation)

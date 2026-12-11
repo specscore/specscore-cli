@@ -82,6 +82,36 @@ func (r *LocalResolver) ValidateFeatureCitation(ref *Reference) ([]byte, error) 
 	return r.validateFeatureCitation(ref, featureAnchorExists)
 }
 
+// TargetKey identifies what a Feature citation names, independent of how it is
+// spelled: the absolute Feature directory it resolves to plus the normalised
+// fragment and any revision pin. A short link and a same-repository URL to one heading share a key;
+// the same short link in two nested projects does not. A citation that does not
+// resolve to a place is keyed by its canonical form.
+func (r *LocalResolver) TargetKey(ref *Reference) string {
+	fallback := ref.CanonicalTyped()
+	root, _, cross, err := r.targetRoots(ref)
+	if err != nil {
+		return fallback
+	}
+	path := ref.ResolvedPath
+	if !cross {
+		if root, path, _, err = r.sameRepoTarget(ref); err != nil {
+			return fallback
+		}
+	}
+	// Abs fails only when the working directory is gone; the key then stays
+	// relative, which still tells two targets apart.
+	dir, _ := filepath.Abs(filepath.Join(root, filepath.FromSlash(path)))
+	// A revision pin reads other bytes than the working tree. It precedes the
+	// fragment, so no fragment can spell one: a key has its first `#` before
+	// any `?ref=` only when it is unpinned.
+	pin := ""
+	if ref.Ref != "" {
+		pin = "?ref=" + ref.Ref
+	}
+	return filepath.ToSlash(dir) + pin + "#" + normalizeTypedFragment(ref.Fragment)
+}
+
 func (r *LocalResolver) validateFeatureCitation(ref *Reference, validateAnchor func(string, string) error) ([]byte, error) {
 	if ref == nil || ref.Type != "feature" {
 		return nil, fmt.Errorf("target is not a Feature")

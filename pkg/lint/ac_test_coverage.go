@@ -293,6 +293,12 @@ func acKeyFromLine(line, self, prefix string) (string, bool) {
 	if d == nil || sourceref.ValidateDirective(d) != nil {
 		return "", false
 	}
+	// A formal proposition states an AC; it neither implements nor verifies
+	// it, so a `formalizes` link never names the AC as tested
+	// (source-references#req:formalizes-source).
+	if d.Relation == sourceref.RelationFormalizes {
+		return "", false
+	}
 	ref := d.Target
 	if ref.Type != "feature" || (ref.CrossRepoSuffix != "" && strings.TrimPrefix(ref.CrossRepoSuffix, "@") != self) {
 		return "", false
