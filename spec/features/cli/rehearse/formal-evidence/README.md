@@ -203,8 +203,9 @@ approval is `reconfirm`. `specscore rehearse requirement-digests <approvals-file
 [--project-path <path>]` writes them: for each approved declaration it adds or
 refreshes the digest of each `formalizes` link, defined and resolved as above, from
 the formal project at `--project-path` (repository-relative; by default the record's
-directory). It keeps every other value as written, writes the same bytes on a second
-run, and approves nothing: it records the current text for a person to review and
+directory). It keeps every other value as written but lays the file out again
+(indented, keys sorted), so its first run on a record the Lean checker wrote changes
+every line; it writes the same bytes on a second run, and approves nothing: it records the current text for a person to review and
 commit with the record. A link that does not resolve is never recorded: the command
 names each such declaration and link, writes nothing and exits 3; a record it cannot
 read, or a project outside the repository, exits 2. The Lean checker reads the record

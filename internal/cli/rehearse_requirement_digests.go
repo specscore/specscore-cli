@@ -30,6 +30,7 @@ AC its formalizes links name, resolved as Rehearse resolves them. It records the
 current text for a person to review and commit with the record; it approves
 nothing. A Rehearse run compares the text with the committed digests: a wording
 change, or a record without them, shows statement approval as reconfirm.
+Values are kept as written; the file is laid out again (indented, keys sorted).
 
 --write-approvals rewrites the record without the digests: run this command
 again after it. A link that does not resolve is never recorded: the command

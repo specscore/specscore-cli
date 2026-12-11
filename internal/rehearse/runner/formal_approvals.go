@@ -125,7 +125,8 @@ func approvedRequirementDigests(root, sha string, recorded FormalInputs) map[str
 // links name, resolved as a Rehearse run resolves them from the formal
 // project at project (repository-relative; "" for the record's directory).
 // It records the current text for a person to review and commit; it approves
-// nothing. Every other value is kept as written. When a link does not
+// nothing. Every other value is kept as written; the file is laid out again
+// (indented, keys sorted). When a link does not
 // resolve, it writes nothing and returns the declaration and link pairs
 // ("<declaration> <link>"), sorted.
 func RecordRequirementDigests(file, project string) (unresolved []string, err error) {
