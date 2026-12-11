@@ -315,11 +315,24 @@ func CanRead(att ResultAttestation, policy PolicyMetadata, nowUnix int64) error 
 }
 
 // DeriveEvidenceClass deterministically computes field 11 (evidence_class)
-// from the runner's own facts; a caller never supplies the class. A formal
-// model check derives only model_proved or proposed_unapproved; every other
-// artifact kind derives from its determinism class as before, and never
-// model_proved.
-func DeriveEvidenceClass(in EvidenceInputs) string {
+// from the runner's own facts; a caller never supplies the class. It keeps
+// its original signature for existing callers and delegates to
+// DeriveEvidenceClassFromInputs. It carries no tree state, so a formal model
+// check derived through it is never model_proved.
+func DeriveEvidenceClass(artifactKind, determinismClass, outcome string, humanApproved bool) string {
+	return DeriveEvidenceClassFromInputs(EvidenceInputs{
+		ArtifactKind:     artifactKind,
+		DeterminismClass: determinismClass,
+		Outcome:          outcome,
+		HumanApproved:    humanApproved,
+	})
+}
+
+// DeriveEvidenceClassFromInputs is DeriveEvidenceClass over EvidenceInputs.
+// A formal model check derives only model_proved or proposed_unapproved;
+// every other artifact kind derives from its determinism class as before,
+// and never model_proved.
+func DeriveEvidenceClassFromInputs(in EvidenceInputs) string {
 	normOutcome := strings.ToLower(strings.TrimSpace(in.Outcome))
 	passed := normOutcome == "passed" || normOutcome == "pass" || normOutcome == "verified" || normOutcome == "success"
 	if in.ArtifactKind == ArtifactKindFormalModel {
@@ -353,9 +366,21 @@ func DeriveEvidenceClass(in EvidenceInputs) string {
 }
 
 // ValidateEvidenceClass rejects any caller-supplied evidence_class that does
-// not match the value derived by DeriveEvidenceClass.
-func ValidateEvidenceClass(in EvidenceInputs, claimed string) error {
-	want := DeriveEvidenceClass(in)
+// not match the value derived by DeriveEvidenceClass. It keeps its original
+// signature and delegates to ValidateEvidenceClassFromInputs.
+func ValidateEvidenceClass(artifactKind, determinismClass, outcome string, humanApproved bool, claimed string) error {
+	return ValidateEvidenceClassFromInputs(EvidenceInputs{
+		ArtifactKind:     artifactKind,
+		DeterminismClass: determinismClass,
+		Outcome:          outcome,
+		HumanApproved:    humanApproved,
+	}, claimed)
+}
+
+// ValidateEvidenceClassFromInputs rejects a claimed evidence_class that does
+// not match DeriveEvidenceClassFromInputs.
+func ValidateEvidenceClassFromInputs(in EvidenceInputs, claimed string) error {
+	want := DeriveEvidenceClassFromInputs(in)
 	if claimed != want {
 		return fmt.Errorf("evidence_class %q rejected: derived class is %q", claimed, want)
 	}

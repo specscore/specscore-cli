@@ -226,15 +226,15 @@ func TestDeriveAndValidateEvidenceClass(t *testing.T) {
 		{EvidenceInputs{ArtifactKind: "F:rehearse", DeterminismClass: DeterminismPureDeterministic, Outcome: "pass", HumanApproved: true, CleanTree: true}, EvidenceDeterministicallyVerified},
 	}
 	for _, c := range cases {
-		if got := DeriveEvidenceClass(c.in); got != c.want {
+		if got := DeriveEvidenceClassFromInputs(c.in); got != c.want {
 			t.Errorf("DeriveEvidenceClass(%+v) = %q, want %q", c.in, got, c.want)
 		}
 	}
 
-	if err := ValidateEvidenceClass(EvidenceInputs{ArtifactKind: "F:rehearse", DeterminismClass: DeterminismBoundedStochastic, Outcome: "passed"}, EvidenceDeterministicallyVerified); err == nil {
+	if err := ValidateEvidenceClassFromInputs(EvidenceInputs{ArtifactKind: "F:rehearse", DeterminismClass: DeterminismBoundedStochastic, Outcome: "passed"}, EvidenceDeterministicallyVerified); err == nil {
 		t.Fatal("caller-forged deterministically_verified must be rejected")
 	}
-	if err := ValidateEvidenceClass(EvidenceInputs{ArtifactKind: "A:codegraph", DeterminismClass: DeterminismPureDeterministic, Outcome: "passed"}, EvidenceDeterministicallyVerified); err != nil {
+	if err := ValidateEvidenceClassFromInputs(EvidenceInputs{ArtifactKind: "A:codegraph", DeterminismClass: DeterminismPureDeterministic, Outcome: "passed"}, EvidenceDeterministicallyVerified); err != nil {
 		t.Fatalf("valid derived class rejected: %v", err)
 	}
 }
@@ -242,7 +242,7 @@ func TestDeriveAndValidateEvidenceClass(t *testing.T) {
 // specscore:verifies feature/cli/rehearse/formal-evidence#ac:model-proved-derived-not-supplied — the one derivation seam gives model_proved only to a passing, fully approved formal model check on a clean tree, and never an implementation class
 func TestDeriveEvidenceClassFormalModel(t *testing.T) {
 	proved := EvidenceInputs{ArtifactKind: ArtifactKindFormalModel, DeterminismClass: DeterminismPureDeterministic, Outcome: "pass", HumanApproved: true, CleanTree: true}
-	if got := DeriveEvidenceClass(proved); got != EvidenceModelProved {
+	if got := DeriveEvidenceClassFromInputs(proved); got != EvidenceModelProved {
 		t.Fatalf("passing approved clean model check = %q, want model_proved", got)
 	}
 	unapproved := proved
@@ -261,29 +261,47 @@ func TestDeriveEvidenceClassFormalModel(t *testing.T) {
 		"unapproved": unapproved, "dirty": dirty, "failed": failed,
 		"inconclusive": inconclusive, "stochastic": stochastic, "discovered": discovered,
 	} {
-		if got := DeriveEvidenceClass(in); got != EvidenceProposedUnapproved {
+		if got := DeriveEvidenceClassFromInputs(in); got != EvidenceProposedUnapproved {
 			t.Errorf("%s model check = %q, want proposed_unapproved", name, got)
 		}
 	}
 	// A caller claiming model_proved, or an implementation class, for a model
 	// check that did not earn it is rejected.
-	if err := ValidateEvidenceClass(dirty, EvidenceModelProved); err == nil {
+	if err := ValidateEvidenceClassFromInputs(dirty, EvidenceModelProved); err == nil {
 		t.Error("model_proved claimed for a dirty run must be rejected")
 	}
-	if err := ValidateEvidenceClass(proved, EvidenceDeterministicallyVerified); err == nil {
+	if err := ValidateEvidenceClassFromInputs(proved, EvidenceDeterministicallyVerified); err == nil {
 		t.Error("deterministically_verified claimed for a model check must be rejected")
 	}
-	if err := ValidateEvidenceClass(proved, EvidenceModelProved); err != nil {
+	if err := ValidateEvidenceClassFromInputs(proved, EvidenceModelProved); err != nil {
 		t.Errorf("derived model_proved rejected: %v", err)
 	}
 }
 
 // TestCanReadKnowsModelProved: a cache entry carrying model_proved is a known
-// class for this reader. An older reader's closed set lacks it and refuses the
-// entry (see TestCanReadOlderReaderRejectsModelProved).
+// class for this reader. Rehearse never writes one: formal scenarios bypass
+// the cache.
 func TestCanReadKnowsModelProved(t *testing.T) {
 	att := ResultAttestation{ActionDigest: "a", OutputDigest: "b", EvidenceClass: EvidenceModelProved}
 	if err := CanRead(att, PolicyMetadata{VisibilityScope: VisibilityRepository}, 1); err != nil {
 		t.Fatalf("CanRead(model_proved) = %v, want nil", err)
+	}
+}
+
+// The original signatures stay for callers outside the CLI (review finding
+// 6) and delegate to the EvidenceInputs forms; without tree state a formal
+// model check never derives model_proved through them.
+func TestDeriveEvidenceClassOriginalSignatures(t *testing.T) {
+	if got := DeriveEvidenceClass("A:codegraph", DeterminismPureDeterministic, "passed", false); got != EvidenceDeterministicallyVerified {
+		t.Fatalf("DeriveEvidenceClass = %q", got)
+	}
+	if got := DeriveEvidenceClass(ArtifactKindFormalModel, DeterminismPureDeterministic, "pass", true); got != EvidenceProposedUnapproved {
+		t.Fatalf("formal model check without tree state = %q", got)
+	}
+	if err := ValidateEvidenceClass("A:codegraph", DeterminismPureDeterministic, "passed", false, EvidenceDeterministicallyVerified); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateEvidenceClass(ArtifactKindFormalModel, DeterminismPureDeterministic, "pass", true, EvidenceModelProved); err == nil {
+		t.Fatal("model_proved without tree state must be rejected")
 	}
 }
