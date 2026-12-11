@@ -63,7 +63,7 @@ Each scenario run owns a **context bag** — an ordered map of string variables 
 
 #### REQ: run-report
 
-The human report is one line per scenario — status (`pass`/`fail`/`skipped`/`no-steps`), file path, its `Verifies:` AC ids, duration — plus a totals line. `--format json` emits an array of `{file, status, verifies[], duration_ms, bag:{}, steps:[{kind, status, detail}]}`. Exit code: 0 when no scenario failed; 1 when any failed; 2 on usage/config errors — including when discovery matches zero scenario files (an empty run is a config error, not a pass).
+The human report is one line per scenario — status (`pass`/`fail`/`inconclusive`/`skipped`/`no-steps`, where `skipped` marks a scenario `--filter` left out), file path, its `Verifies:` AC ids, duration — plus a totals line. `--format json` emits an array of `{file, status, verifies[], duration_ms, bag:{}, steps:[{kind, status, detail}]}`. Exit code: 0 when no scenario failed or was inconclusive; 1 when any failed or was inconclusive; 2 on usage/config errors — including when discovery matches zero scenario files (an empty run is a config error, not a pass).
 
 ### Corpus gate
 
@@ -81,7 +81,7 @@ The 11 committed Studio scenarios under `spec/features/cli/studio/index/_tests/`
 
 ## Error Handling & Failure Modes
 
-Missing path → exit 2. Unparsable scenario file → reported `fail` with parse detail (not a run abort). Missing hurl binary → per-scenario `skipped` + warning. DSN/driver unsupported → step fail with actionable message. Panic in a block executor → recovered, step fail.
+Missing path → exit 2. Unparsable scenario file → reported `fail` with parse detail (not a run abort). Missing hurl binary, or a command a bash step needs → per-scenario `inconclusive` naming it, and the run exits non-zero. DSN/driver unsupported → step fail with actionable message. Panic in a block executor → recovered, step fail.
 
 ## Testing Strategy
 

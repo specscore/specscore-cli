@@ -385,14 +385,16 @@ func renderHumanWithFilter(w io.Writer, reports []runner.ScenarioReport, filterA
 				_, _ = fmt.Fprintf(w, "    %s\n", line)
 			}
 		}
-		if r.Status != runner.StatusFail {
+		if r.Status == runner.StatusSkipped {
 			continue
 		}
 		for _, s := range r.Steps {
-			if s.Status != runner.StatusFail {
+			if s.Status != r.Status {
 				continue
 			}
-			writeFilterIndented(w, fmt.Sprintf("%s step: %s", s.Kind, s.Detail))
+			if s.Status == runner.StatusFail {
+				writeFilterIndented(w, fmt.Sprintf("%s step: %s", s.Kind, s.Detail))
+			}
 			writeFilterIndented(w, s.Output)
 		}
 	}

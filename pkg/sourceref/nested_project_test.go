@@ -25,6 +25,8 @@ func nestedRepo(t *testing.T) string {
 		"examples/stray/spec/features/x/README.md":  "# Feature: X\n\n#### REQ: y\n",
 		"vendor/other/specscore.yaml":               projectdef.SchemaHeader + "\nproject:\n  title: Other\n  host: example.com\n  org: acme\n  repo: other\n",
 		"vendor/other/spec/features/o/README.md":    "# Feature: O\n\n#### REQ: z\n",
+		"vendor/partial/specscore.yaml":             projectdef.SchemaHeader + "\nproject:\n  title: Partial\n  repo: partial\n",
+		"vendor/partial/spec/features/p/README.md":  "# Feature: P\n\n#### REQ: q\n",
 	})
 	runGitIn(t, root, "init", "-b", "main")
 	runGitIn(t, root, "config", "user.email", "nested@example.test")
@@ -89,6 +91,9 @@ func TestRepositoryLocation(t *testing.T) {
 		// A project declaring an identity other than the checkout's is its own
 		// repository root.
 		{filepath.Join(root, "vendor", "other"), filepath.Join(root, "vendor", "other"), ""},
+		// A partial declaration completes from the origin field by field:
+		// repo "partial" makes github.com/acme/partial, not the checkout's.
+		{filepath.Join(root, "vendor", "partial"), filepath.Join(root, "vendor", "partial"), ""},
 	}
 	for _, c := range cases {
 		gotRoot, gotPrefix := RepositoryLocation(c.project)
@@ -141,7 +146,6 @@ func TestLocalResolver_NestedProject(t *testing.T) {
 	check(nested, url+"examples/w/spec/features/credit#req:gone", "missing exact heading")
 	check(nested, url+"examples/stray/spec/features/x#req:y", "no SpecsCore project")
 	check(nested, "feature/core#req:base", "does not resolve")
-	check(nested, url+"examples/../../outside/spec/features/x#req:y", "escapes")
 
 	top := filepath.Join(root, "spec")
 	check(top, url+"examples/w/spec/features/credit#req:paid", "")
@@ -150,4 +154,45 @@ func TestLocalResolver_NestedProject(t *testing.T) {
 	vendored := filepath.Join(root, "vendor", "other", "spec")
 	check(vendored, "https://specscore.org/example.com/acme/other/spec/features/o#req:z", "")
 	check(vendored, "feature/o#req:z", "")
+
+	partial := filepath.Join(root, "vendor", "partial", "spec")
+	check(partial, "https://specscore.org/github.com/acme/partial/spec/features/p#req:q", "")
+
+	// Parsing rejects . and .. segments; a Reference built in code that
+	// still climbs out of the checkout is refused.
+	escaping := &Reference{ResolvedPath: "examples/../../outside/spec/features/x", CrossRepoSuffix: "@github.com/acme/mono", Type: "feature", Fragment: "req:y"}
+	if _, err := NewLocalResolver(nested).ValidateFeatureCitation(escaping); err == nil || !strings.Contains(err.Error(), "escapes") {
+		t.Errorf("escaping project path: %v", err)
+	}
+}
+
+// A project found by its spec/features/ tree, with no specscore.yaml, sits at
+// its checkout's root: a pinned short form reads spec/features/<slug> from
+// that commit, as it did before nested projects.
+func TestLocalResolver_ProjectWithoutConfigPinnedRef(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{"spec/features/core/README.md": "# Feature: Core\n\n#### REQ: base\n"})
+	runGitIn(t, root, "init", "-b", "main")
+	runGitIn(t, root, "config", "user.email", "nested@example.test")
+	runGitIn(t, root, "config", "user.name", "nested test")
+	runGitIn(t, root, "add", ".")
+	runGitIn(t, root, "commit", "-m", "fixture")
+	head, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := mustDirective(t, "// "+"specscore:implements specscore:feature/core?ref="+strings.TrimSpace(string(head))+"#req:base")
+	if _, err := NewLocalResolver(filepath.Join(root, "spec")).ValidateFeatureCitation(d.Target); err != nil {
+		t.Errorf("pinned short form in a project without specscore.yaml: %v", err)
+	}
+}
+
+// A URL path is a path inside the repository: . and .. segments are refused
+// when parsing, as the authority form already refuses unsafe segments.
+func TestParseReference_URLRejectsDotSegments(t *testing.T) {
+	for _, path := range []string{"examples/../w/spec/features/x", "./spec/features/x", "spec/features/./x", "spec/features/x/.."} {
+		if ref, err := ParseReference("https://specscore.org/github.com/acme/mono/" + path + "#req:y"); err == nil {
+			t.Errorf("%s: parsed as %+v, want an error", path, ref)
+		}
+	}
 }

@@ -80,15 +80,17 @@ func (*Executor) Run(ctx blocks.StepCtx) blocks.StepResult {
 	return res
 }
 
-// commandNotFound matches bash's report for a command it cannot find, such as
-// "bash: line 2: lake: command not found".
-var commandNotFound = regexp.MustCompile(`(?m)^bash: (?:line \d+: )?(.+): command not found$`)
+// commandNotFound matches a shell's report for a command it cannot find, from
+// the step's own bash or from a script the step runs, such as
+// "bash: line 2: lake: command not found" or
+// "./run.sh: line 4: lake: command not found".
+var commandNotFound = regexp.MustCompile(`(?m)^[^:\n]+: (?:line \d+: )?(.+): command not found$`)
 
 // missingCommand reports whether runErr means the step could not run because
 // a binary it needs is missing: bash itself is not on PATH, or bash exited
 // with 127, its "command not found" status. The detail names the binary when
-// bash reported it; with several, the last one is the command that stopped
-// the step.
+// a shell reported it; with several, the last one is the command that stopped
+// the step, and an earlier miss the step tolerated is not.
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run#req:bash-block
 func missingCommand(runErr error, output string) (string, bool) {
 	if errors.Is(runErr, exec.ErrNotFound) {

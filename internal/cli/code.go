@@ -138,13 +138,19 @@ func runCodeDeps(cmd *cobra.Command, _ []string) error {
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
 func projectResolvers(fallback string) func(file string) *sourceref.LocalResolver {
 	byRoot := map[string]*sourceref.LocalResolver{}
+	rootOf := map[string]string{} // a file's directory → its project's root
 	return func(file string) *sourceref.LocalResolver {
-		root := fallback
-		for dir := filepath.Dir(file); dir != "." && dir != string(filepath.Separator); dir = filepath.Dir(dir) {
-			if _, err := os.Stat(filepath.Join(dir, projectdef.SpecConfigFile)); err == nil {
-				root = dir
-				break
+		dir := filepath.Dir(file)
+		root, known := rootOf[dir]
+		if !known {
+			root = fallback
+			for d := dir; d != "." && d != string(filepath.Separator); d = filepath.Dir(d) {
+				if _, err := os.Stat(filepath.Join(d, projectdef.SpecConfigFile)); err == nil {
+					root = d
+					break
+				}
 			}
+			rootOf[dir] = root
 		}
 		if byRoot[root] == nil {
 			byRoot[root] = sourceref.NewLocalResolver(filepath.Join(root, "spec"))

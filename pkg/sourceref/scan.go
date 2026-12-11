@@ -191,9 +191,10 @@ func ExpandGlobPattern(pattern string) ([]string, error) {
 	if !inGit {
 		candidates = walkFiles()
 	}
+	match := globMatcher(pattern)
 	var matches []string
 	for _, path := range candidates {
-		if ok, _ := matchGlobPattern(path, pattern); ok {
+		if match(path) && isRegularFile(path) {
 			matches = append(matches, path)
 		}
 	}
@@ -201,14 +202,23 @@ func ExpandGlobPattern(pattern string) ([]string, error) {
 	return matches, nil
 }
 
+// isRegularFile reports whether path, following a symlink, is a regular file.
+// A symlink to a directory, a dangling symlink, a FIFO, or an index entry
+// missing from the working tree cannot be read as a file, and a FIFO would
+// block the read, so none of them is scanned.
+func isRegularFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
 // gitListFilesFn is a seam over gitListFiles for tests.
 var gitListFilesFn = gitListFiles
 
-// gitListFiles asks git for the files below the working directory that it
+// gitListFiles asks git for the paths below the working directory that it
 // does not ignore. It reports false when the working directory is not inside a
-// git work tree or git cannot run, so the caller falls back to walkFiles.
-// Index entries missing from the working tree, and directories such as
-// submodule checkouts, are dropped: only files that exist are scanned.
+// git work tree or git cannot run, so the caller falls back to walkFiles. The
+// caller keeps only regular files: index entries missing from the working
+// tree and submodule checkouts are dropped there.
 // specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:ignored-files-excluded
 func gitListFiles() ([]string, bool) {
 	out, err := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard").Output()
@@ -222,9 +232,6 @@ func gitListFiles() ([]string, bool) {
 			continue
 		}
 		seen[path] = true
-		if info, statErr := os.Lstat(path); statErr != nil || info.IsDir() {
-			continue
-		}
 		files = append(files, filepath.ToSlash(path))
 	}
 	return files, true
@@ -250,22 +257,30 @@ func walkFiles() []string {
 // Supports * and ? (matching within a single path segment) and ** (matching
 // across segments, including zero segments).
 func matchGlobPattern(path string, pattern string) (bool, error) {
-	if pattern == "**/*" || pattern == "**" {
-		return true, nil
+	if !strings.Contains(pattern, "**") {
+		if _, err := filepath.Match(pattern, path); err != nil {
+			return false, err
+		}
 	}
+	return globMatcher(pattern)(path), nil
+}
 
-	// Patterns containing "**" need a matcher that lets it span "/" separators,
-	// which filepath.Match cannot do. Translate them to an anchored regexp.
-	if strings.Contains(pattern, "**") {
-		re := doubleStarRegexp(pattern)
-		return re.MatchString(path), nil
+// globMatcher compiles a glob pattern, already validated, into a matcher, so
+// a scan compiles a "**" pattern once rather than once per file.
+func globMatcher(pattern string) func(string) bool {
+	switch {
+	case pattern == "**/*" || pattern == "**":
+		return func(string) bool { return true }
+	case strings.Contains(pattern, "**"):
+		// "**" must span "/" separators, which filepath.Match cannot do, so
+		// it is translated to an anchored regexp.
+		return doubleStarRegexp(pattern).MatchString
+	default:
+		return func(path string) bool {
+			matched, _ := filepath.Match(pattern, path)
+			return matched
+		}
 	}
-
-	matched, err := filepath.Match(pattern, path)
-	if err != nil {
-		return false, err
-	}
-	return matched, nil
 }
 
 // doubleStarRegexp compiles a glob pattern containing "**" into an anchored

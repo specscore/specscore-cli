@@ -186,6 +186,13 @@ func parseExpandedURL(url, urlPrefix string) (*Reference, error) {
 			return nil, fmt.Errorf("invalid expanded URL format: unsafe authority segment")
 		}
 	}
+	// The path is a path inside the repository: a "." or ".." segment would
+	// give one target two addresses, so it is refused.
+	for _, segment := range parts[3:] {
+		if segment == "." || segment == ".." {
+			return nil, fmt.Errorf("invalid expanded URL format: %q segment in the repository path", segment)
+		}
+	}
 	resolvedPath := strings.Join(parts[3:], "/")
 	crossRepoSuffix := fmt.Sprintf("@%s/%s/%s", host, org, repo)
 	refType := inferType(resolvedPath)

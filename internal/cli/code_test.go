@@ -326,15 +326,19 @@ func TestCodeDeps_CheckSkipsIgnoredAndOverlongFiles(t *testing.T) {
 // writeNestedMonorepo builds a git repository (origin github.com/acme/mono)
 // with a root project and a nested project at examples/w that has its own
 // specscore.yaml, spec tree and Go source citing its Feature by canonical URL.
-func writeNestedMonorepo(t *testing.T, citation string) string {
+func writeNestedMonorepo(t *testing.T, citations ...string) string {
 	t.Helper()
 	root := t.TempDir()
+	directives := ""
+	for _, citation := range citations {
+		directives += "// " + "specscore:implements " + citation + "\n"
+	}
 	for rel, body := range map[string]string{
 		"specscore.yaml":                            "project:\n  title: Root\n",
 		"spec/features/core/README.md":              "# Feature: Core\n\n#### REQ: base\n",
 		"examples/w/specscore.yaml":                 "project:\n  title: W\n",
 		"examples/w/spec/features/credit/README.md": "# Feature: Credit\n\n#### REQ: paid\n",
-		"examples/w/go/credits.go":                  "package credits\n\n// " + "specscore:implements " + citation + "\nfunc Pay() {}\n",
+		"examples/w/go/credits.go":                  "package credits\n\n" + directives + "func Pay() {}\n",
 	} {
 		p := filepath.Join(root, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -357,10 +361,12 @@ func writeNestedMonorepo(t *testing.T, citation string) string {
 
 // The Lean wallet failure: a nested project's links resolve against the
 // nearest enclosing project, whether code deps runs from the repository root
-// with --path or from inside the nested project.
+// with --path or from inside the nested project. The short form is relative
+// to that project, so from the repository root it resolves only when the
+// file's own project resolves it.
 // specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:nested-project-links-resolve
 func TestCodeDeps_CheckNestedProject(t *testing.T) {
-	root := writeNestedMonorepo(t, "https://specscore.org/github.com/acme/mono/examples/w/spec/features/credit#req:paid")
+	root := writeNestedMonorepo(t, "https://specscore.org/github.com/acme/mono/examples/w/spec/features/credit#req:paid", "specscore:feature/credit#req:paid")
 	withCwd(t, root)
 	if _, errOut, err := runCode(t, "deps", "--check", "--path", "examples/w/go/**/*.go"); err != nil {
 		t.Fatalf("from the repository root: %v\n%s", err, errOut)

@@ -176,6 +176,20 @@ func TestRun_MissingCommandIsInconclusive(t *testing.T) {
 	}
 }
 
+// The missing command is named from whichever program reported it: a script
+// the step runs prints "./run.sh: line 2: <cmd>: command not found". An
+// earlier, tolerated miss of an optional tool does not take its place.
+func TestRun_MissingCommandInNestedScriptIsNamed(t *testing.T) {
+	body := "rehearse-optional-tool || true\nprintf '#!/usr/bin/env bash\\nrehearse-needed-tool\\n' > run.sh\nchmod +x run.sh\n./run.sh"
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", res.Status, res.Detail)
+	}
+	if !strings.Contains(res.Detail, `"rehearse-needed-tool"`) {
+		t.Errorf("detail must name the command that stopped the step: %q\n%s", res.Detail, res.Output)
+	}
+}
+
 // An exit 127 without bash's "command not found" line is still the
 // command-not-found status: inconclusive, without a command name.
 func TestRun_Exit127IsInconclusive(t *testing.T) {

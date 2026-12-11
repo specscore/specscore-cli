@@ -107,3 +107,37 @@ func TestLint_RoutedPlansDirNotYetCreated(t *testing.T) {
 		}
 	}
 }
+
+// An Implementation may name a Capability of a nested project by its
+// repository-relative URL; the slug is the Feature path inside that project.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/spec/lint#ac:nested-project-lints-clean
+func TestImplementsRef_NestedCapabilitySlug(t *testing.T) {
+	ref, err := parseImplementsRef("**Implements:** https://specscore.org/github.com/acme/mono/examples/w/spec/features/cap/sub#REQ:x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ref.featureSlug(); got != "cap/sub" {
+		t.Errorf("featureSlug() = %q, want cap/sub", got)
+	}
+	if got := (implementsRef{}).featureSlug(); got != "" {
+		t.Errorf("featureSlug() of an unparsed reference = %q, want empty", got)
+	}
+}
+
+// A project that declares only part of its identity completes it from the
+// git origin: declaring repo "other" in a checkout of acme/mono makes it
+// github.com/acme/other, a repository of its own, so its toolbar path starts
+// at its own root.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/spec/lint#ac:nested-project-lints-clean
+func TestStudioToolbar_PartialIdentityIsItsOwnRepository(t *testing.T) {
+	_, nested := nestedLintRepo(t, "project:\n  title: W\n  repo: other\n")
+	want := strings.TrimRight(RenderStudioToolbar("SpecsCore.Studio", "https://specscore.studio/", "github.com", "acme", "other", "spec/features/credit"), "\n")
+	writeStudioFeatureReadme(t, nested, "credit", "# Feature: Credit\n\n"+want+"\n\n**Status:** Draft\n")
+	vs, err := newStudioToolbarChecker().(*studioToolbarChecker).check(filepath.Join(nested, "spec"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := findStudioToolbarViolations(vs); len(got) != 0 {
+		t.Fatalf("the own-root toolbar must pass: %+v", got)
+	}
+}

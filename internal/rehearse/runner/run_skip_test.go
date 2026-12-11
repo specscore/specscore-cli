@@ -177,3 +177,28 @@ func TestRenderHuman_SkippedWarningIsPrinted(t *testing.T) {
 		t.Errorf("totals line does not count the skip:\n%s", out)
 	}
 }
+
+// An inconclusive scenario shows what its inconclusive step printed, so the
+// missing command can be read even when bash did not name it; passing steps
+// stay quiet.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run#ac:missing-command-inconclusive
+func TestRenderHuman_InconclusiveShowsStepOutput(t *testing.T) {
+	var buf bytes.Buffer
+	RenderHuman(&buf, inconclusiveStepReports())
+	out := buf.String()
+	if !strings.Contains(out, "./run.sh: line 2: tool: command not found") || strings.Contains(out, "quiet-pass") {
+		t.Errorf("report:\n%s", out)
+	}
+}
+
+func inconclusiveStepReports() []ScenarioReport {
+	return []ScenarioReport{{
+		File:   "x.md",
+		Status: StatusInconclusive,
+		Detail: "inconclusive: a command the step needs was not found (bash exit 127)",
+		Steps: []StepReport{
+			{Kind: "bash", Status: StatusPass, Output: "quiet-pass"},
+			{Kind: "bash", Status: StatusInconclusive, Detail: "inconclusive: a command the step needs was not found (bash exit 127)", Output: "./run.sh: line 2: tool: command not found"},
+		},
+	}}
+}

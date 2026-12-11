@@ -687,3 +687,24 @@ func TestRehearseRun_ReportOutGetwdErrorExits10(t *testing.T) {
 		t.Errorf("exit code = %d, want 10", code)
 	}
 }
+
+// With --filter active, an inconclusive scenario also shows what its
+// inconclusive step printed.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run#ac:missing-command-inconclusive
+func TestRenderHumanWithFilter_InconclusiveShowsStepOutput(t *testing.T) {
+	var buf bytes.Buffer
+	renderHumanWithFilter(&buf, []runner.ScenarioReport{{
+		File:         "x.md",
+		Status:       runner.StatusInconclusive,
+		FilterStatus: "match",
+		Detail:       "inconclusive: a command the step needs was not found (bash exit 127)",
+		Steps: []runner.StepReport{
+			{Kind: "bash", Status: runner.StatusPass, Output: "quiet-pass"},
+			{Kind: "bash", Status: runner.StatusInconclusive, Output: "./run.sh: line 2: tool: command not found"},
+		},
+	}}, true)
+	out := buf.String()
+	if !strings.Contains(out, "./run.sh: line 2: tool: command not found") || strings.Contains(out, "quiet-pass") {
+		t.Errorf("report:\n%s", out)
+	}
+}

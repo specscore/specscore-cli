@@ -121,7 +121,7 @@ The default error-severity `implements-reference` rule MUST resolve an Implement
 
 #### REQ: nested-project-lint
 
-A project nested in a subdirectory of its repository, with its own `specscore.yaml`, MUST lint as a project of its own. Its Studio toolbar's `{artifact_path}` is the Feature directory from the repository root, so it starts with the project's directory (the studio-toolbar URL grammar), unless the project declares an identity other than its git origin and so is a repository of its own. `ac-test-coverage` counts a same-repository URL citation only when its path lies in this project's `spec/features/`; a citation of the enclosing project's Feature with the same slug covers nothing here. A project that declares no identity takes its git origin's for that comparison, as `code deps --check` does. Plan rules read this project's own Plans route (cli/plan#req:nested-project-routing).
+A project nested in a subdirectory of its repository, with its own `specscore.yaml`, MUST lint as a project of its own. Its Studio toolbar's `{artifact_path}` is the Feature directory from the repository root, so it starts with the project's directory (the studio-toolbar URL grammar), unless its identity is not its git origin's and so it is a repository of its own. `ac-test-coverage` counts a same-repository URL citation only when its path lies in this project's `spec/features/`; a citation of the enclosing project's Feature with the same slug covers nothing here. A project's identity is what it declares, each field it leaves out taken from its git origin, as `code deps --check` completes it. Plan rules read this project's own Plans route (cli/plan#req:nested-project-routing).
 
 ### Features index synchronization
 

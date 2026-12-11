@@ -137,3 +137,40 @@ func TestScanFiles_SkipsFileWithOverlongLine(t *testing.T) {
 		t.Fatalf("other files are still scanned: %v", result.FileRefs)
 	}
 }
+
+// Only regular files are scanned. A symlink to a directory, a dangling
+// symlink, and a FIFO cannot be read as a file, so they are dropped instead
+// of aborting the scan; a symlink to a regular file is read, as before. Git
+// lists symlinks like files, so the rule holds inside git and outside it.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#ac:ignored-build-output-not-scanned
+func TestExpandGlobPattern_OnlyRegularFiles(t *testing.T) {
+	for _, inGit := range []bool{true, false} {
+		root := t.TempDir()
+		writeTree(t, root, map[string]string{"a.go": "package a\n", "sub/b.go": "package b\n"})
+		for link, target := range map[string]string{"dirlink": "sub", "broken": "missing", "filelink.go": "a.go"} {
+			if err := os.Symlink(target, filepath.Join(root, link)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := exec.Command("mkfifo", filepath.Join(root, "fifo")).Run(); err != nil {
+			t.Fatal(err)
+		}
+		if inGit {
+			runGitIn(t, root, "init", "-q")
+			runGitIn(t, root, "add", "a.go", "sub", "dirlink", "broken", "filelink.go")
+		}
+		chdirT(t, root)
+		got, err := ExpandGlobPattern("")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"a.go", "filelink.go", "sub/b.go"}; !slices.Equal(got, want) {
+			// Never pass the FIFO on: opening it for reading blocks.
+			t.Errorf("inGit=%v: ExpandGlobPattern = %v, want %v", inGit, got, want)
+			continue
+		}
+		if _, err := ScanFiles(got); err != nil {
+			t.Errorf("inGit=%v: ScanFiles: %v", inGit, err)
+		}
+	}
+}
