@@ -126,6 +126,7 @@ func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 		if sc.Formal == formalModel {
 			continue // model evidence never sets an implementation verification status
 		}
+		// checkEvidenceAuthority refuses model_proved however it is marked.
 		if msg := checkEvidenceAuthority(sc.EvidenceClass, sc.EvidenceAuthority); msg != "" {
 			warnings = append(warnings, fact.Warning{Message: fmt.Sprintf("rejecting scenario %s in %s: %s", sc.File, relPath, msg)})
 			continue
@@ -186,6 +187,9 @@ func checkEvidenceAuthority(evidenceClass, evidenceAuthority string) string {
 	}
 	if evidenceAuthority == "discovered_candidate" || evidenceAuthority == "proposed_unapproved" {
 		return fmt.Sprintf("unapproved %s evidence cannot emit verified-behavior facts", evidenceAuthority)
+	}
+	if evidenceAuthority == "model_proved" {
+		return "model_proved evidence is about a formal model and cannot emit verified-behavior facts"
 	}
 	return ""
 }

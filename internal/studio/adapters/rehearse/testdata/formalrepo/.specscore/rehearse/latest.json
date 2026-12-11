@@ -129,6 +129,7 @@
         "about": "formal_model",
         "evidence_class": "proposed_unapproved",
         "result": "fail",
+        "detail": "Wallet.Credits.cashOut_forfeits_bonus: not-approved",
         "commit": "cbc12b7473e6422880e2196082d03a56c21618f9",
         "git_dirty": false,
         "dependency_manifest_digest": "sha256:b9ad2a290c621b8fb74f67ed55ee5cd16d8653447e541f01d5a583e7336af5e2",
@@ -158,7 +159,7 @@
         "provider_output": {
           "violations": [],
           "toolchain": "4.36.0",
-          "result": "pass",
+          "result": "fail",
           "provider": "lean4",
           "project": ".",
           "policy": {
@@ -184,9 +185,11 @@
           "inconclusive": [],
           "declarations": [
             {
-              "violations": [],
+              "violations": [
+                "not-approved"
+              ],
               "statement": "\u2200 (c c' : Wallet.Credits.Credits) (r : Wallet.Credits.CashOut) (a : Nat),\n  Eq (Wallet.Credits.cashOut c a) (Except.ok { fst := c', snd := r }) \u2192\n    And (Eq c'.bonus 0) (Eq r.forfeitedBonus c.bonus)",
-              "result": "pass",
+              "result": "fail",
               "placeholders": false,
               "nonvacuous": true,
               "model_deps": [
@@ -213,11 +216,11 @@
               "axioms": [
                 "propext"
               ],
-              "approved_model": "15353712823387290968",
-              "approved_fingerprint": "1606762492"
+              "approved_model": null,
+              "approved_fingerprint": null
             }
           ],
-          "approvals": "formal-approvals.json"
+          "approvals": "formal-approvals-without-cash-out.json"
         }
       },
       "steps": []

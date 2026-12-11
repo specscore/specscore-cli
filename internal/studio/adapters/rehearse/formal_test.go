@@ -41,13 +41,13 @@ func TestIngest_FormalReport(t *testing.T) {
 
 // preFormalIngest is the scenario loop of Ingest as it was before formal
 // evidence existed (specscore-cli 7997615a): no knowledge of the formal field.
-// checkEvidenceAuthority and isValidEvidenceClass are unchanged since then.
+// isValidEvidenceClass is unchanged since then.
 func preFormalIngest(report runReport) (facts []string, rejected []string) {
 	for _, sc := range report.Scenarios {
 		if sc.Status != "pass" && sc.Status != "fail" {
 			continue
 		}
-		if msg := checkEvidenceAuthority(sc.EvidenceClass, sc.EvidenceAuthority); msg != "" {
+		if msg := preFormalCheckEvidenceAuthority(sc.EvidenceClass, sc.EvidenceAuthority); msg != "" {
 			rejected = append(rejected, filepath.Base(sc.File)+": "+msg)
 			continue
 		}
@@ -56,6 +56,42 @@ func preFormalIngest(report runReport) (facts []string, rejected []string) {
 		}
 	}
 	return facts, rejected
+}
+
+// preFormalCheckEvidenceAuthority is checkEvidenceAuthority as of
+// specscore-cli 7997615a, before it learned to refuse a model_proved authority.
+func preFormalCheckEvidenceAuthority(evidenceClass, evidenceAuthority string) string {
+	if evidenceClass != "" {
+		if !isValidEvidenceClass(evidenceClass) {
+			return fmt.Sprintf("invalid evidence_class %q", evidenceClass)
+		}
+		if evidenceClass == "ai_inferred" {
+			return "unapproved ai_inferred evidence cannot emit verified-behavior facts"
+		}
+	}
+	if evidenceAuthority == "discovered_candidate" || evidenceAuthority == "proposed_unapproved" {
+		return fmt.Sprintf("unapproved %s evidence cannot emit verified-behavior facts", evidenceAuthority)
+	}
+	return ""
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:model-evidence-sets-no-implementation-status — a model_proved authority yields no verified-behavior facts even when the formal field is absent, in a scenario or at report level (review finding 5)
+func TestIngest_ModelProvedAuthorityWithoutFormal(t *testing.T) {
+	stubGitProvenance(t, "abc123", false)
+	for name, body := range map[string]string{
+		"scenario": `{"git_sha":"abc123","started_at":"2026-01-02T03:04:05Z","scenarios":[
+			{"file":"m.md","status":"pass","verifies":["x#ac:y"],"evidence_class":"verification_evidence","evidence_authority":"model_proved"}]}`,
+		"report": `{"git_sha":"abc123","evidence_class":"verification_evidence","evidence_authority":"model_proved","started_at":"2026-01-02T03:04:05Z",
+			"scenarios":[{"file":"s.md","status":"pass","verifies":["x#ac:y"]}]}`,
+	} {
+		old := osReadFileFn
+		osReadFileFn = func(string) ([]byte, error) { return []byte(body), nil }
+		facts, warnings := New().Ingest(goodRepo)
+		osReadFileFn = old
+		if len(facts) != 0 || len(warnings) != 1 || !strings.Contains(warnings[0].Message, "model_proved") {
+			t.Errorf("%s: facts=%+v warnings=%+v", name, facts, warnings)
+		}
+	}
 }
 
 // specscore:verifies feature/cli/rehearse/formal-evidence#ac:older-reader-rejects-model-proved — the validation that predates model_proved rejects both model records and still reads the conformance and older-format records
