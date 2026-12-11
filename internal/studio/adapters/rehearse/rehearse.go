@@ -77,7 +77,27 @@ type scenarioReport struct {
 	Verifies          []string `json:"verifies"`
 	EvidenceClass     string   `json:"evidence_class,omitempty"`
 	EvidenceAuthority string   `json:"evidence_authority,omitempty"`
+	// Formal is "model" for a formal model check (Feature:
+	// cli/rehearse/formal-evidence). Its evidence is about the formal model,
+	// never the implementation, so it yields no verified-behavior facts.
+	Formal string `json:"formal,omitempty"`
+	// ModelEvidence is a formal model check's record; its presence alone
+	// marks the scenario as model evidence.
+	ModelEvidence jsonv1.RawMessage `json:"model_evidence,omitempty"`
 }
+
+// isModelEvidence reports whether a scenario carries evidence about a formal
+// model by any sign: the formal field, a model record, or a class only a
+// model check writes into evidence_class. A model_proved or
+// proposed_unapproved authority is refused, with a warning, by
+// checkEvidenceAuthority.
+func (sc scenarioReport) isModelEvidence() bool {
+	return sc.Formal == formalModel || len(sc.ModelEvidence) > 0 ||
+		sc.EvidenceClass == "model_proved" || sc.EvidenceClass == "proposed_unapproved"
+}
+
+// formalModel is the scenarioReport.Formal value of a formal model check.
+const formalModel = "model"
 
 // Ingest reads the rehearse report at <repoPath>/.specscore/rehearse/latest.json
 // and emits two facts per scenario–AC pair for pass/fail scenarios:
@@ -114,8 +134,12 @@ func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 	ev := fact.Evidence{Class: fact.VerifiedBehavior, Pointer: relPath}
 	for _, sc := range report.Scenarios {
 		if sc.Status != "pass" && sc.Status != "fail" {
-			continue // skipped / no-steps / inconclusive → no evidence
+			continue // skipped / no-steps / inconclusive / not-run → no evidence
 		}
+		if sc.isModelEvidence() {
+			continue // model evidence never sets an implementation verification status
+		}
+		// checkEvidenceAuthority refuses model_proved however it is marked.
 		if msg := checkEvidenceAuthority(sc.EvidenceClass, sc.EvidenceAuthority); msg != "" {
 			warnings = append(warnings, fact.Warning{Message: fmt.Sprintf("rejecting scenario %s in %s: %s", sc.File, relPath, msg)})
 			continue
@@ -176,6 +200,9 @@ func checkEvidenceAuthority(evidenceClass, evidenceAuthority string) string {
 	}
 	if evidenceAuthority == "discovered_candidate" || evidenceAuthority == "proposed_unapproved" {
 		return fmt.Sprintf("unapproved %s evidence cannot emit verified-behavior facts", evidenceAuthority)
+	}
+	if evidenceAuthority == "model_proved" {
+		return "model_proved evidence is about a formal model and cannot emit verified-behavior facts"
 	}
 	return ""
 }

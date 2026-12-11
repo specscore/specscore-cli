@@ -198,3 +198,22 @@ func TestParseReference_URLRejectsDotSegments(t *testing.T) {
 		}
 	}
 }
+
+// A monorepo whose root has neither specscore.yaml nor spec/ still knows its
+// identity from git: a canonical URL to a nested project resolves from the
+// root's resolver, and from the nested project's own.
+func TestLocalResolver_MonorepoWithoutRootConfig(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{
+		"services/wallet/specscore.yaml":                        projectdef.SchemaHeader + "\nproject:\n  title: Wallet\n",
+		"services/wallet/spec/features/credit-wallet/README.md": "# Feature: Credit wallet\n\n#### REQ: paid-first\n",
+	})
+	runGitIn(t, root, "init", "-b", "main")
+	runGitIn(t, root, "remote", "add", "origin", "git@github.com:acme/mono.git")
+	d := mustDirective(t, "// "+"specscore:implements https://specscore.org/github.com/acme/mono/services/wallet/spec/features/credit-wallet#req:paid-first")
+	for _, specRoot := range []string{filepath.Join(root, "spec"), filepath.Join(root, "services", "wallet", "spec")} {
+		if _, err := NewLocalResolver(specRoot).ValidateFeatureCitation(d.Target); err != nil {
+			t.Errorf("from %s: %v", specRoot, err)
+		}
+	}
+}

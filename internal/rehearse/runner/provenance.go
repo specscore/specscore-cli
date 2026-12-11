@@ -207,6 +207,11 @@ func deriveRunEvidence(scenarios []ScenarioReport, sha string, dirty bool) (stri
 	hasPass := false
 	hasFail := false
 	for _, s := range scenarios {
+		// Model evidence is about a formal model, never the implementation,
+		// so it never contributes to the run's implementation evidence.
+		if isModelEvidence(s) {
+			continue
+		}
 		if s.EvidenceClass == EvidenceClassAIInferred {
 			return EvidenceClassAIInferred, ""
 		}

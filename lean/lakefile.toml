@@ -1,0 +1,24 @@
+# The SpecsCore Lean check, as a Lake package. It uses only the toolchain's own
+# Lean and Lake libraries: no Mathlib, no other package.
+#
+# To run it locally with `lake exe` from your own Lake project:
+#
+#   [[require]]
+#   name = "specscore"
+#   git = "https://github.com/specscore/specscore-cli"
+#   rev = "<specscore-cli tag>"
+#   subDir = "lean"
+#
+# then run `lake exe specscore-lean-check --approvals formal-approvals.json <Module>...`
+# from that project. The CI recipe (lean-check-reusable.yml) needs no [[require]]:
+# it builds the check itself, from the ref it is given. See README.md.
+name = "specscore"
+version = "0.1.0"
+defaultTargets = ["specscore-lean-check"]
+
+[[lean_lib]]
+name = "SpecscoreLeanCheck"
+
+[[lean_exe]]
+name = "specscore-lean-check"
+root = "SpecscoreLeanCheckMain"

@@ -20,6 +20,10 @@ const (
 	StatusSkipped      = "skipped"
 	StatusNoSteps      = "no-steps"
 	StatusInconclusive = "inconclusive"
+	// StatusNotRun marks a scenario the caller excluded (--exclude,
+	// --exclude-tag): reported, counted separately, never a pass.
+	// Feature: cli/rehearse/formal-evidence.
+	StatusNotRun = "not-run"
 )
 
 // StepStatusSkipped marks steps after the first failing step
@@ -64,6 +68,17 @@ type ScenarioReport struct {
 	EvidenceAuthority string `json:"evidence_authority,omitempty"`
 	// CacheHit is true when this report was reused from the Category F CCI cache.
 	CacheHit bool `json:"cache_hit,omitempty"`
+	// Formal is the scenario's `**Formal:**` kind (model or conformance);
+	// omitted for an ordinary scenario. Feature: cli/rehearse/formal-evidence.
+	Formal string `json:"formal,omitempty"`
+	// ModelEvidence is the model evidence record of a formal model scenario.
+	ModelEvidence *ModelEvidence `json:"model_evidence,omitempty"`
+	// ConformanceEvidence is the conformance record of a conformance scenario.
+	ConformanceEvidence *ConformanceEvidence `json:"conformance_evidence,omitempty"`
+	// PriorEvidence lists, for an excluded (not-run) scenario, the formal
+	// evidence a previous report recorded for it and whether that evidence is
+	// still current. It is history, never evidence of this run.
+	PriorEvidence []PriorEvidence `json:"prior_evidence,omitempty"`
 }
 
 // RunOptions controls strictness and provenance checks for RunStrict.
@@ -102,6 +117,7 @@ func runWithOptions(reg blocks.Registry, files []string, opts RunOptions) []Scen
 	for _, file := range files {
 		reports = append(reports, runScenarioFile(reg, file, opts)...)
 	}
+	LinkConformanceToModels(reports)
 	return reports
 }
 
@@ -152,7 +168,13 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 	// expected-fail scenarios (Feature: cli/rehearse/expected-fail).
 	expect := "pass"
 	var parsedSc *scenario.Scenario
+	// workDir is the scenario's working directory once created; a formal
+	// scenario's evidence output is read from it before it is removed.
+	var workDir string
 	finish := func(status string) ScenarioReport {
+		if parsedSc != nil && parsedSc.Formal != "" && workDir != "" {
+			status = applyFormalEvidence(&rep, parsedSc, formalRun{file: file, workDir: workDir, opts: opts}, status)
+		}
 		if expect == "fail" {
 			switch status {
 			case StatusFail:
@@ -173,7 +195,14 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 				rep.Detail = "strict mode: dirty git worktree (git_dirty=true)"
 			}
 		}
-		if parsedSc != nil {
+		switch {
+		case parsedSc != nil && parsedSc.Formal == scenario.FormalModel:
+			// Model evidence is about the formal model: its class is derived
+			// from the provider's check, never an implementation class.
+			class := finishModelEvidence(&rep, status)
+			rep.EvidenceClass = class
+			rep.EvidenceAuthority = class
+		case parsedSc != nil:
 			evClass, evAuth, _ := deriveScenarioEvidence(parsedSc, status)
 			rep.EvidenceClass = evClass
 			rep.EvidenceAuthority = evAuth
@@ -193,6 +222,7 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 	}
 	parsedSc = sc
 	rep.Verifies = sc.Verifies
+	rep.Formal = sc.Formal
 	if sc.Expect == "fail" {
 		expect = "fail"
 		rep.Expect = "fail"
@@ -224,12 +254,13 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 		return finish(StatusInconclusive)
 	}
 
-	workDir, err := mkdirTempFn("", "rehearse-scenario-")
+	dir, err := mkdirTempFn("", "rehearse-scenario-")
 	if err != nil {
 		rep.Detail = fmt.Sprintf("creating scenario working dir: %v", err)
 		return finish(StatusFail)
 	}
-	defer func() { _ = os.RemoveAll(workDir) }()
+	workDir = dir
+	defer func() { _ = os.RemoveAll(dir) }()
 
 	failed := false
 	// inconclusive holds the detail of the first step or check that could not

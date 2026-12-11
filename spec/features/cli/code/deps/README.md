@@ -14,7 +14,7 @@ status: Stable
 
 ## Summary
 
-`specscore code deps` scans source files for typed `specscore:implements`, `specscore:verifies`, and `specscore:references` directives, legacy untyped annotations, and bare SpecsCore URLs in comments. It lists the SpecsCore resources (features, plans, docs) those files depend on and can validate typed links offline.
+`specscore code deps` scans source files for typed `specscore:implements`, `specscore:verifies`, `specscore:formalizes`, and `specscore:references` directives, legacy untyped annotations, and bare SpecsCore URLs in comments. It lists the SpecsCore resources (features, plans, docs) those files depend on and can validate typed links offline.
 
 ## Synopsis
 
@@ -54,11 +54,19 @@ A file containing a line longer than the scanner's 64 KiB line limit MUST be ski
 
 #### REQ: offline-typed-source-link-check
 
-`--check` MUST parse typed `implements`, `verifies`, and `references` directives before validating their targets. `implements` MUST target a Feature REQ. `verifies` MUST target a Feature AC or REQ. Feature `#req:<id>` fragments MUST resolve to exactly one non-fenced `#### REQ: <id>` heading, and `#ac:<id>` fragments to exactly one non-fenced Acceptance Criteria heading for `<id>` in any form `spec lint` accepts ([cli/spec/lint/ac-heading-format#req:canonical-form](../../spec/lint/ac-heading-format/README.md#req-canonical-form): `### AC: <id>`, or `### AC: <id> (verifies ...)`; a line indented as a Markdown code block is not a heading, per [cli/spec/lint/ac-heading-format#req:trigger-scope](../../spec/lint/ac-heading-format/README.md#req-trigger-scope)), in the current project or an explicit local mirror. The checker MUST use the same heading definition as that lint rule, not a second copy, so a heading lint accepts is never an unresolvable citation target and a heading lint rejects never resolves. Fragment kind matching is case-insensitive so canonical lowercase typed links and legacy uppercase links resolve identically. Invalid relation/target pairs and missing, renamed, duplicate, malformed, unavailable, or identity-mismatched anchors fail deterministically without a network request. Plan and doc citations remain listing-only.
+`--check` MUST parse typed `implements`, `verifies`, `formalizes`, and `references` directives before validating their targets. `implements` MUST target a Feature REQ. `verifies` MUST target a Feature AC or REQ. `formalizes` MUST target a Feature REQ or AC; it is recorded with its file and line without parsing the formal language, and it never counts as implementation or verification. Feature `#req:<id>` fragments MUST resolve to exactly one non-fenced `#### REQ: <id>` heading, and `#ac:<id>` fragments to exactly one non-fenced Acceptance Criteria heading for `<id>` in any form `spec lint` accepts ([cli/spec/lint/ac-heading-format#req:canonical-form](../../spec/lint/ac-heading-format/README.md#req-canonical-form): `### AC: <id>`, or `### AC: <id> (verifies ...)`; a line indented as a Markdown code block is not a heading, per [cli/spec/lint/ac-heading-format#req:trigger-scope](../../spec/lint/ac-heading-format/README.md#req-trigger-scope)), in the current project or an explicit local mirror. The checker MUST use the same heading definition as that lint rule, not a second copy, so a heading lint accepts is never an unresolvable citation target and a heading lint rejects never resolves. Fragment kind matching is case-insensitive so canonical lowercase typed links and legacy uppercase links resolve identically. Invalid relation/target pairs and missing, renamed, duplicate, malformed, unavailable, or identity-mismatched anchors fail deterministically without a network request. Plan and doc citations remain listing-only.
 
 #### REQ: nested-project-resolution
 
 `--check` MUST resolve each file's citations against the nearest project enclosing that file: the closest directory between the file and the working directory that holds a `specscore.yaml`, else the working directory's project. A short form (`specscore:feature/<slug>`) is relative to that project. A same-repository URL is relative to the repository root, so a Feature of a project nested at `<dir>` is addressed as `<dir>/spec/features/<slug>`; that path shape is a Feature wherever it appears, with no file context needed (the leftmost `spec/features/` segment starts the Feature tree, and `docs/` and `spec/plans/` paths keep their own types). A nested path resolves only when `<dir>` holds a `specscore.yaml`; otherwise the citation fails as naming no project. A project's identity is the `project.host`, `project.org` and `project.repo` it declares, each one it leaves out taken from its git origin (the source-references format's `git-remote-default` rule). A project whose identity is not its git origin's, such as a vendored copy or a fixture, is a repository of its own, and so is a project outside git. A project found by its `spec/features/` tree, with no `specscore.yaml`, is the directory that holds its `spec/`. A `?ref=` pin reads the Feature's repository-relative path from that commit.
+
+#### REQ: formalizes-reverse-index
+
+The listing MUST end with a `formalizes:` section when at least one valid `formalizes` directive was found: for each REQ or AC that a directive formalizes, the target followed by every directive location as `<file>:<line>`, sorted by target, then file, then line. Links that name the same REQ or AC share one row however they are spelled (a short form and a same-repository URL), and the same short form in two nested projects is two rows. The section is derived from the source on every run; a requirement file carries no hand-maintained copy ([source-references#req:formalizes-reverse-index](https://github.com/specscore/specscore/blob/main/spec/features/source-references/README.md)). It lists no declaration names, because the formal provider's check attaches them. A tree with no `formalizes` directive MUST print exactly what it printed before, and `--type plan` or `--type doc` leaves the section out.
+
+#### REQ: formal-config-checked
+
+`--check` MUST fail with exit `4` when the project's `specscore.yaml` carries a `formal:` block that breaks [repo-config#req:formal-block-shape](https://github.com/specscore/specscore/blob/main/spec/features/repo-config/README.md), naming the offending entry. The check covers the working directory's project and every project that holds a scanned file, nested ones included, whichever directory the command runs from. A nested project that shares its checkout's origin identity resolves `formal.projects` paths from the checkout root; a standalone or independently identified project, from its own directory. The `formal.projects` boundary is stricter than the one source links use: a project with no repository identity (no origin and none declared) is bounded by its own directory there, while link resolution treats it as part of its checkout. A project with no `formal:` block MUST behave exactly as it did before, and no formal toolchain is needed.
 
 ### Sources matched
 
@@ -190,6 +198,26 @@ A comment `// specscore: feature/column-validation` (a space between the colon a
 **When** `specscore code deps --check --path 'examples/w/go/**/*.go'` runs from the repository root, or `specscore code deps --check` runs inside `examples/w`
 
 **Then** both exit `0`, the listing keeps the repository-relative address, and `--type feature` lists it. From the nested project the short form `feature/credit#req:paid`, a `?ref=` pin of the checked-out commit, and the root URL `spec/features/core#req:base` resolve too. A missing anchor in the nested Feature exits `4`, and a URL into `examples/stray/` fails as naming no project.
+
+### AC: formalizes-links-checked-and-indexed
+
+**Requirements:** cli/code/deps#req:offline-typed-source-link-check, cli/code/deps#req:formalizes-reverse-index
+
+**Given** a Lean file whose proposition doc comments carry `-- specscore:formalizes <target>` lines for live Feature REQs, two propositions linking the same REQ, a Markdown file with one such line, a short link and a full URL to one REQ, the same short link in two nested projects, a link to a missing REQ, a link to a plan, and a project with no `formalizes` directive
+
+**When** `specscore code deps --check` runs
+
+**Then** the live links are accepted and listed per REQ with each file and line, sorted; a short link and a URL to one REQ share a row, and the two nested projects get separate rows; the missing REQ and the plan target exit `4` with a diagnostic naming the file and, for a `formalizes` directive, its own line (`file:3,8:` when several name it), while a citation no `formalizes` directive names is reported by file alone, as before, and no "unknown source relation"; a `formalizes` link does not satisfy `verifies` or `implements` coverage; and the project with no such directive prints what it printed before.
+
+### AC: formal-config-errors-fail-check
+
+**Requirements:** cli/code/deps#req:formal-config-checked
+
+**Given** a project whose `specscore.yaml` has a malformed `formal:` block (including a project nested below the working directory), and one whose `formal:` block is well formed or absent
+
+**When** `specscore code deps --check` runs in each
+
+**Then** the malformed one exits `4` naming its `specscore.yaml` and the offending entry, from the repository root as from inside the project; the others are unaffected.
 
 ## Open Questions
 

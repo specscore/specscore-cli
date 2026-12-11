@@ -30,6 +30,7 @@ Command group for Rehearse — SpecsCore's acceptance-evidence layer. Rehearse e
 | [thin-acs](thin-acs/README.md) | Thin acceptance criteria (`_acs/*.ac.md`) + `rehearse acs` generated `## Acceptance Criteria` summary (read-model) |
 | [nested-suites](nested-suites/README.md) | Nested Given/When/Then suites (describe/context/it) — multiple `### When` branches from one shared Given, each run as an isolated case |
 | [file-assertions-glob-braces](file-assertions-glob-braces/README.md) | Brace expansion (`{a,b}`) in file assertion glob paths via doublestar |
+| [formal-evidence](formal-evidence/README.md) | Formal model evidence (`model_proved` derived from a provider's check), conformance recorded as testing, input-by-input staleness, and `--exclude` / `--exclude-tag` reported as not run |
 
 ## Problem
 

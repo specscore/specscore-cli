@@ -1043,6 +1043,8 @@
                 "--cci-dir",
                 "--cci-ledger",
                 "--compare",
+                "--exclude",
+                "--exclude-tag",
                 "--expected-diff-ac",
                 "--filter",
                 "--format",

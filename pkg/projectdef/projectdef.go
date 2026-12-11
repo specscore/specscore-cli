@@ -672,8 +672,19 @@ func ReadSpecConfig(dir string) (SpecConfig, error) {
 	if detectViewerKey(data) {
 		return cfg, errors.New("viewer: block is no longer supported; rename to studio: in specscore.yaml (see https://specscore.md/repo-config-specification)")
 	}
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	// The `formal:` block is read only by ReadFormalConfig: it is taken out of
+	// the tree first, so nothing inside it can fail or change this decode.
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
 		return cfg, fmt.Errorf("parsing spec config: %w", err)
+	}
+	if len(doc.Content) > 0 {
+		if err := dropFormalKey(doc.Content[0]); err != nil {
+			return cfg, err
+		}
+		if err := doc.Decode(&cfg); err != nil {
+			return cfg, fmt.Errorf("parsing spec config: %w", err)
+		}
 	}
 	// Detect `studio: null` vs studio-omitted. yaml.v3 unmarshals both
 	// to a nil *StudioConfig, so we re-read at the node level to tell
