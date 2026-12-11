@@ -111,33 +111,55 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # Each suite runs one named test with `go test -json`; the record below
+      # requires that test's own `pass` event, so a renamed test (zero
+      # matches) or a t.Skip cannot count as a pass.
       - name: Differential test
         id: differential
         env:
           SPECSCORE_LIFECYCLE_ORACLE: ${{ env.ORACLE }}
           LIFECYCLE_EVIDENCE: ${{ runner.temp }}/differential.json
           LIFECYCLE_PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: go test ./internal/cli/ -run '^TestLifecycleModelDifferential$' -count=1 -v -timeout 20m
+        run: |
+          set +e
+          go test -json ./internal/cli/ -run '^TestLifecycleModelDifferential$' -count=1 -v -timeout 20m > "$RUNNER_TEMP/differential.jsonl"
+          rc=$?
+          set -e
+          jq -j 'select(.Action == "output") | .Output' "$RUNNER_TEMP/differential.jsonl"
+          exit $rc
 
       - name: Matrix properties
         id: matrix_property
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: go test ./internal/cli/ -run '^TestLifecycleModelProperty_Matrix$' -count=1 -v -timeout 10m
+        run: |
+          set +e
+          go test -json ./internal/cli/ -run '^TestLifecycleModelProperty_Matrix$' -count=1 -v -timeout 10m > "$RUNNER_TEMP/matrix_property.jsonl"
+          rc=$?
+          set -e
+          jq -j 'select(.Action == "output") | .Output' "$RUNNER_TEMP/matrix_property.jsonl"
+          exit $rc
 
       - name: Behavioural properties
         id: behavioural_property
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
           LIFECYCLE_PROPERTIES: '1'
-        run: go test ./internal/cli/ -run '^TestLifecycleModelProperty_Behavior$' -count=1 -v -timeout 20m
+        run: |
+          set +e
+          go test -json ./internal/cli/ -run '^TestLifecycleModelProperty_Behavior$' -count=1 -v -timeout 20m > "$RUNNER_TEMP/behavioural_property.jsonl"
+          rc=$?
+          set -e
+          jq -j 'select(.Action == "output") | .Output' "$RUNNER_TEMP/behavioural_property.jsonl"
+          exit $rc
 
-      # Written after every suite has run, from the steps' own outcomes: the
-      # record says pass only when all four passed.
+      # Written after every suite has run. `pass` needs: the build step
+      # succeeded, each named test emitted its own `pass` event, and the
+      # differential record exists and says pass.
       - name: Write the conformance record
         if: always()
         env:
           OUT: ${{ runner.temp }}/conformance.json
-          DIFF: ${{ runner.temp }}/differential.json
+          DIR: ${{ runner.temp }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BUILD: ${{ steps.build.outcome }}
           DIFFERENTIAL: ${{ steps.differential.outcome }}
@@ -146,28 +168,58 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, subprocess
-          suites = {
+          d = os.environ["DIR"]
+
+          def test_result(stem, name):
+              path = os.path.join(d, stem + ".jsonl")
+              if not os.path.exists(path):
+                  return "not-run"
+              result = "no-result"
+              with open(path) as f:
+                  for line in f:
+                      try:
+                          ev = json.loads(line)
+                      except ValueError:
+                          continue
+                      if ev.get("Test") == name and ev.get("Action") in ("pass", "fail", "skip"):
+                          result = ev["Action"]
+              return result
+
+          tests = {
+              "differential": test_result("differential", "TestLifecycleModelDifferential"),
+              "matrix_property": test_result("matrix_property", "TestLifecycleModelProperty_Matrix"),
+              "behavioural_property": test_result("behavioural_property", "TestLifecycleModelProperty_Behavior"),
+          }
+          steps = {
               "build": os.environ["BUILD"] or "skipped",
               "differential": os.environ["DIFFERENTIAL"] or "skipped",
               "matrix_property": os.environ["MATRIX"] or "skipped",
               "behavioural_property": os.environ["BEHAVIOURAL"] or "skipped",
           }
           diff = None
-          if os.path.exists(os.environ["DIFF"]):
-              with open(os.environ["DIFF"]) as f:
+          diff_path = os.path.join(d, "differential.json")
+          if os.path.exists(diff_path):
+              with open(diff_path) as f:
                   diff = json.load(f)
+          ok = (steps["build"] == "success"
+                and all(v == "pass" for v in tests.values())
+                and all(v == "success" for v in steps.values())
+                and diff is not None and diff.get("result") == "pass")
           record = {
               "tested_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
               "pr_head": os.environ["PR_HEAD"] or None,
               "event": os.environ["GITHUB_EVENT_NAME"],
-              "suites": suites,
-              "result": "pass" if all(v == "success" for v in suites.values()) else "fail",
+              "steps": steps,
+              "tests": tests,
+              "result": "pass" if ok else "fail",
               "differential": diff,
           }
           with open(os.environ["OUT"], "w") as f:
               json.dump(record, f, indent=2)
               f.write("\n")
-          print(json.dumps({k: record[k] for k in ("tested_commit", "pr_head", "suites", "result")}, indent=2))
+          print(json.dumps({k: record[k] for k in ("tested_commit", "pr_head", "steps", "tests", "result")}, indent=2))
+          if not ok:
+              raise SystemExit("conformance: not every suite passed; see the record above")
           PY
 
       - name: Upload the conformance record

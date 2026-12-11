@@ -190,14 +190,17 @@ func TestLifecycleModelProperty_Behavior(t *testing.T) {
 		// Refusals write nothing; terminal statuses refuse everything.
 		// The seed verb matches the on-disk status case-insensitively (its ACs;
 		// `sidekick new` writes `queued`, F-14); the other verbs match exactly.
-		terminal := len(next[fx.From]) == 0
+		// Resolve the matrix key for the on-disk status once and use it for
+		// every check below.
+		src := fx.From
 		if fx.Kind == "seed" {
-			for st, n := range next {
-				if strings.EqualFold(st, fx.From) && len(n) > 0 {
-					terminal = false
+			for st := range next {
+				if strings.EqualFold(st, fx.From) {
+					src = st
 				}
 			}
 		}
+		terminal := len(next[src]) == 0
 		for _, to := range append(slices.Clone(statuses), "bogus") {
 			for _, v := range lcVariants(fx.Kind) {
 				c := lcCase{Label: v.Label, To: to, Seq: -1}
@@ -217,7 +220,7 @@ func TestLifecycleModelProperty_Behavior(t *testing.T) {
 		// Reason-required targets, per the command's own --note help.
 		for _, target := range lcNoteRequiredTargets(t, fx.Kind) {
 			canonical := ""
-			for _, n := range next[fx.From] {
+			for _, n := range next[src] {
 				if strings.EqualFold(n, target) {
 					canonical = n
 				}
@@ -244,10 +247,10 @@ func TestLifecycleModelProperty_Behavior(t *testing.T) {
 		}
 		// Every legal arc: repeating the accepted call is refused (exit 4) and
 		// writes nothing.
-		for _, to := range next[fx.From] {
+		for _, to := range next[src] {
 			c, _, found := lcFirstAllowed(t, fx, to, work)
 			if !found {
-				if _, ok := lcArcPrerequisites[fx.Kind+" "+fx.From+" → "+to]; !ok {
+				if _, ok := lcArcPrerequisites[fx.Kind+" "+src+" → "+to]; !ok {
 					t.Errorf("%s/%s → %s: a legal arc with no accepted variant (list it in lcArcPrerequisites with the prerequisite it needs)", fx.Kind, fx.Shape, to)
 				}
 				continue

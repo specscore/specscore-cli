@@ -313,7 +313,7 @@ var lcIndexedKinds = []string{"idea", "feature", "plan", "decision", "lesson"}
 // the facets on which production breaks its own success invariants. The
 // production-side checks run whenever production accepted, so a mismatch on
 // allowance can never hide a wrong status or an unexplained write.
-func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs) []string {
+func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs, table lcKindTable) []string {
 	var f []string
 	switch o.Exit {
 	case 0, 2, 4, 10:
@@ -362,6 +362,9 @@ func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs) []string {
 	if o.StatusSplit {
 		f = append(f, "status-split")
 	}
+	if o.StatusLost {
+		f = append(f, "status-field-missing")
+	}
 	if o.ArtifactMissed {
 		f = append(f, "artifact-missing")
 	}
@@ -371,10 +374,18 @@ func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs) []string {
 	if o.NoteGlued {
 		f = append(f, "note-footer-glued")
 	}
-	if slices.Contains(lcIndexedKinds, fx.Kind) && o.Status != "" && len(o.IndexRows) == 0 {
+	if slices.Contains(lcIndexedKinds, fx.Kind) && o.Status != "" && !o.OwnerRow {
 		f = append(f, "index-row")
 	}
 	if !m.Allowed {
+		// The model refuses, so it says nothing about this arc. Hold
+		// production to the effects the model gives any arc into the same
+		// target (relocation, frontmatter, successor), plus the note and
+		// successor the request carried, so an exception for the allowance
+		// can never hide a missing effect.
+		if want := lcTargetEffects(table, req, o); !slices.Equal(want, o.Effects) {
+			f = append(f, "target-effects")
+		}
 		return lcUniq(f)
 	}
 
@@ -407,6 +418,48 @@ func lcCompare(fx lcFixture, req lcRequest, m lcResult, o lcObs) []string {
 		f = append(f, "index")
 	}
 	return lcUniq(f)
+}
+
+// lcTargetEffects is what an accepted transition into o.SuccessTo must do when
+// the model has no such arc: the effects of a model arc into that target, with
+// the source replaced, or a bare status rewrite when the model has none; plus
+// a Resolution note and a successor link when the request carried them and
+// the kind records them.
+func lcTargetEffects(table lcKindTable, req lcRequest, o lcObs) []string {
+	var want []string
+	found := false
+	for _, a := range table.Transitions {
+		if a.To != o.SuccessTo || found {
+			continue
+		}
+		found = true
+		for _, e := range a.Effects {
+			switch e.Effect {
+			case "status-rewrite":
+				want = append(want, "status-rewrite|"+e.Surface+"|"+o.SuccessFrom+"|"+e.To)
+			case "relocate":
+				want = append(want, "relocate|"+e.Dir)
+			case "set-frontmatter":
+				want = append(want, "set-frontmatter|"+e.Key+"|"+e.Value)
+			}
+		}
+	}
+	if !found {
+		want = append(want, "status-rewrite|"+table.StatusSurface+"|"+o.SuccessFrom+"|"+o.SuccessTo)
+	}
+	if table.NoteFlag == "resolution" && !lcBlankPtr(req.Note) {
+		want = append(want, "resolution-note|"+strings.TrimSpace(*req.Note))
+	}
+	if table.SuccessorFlag && req.Successor != nil && strings.TrimSpace(*req.Successor) != "" {
+		for _, a := range table.Transitions {
+			if a.To == o.SuccessTo && a.SuccessorRequired {
+				want = append(want, "superseded-by|"+strings.TrimSpace(*req.Successor))
+				break
+			}
+		}
+	}
+	sort.Strings(want)
+	return want
 }
 
 func lcUniq(f []string) []string {
@@ -490,7 +543,7 @@ func TestLifecycleModelDifferential(t *testing.T) {
 		if !answers[i].Allowed && !strings.EqualFold(answers[i].Status, outcomes[i].From) {
 			t.Fatalf("harness bug: oracle reports status %q left on disk for a refused case whose source is %q", answers[i].Status, outcomes[i].From)
 		}
-		outcomes[i].Facets = lcCompare(outcomes[i].Fx, outcomes[i].Req, answers[i], outcomes[i].Prod)
+		outcomes[i].Facets = lcCompare(outcomes[i].Fx, outcomes[i].Req, answers[i], outcomes[i].Prod, tables[outcomes[i].Fx.Kind])
 	}
 
 	// --- 1. whole-table comparison ---------------------------------------------
@@ -598,7 +651,7 @@ func lcDescribe(o *lcOutcome) string {
 		o.Fx.Kind, o.Fx.Kind, o.Fx.Shape, o.Case.Label, o.Facets, req,
 		o.Model.Allowed, o.Model.Exit, o.Model.Reason, o.Model.Status, o.Model.Effects,
 		o.Prod.Exit, o.Prod.Status, strings.TrimSpace(o.Prod.Stdout), o.Prod.Effects, o.Prod.TaskFields, o.Prod.Indexes, o.Prod.Other,
-		lcFirstLine(o.Prod.Stderr)) + fmt.Sprintf("\n  edits:   %v rows=%v split=%v glued=%v", o.Prod.OtherEdits, o.Prod.IndexRows, o.Prod.StatusSplit, o.Prod.NoteGlued)
+		lcFirstLine(o.Prod.Stderr)) + fmt.Sprintf("\n  edits:   %v owner=%s row=%v split=%v lost=%v glued=%v", o.Prod.OtherEdits, o.Prod.OwnerIndex, o.Prod.OwnerRow, o.Prod.StatusSplit, o.Prod.StatusLost, o.Prod.NoteGlued)
 }
 
 func lcFirstLine(s string) string {
@@ -631,7 +684,7 @@ func lcDump(t *testing.T, outcomes []lcOutcome, tableDiffs []string) {
 			"request": o.Req, "model": o.Model,
 			"cli": map[string]any{"exit": o.Prod.Exit, "status": o.Prod.Status, "line": strings.TrimSpace(o.Prod.Stdout),
 				"effects": o.Prod.Effects, "fields": o.Prod.TaskFields, "indexes": o.Prod.Indexes, "other": o.Prod.Other, "changed": o.Prod.Changed,
-				"stderr": strings.TrimSpace(o.Prod.Stderr), "edits": o.Prod.OtherEdits, "rows": o.Prod.IndexRows,
+				"stderr": strings.TrimSpace(o.Prod.Stderr), "edits": o.Prod.OtherEdits, "owner": o.Prod.OwnerIndex, "row": o.Prod.OwnerRow, "lost": o.Prod.StatusLost,
 				"split": o.Prod.StatusSplit, "glued": o.Prod.NoteGlued},
 		})
 		b.Write(line)

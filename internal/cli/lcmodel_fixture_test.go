@@ -344,11 +344,13 @@ type lcObs struct {
 	Other          []string // other changed files below spec/ or tasks/ the effects do not explain
 	TreeChanged    bool     // anything outside .git changed
 	Changed        []string // every changed path
-	ArtifactMissed bool
+	ArtifactMissed bool     // the artifact vanished and no relocated copy was found
 	StatusSplit    bool     // body and frontmatter status both present and different
+	StatusLost     bool     // a status field (body or frontmatter) present before is gone
 	NoteGlued      bool     // a new Resolution paragraph runs straight into the footer line (F-31)
 	OtherEdits     []string // per Other file: "path|-old|+new" for a one-line edit, else a summary
-	IndexRows      []string // changed index READMEs with a row naming the artifact and its new status     // the artifact vanished and no relocated copy was found
+	OwnerIndex     string   // the index README that lists the artifact where it now lives
+	OwnerRow       bool     // OwnerIndex has the artifact's link with its new status in the status field
 }
 
 // lcArgs renders a case's flags as CLI arguments, in a fixed order.
@@ -441,8 +443,12 @@ func lcObserve(fx lcFixture, artifact string, before, after map[string][]byte, c
 		cur = after[now]
 	}
 	o.Status, o.Surface = lcStatusOf(cur)
-	if b, f := lcStatusFields(cur); b != "" && f != "" && b != f {
+	b, f := lcStatusFields(cur)
+	if b != "" && f != "" && b != f {
 		o.StatusSplit = true
+	}
+	if b0, f0 := lcStatusFields(before[artifact]); (b0 != "" && b == "") || (f0 != "" && f == "") {
+		o.StatusLost = true
 	}
 	explained := map[string]bool{artifact: true, now: true}
 	if now != "" && !bytes.Equal(before[artifact], after[now]) {
@@ -501,12 +507,9 @@ func lcObserve(fx lcFixture, artifact string, before, after map[string][]byte, c
 			o.OtherEdits = append(o.OtherEdits, lcEditOf(p, before, after))
 		}
 	}
-	if o.Status != "" {
-		for _, p := range o.Indexes {
-			if lcHasIndexRow(after[p], fx.ID, o.Status) {
-				o.IndexRows = append(o.IndexRows, p)
-			}
-		}
+	if now != "" {
+		o.OwnerIndex = lcOwnerIndex(now)
+		o.OwnerRow = o.Status != "" && lcHasIndexRow(after[o.OwnerIndex], o.OwnerIndex, now, o.Status)
 	}
 	sort.Strings(o.Effects)
 	return o
@@ -542,25 +545,54 @@ func lcEditOf(p string, before, after map[string][]byte) string {
 	return fmt.Sprintf("%s|%d->%d lines", p, len(bl), len(al))
 }
 
-// lcHasIndexRow reports whether an index README has an entry that names id and
-// carries status as one of its fields: a table row (`| … | Status | … |`) or an
-// archive list item (`- date — [id](…) — Status — note`).
-func lcHasIndexRow(content []byte, id, status string) bool {
+// lcOwnerIndex is the index README that lists an artifact: the README beside
+// the artifact file, or the parent directory's README when the artifact is
+// itself a directory README (Plan, Feature, Lesson). A change-request Idea
+// under a Feature's proposals/ is listed in the Ideas index.
+func lcOwnerIndex(artifact string) string {
+	if strings.Contains(artifact, "/proposals/") {
+		return "spec/ideas/README.md"
+	}
+	dir := pathDir(artifact)
+	if pathBase(artifact) == "README.md" {
+		dir = pathDir(dir)
+	}
+	return dir + "/README.md"
+}
+
+// lcHasIndexRow reports whether the index at indexPath has an entry whose link
+// targets exactly the artifact and whose status field carries status: in a
+// table, the cell under the `Status` header; in an archive list item
+// (`- date — [id](link) — Status — note`), the field after the link.
+func lcHasIndexRow(content []byte, indexPath, artifact, status string) bool {
+	rel, err := filepath.Rel(filepath.FromSlash(pathDir(indexPath)), filepath.FromSlash(artifact))
+	if err != nil {
+		return false
+	}
+	link := "](" + filepath.ToSlash(rel) + ")"
+	statusCol := -1
 	for _, line := range strings.Split(string(content), "\n") {
 		t := strings.TrimSpace(line)
-		if !strings.Contains(t, id) {
-			continue
-		}
-		var cells []string
 		switch {
 		case strings.HasPrefix(t, "|"):
-			cells = strings.Split(t, "|")
-		case strings.HasPrefix(t, "- "):
-			cells = strings.Split(strings.TrimPrefix(t, "- "), " — ")
-		}
-		for _, cell := range cells {
-			if strings.TrimSpace(cell) == status {
+			cells := strings.Split(strings.Trim(t, "|"), "|")
+			if !strings.Contains(t, link) {
+				for i, c := range cells {
+					if strings.TrimSpace(c) == "Status" {
+						statusCol = i
+					}
+				}
+				continue
+			}
+			if statusCol >= 0 && statusCol < len(cells) && strings.TrimSpace(cells[statusCol]) == status {
 				return true
+			}
+		case strings.HasPrefix(t, "- ") && strings.Contains(t, link):
+			fields := strings.Split(strings.TrimPrefix(t, "- "), " — ")
+			for i, fld := range fields {
+				if strings.Contains(fld, link) && i+1 < len(fields) && strings.TrimSpace(fields[i+1]) == status {
+					return true
+				}
 			}
 		}
 	}

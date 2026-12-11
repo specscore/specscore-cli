@@ -221,11 +221,18 @@ question it puts to `specscore <kind> change-status`, and compares:
 - whenever production accepts, whatever the model says, production's own
   success invariants: the `<id>: <from> → <to>` line names the source and the
   requested target; the status on disk equals that target; body `**Status:**`
-  and frontmatter `status:` agree where both exist; the artifact is still
-  found; no other file under `spec/` or `tasks/` changed; a new Resolution note
-  is separated from the footer (F-31); and for Idea, Feature, Plan, Decision
-  and Lesson a changed index has an entry naming the artifact with its new
-  status (table row or archive list item);
+  and frontmatter `status:` agree where both exist, and neither field the
+  artifact had before is lost; the artifact is still found; no other file
+  under `spec/` or `tasks/` changed; a new Resolution note is separated from
+  the footer (F-31); and for Idea, Feature, Plan, Decision and Lesson the index
+  that owns the artifact where it now lives (the README beside it, or its
+  parent's for a directory README) has an entry whose link targets exactly the
+  artifact and whose status field (the `Status` column, or the field after the
+  link in an archive list) is the new status;
+- when production accepts and the model refuses: the effects the model gives
+  any arc into the same target (relocation, frontmatter keys), plus the note
+  and successor link the request carried, so an allowance exception (F-26,
+  F-07) cannot hide a missing effect;
 - when both accept: the success line, status and effects against the model's
   (status rewrite, relocation, frontmatter keys, `**Superseded By:**`, task
   fields, `## Resolution` note, the named index README);
@@ -257,8 +264,12 @@ and a listed status that becomes reachable fails too; a terminal status
 refuses every `--to`; any refusal writes nothing; a target the `--note` flag's
 help names as requiring a note is refused (2, no write) without one and
 accepted with one; every legal arc from a staged status has an accepted
-variant (unless listed in `lcArcPrerequisites`, currently empty), and
+variant (unless listed in `lcArcPrerequisites`, which names one arc: Idea
+`Approved → Specifying`, which needs a promoting Feature the fixture lacks),
+and
 repeating it is refused (4, or 3 or 4 after a relocation) with no write. The
+on-disk status is resolved to its matrix key once (`queued` → `Queued` for
+seeds) and used by every check. The
 table check likewise fails when an arc both matrices have has no successful
 case. The behavioural half
 stages about 60 projects (19 s in CI, 2.5 minutes on the founder's Mac), so
@@ -295,15 +306,27 @@ secrets and actions pinned by commit SHA. It is a separate check, not one of
 the repository's required checks. It caches only the Lean toolchain (keyed on
 OS, architecture, elan release and digest, and `lean-toolchain`), rebuilds the
 model from source, and runs four steps: build (with every `#guard`),
-differential, matrix properties, behavioural properties. After all four, it
-writes `conformance.json` (tested commit, PR head, each step's outcome, the
-differential record) and uploads it as the `lifecycle-conformance` artifact;
-the record says `pass` only when all four passed.
+differential, matrix properties, behavioural properties, each test run alone
+with `go test -json`. After all four, it writes `conformance.json` (tested
+commit, PR head, each step's outcome, each test's own result event, the
+differential record) and uploads it as the `lifecycle-conformance` artifact.
+The record says `pass` only when the build succeeded, each named test emitted
+its own `pass` event (a renamed test that matches nothing, or a `t.Skip`,
+fails), and the differential record exists and says pass; otherwise the step
+fails the job.
+
+`TestLifecycleModelHarnessSelfCheck` is a negative control for the comparator
+that needs no oracle: on a correct Decision `Draft → Rejected` write that the
+model refuses, only the allowance facets fire; dropping the Resolution note,
+losing a status field or losing the owning index row each fires its facet; and
+the index matcher rejects another artifact's link, a link to another path, and
+the status in the wrong column.
 
 ### Expected mismatches
 
 Each is a Findings row below (X-1 is a scope exclusion). Counts are for seed
-20261211 and 400 steps on macOS; the test keys on predicates, never on counts.
+20261211 and 400 steps, identical on macOS and in CI on Linux; the test keys
+on predicates, never on counts.
 
 | finding | class | cases claimed |
 |---|---|---|
@@ -395,6 +418,7 @@ What the comparison does not see, or normalizes, and why:
 | 2026-12-11 | 1 | Total, part 1 model (18:47–19:07 UTC) | local Claude Code subagent / claude-opus-5-5 | 20 | 2 | |
 | 2026-12-11 | 1 | Differential harness: oracle client, 91 fixtures, sweep, sequences, table comparison, property tests, triage of every mismatch into F-25 to F-35, CI workflow, this record (19:07–20:08 UTC) | local Claude Code subagent / claude-opus-5-5 | 61 | 2 (advisor: before classification, before done) | |
 | 2026-12-11 | 1 | Review round 1 (Codex Sol on #271 at `ea34932b`, 3 blockers, 5 majors, 1 minor): production success invariants on every accepted case, per-facet claims, committed-history Decision fixture (F-35 pinned), coordinated Plan fixture (X-1), F-30/F-31/F-33 exact predicates, exit-code findings split by contract (F-36, F-37 new), explicit property exemptions, conformance record after all suites, SHA-pinned actions and toolchain-only cache, README quickstart (21:12–21:32 UTC) | local Claude Code subagent / claude-opus-5-5 | 20 | 1 | |
+| 2026-12-11 | 1 | Review round 2 (Codex Sol on #271 at `0d237fc7`, 0 blockers, 3 majors, 2 minors): target effects (relocation, Resolution note, successor) checked when production accepts an arc the model refuses (F-26, F-07), a lost body or frontmatter status field fails, index rows matched by exact link and status column in the owning index, seed source key resolved once in the behavioural property, per-test `go test -json` pass events and a non-null differential record required for a passing conformance record, comparator self-check test (21:40–22:00 UTC) | local Claude Code subagent / claude-opus-5-5 | 20 | 2 | |
 
 ## Findings
 
