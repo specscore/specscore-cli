@@ -77,7 +77,14 @@ type scenarioReport struct {
 	Verifies          []string `json:"verifies"`
 	EvidenceClass     string   `json:"evidence_class,omitempty"`
 	EvidenceAuthority string   `json:"evidence_authority,omitempty"`
+	// Formal is "model" for a formal model check (Feature:
+	// cli/rehearse/formal-evidence). Its evidence is about the formal model,
+	// never the implementation, so it yields no verified-behavior facts.
+	Formal string `json:"formal,omitempty"`
 }
+
+// formalModel is the scenarioReport.Formal value of a formal model check.
+const formalModel = "model"
 
 // Ingest reads the rehearse report at <repoPath>/.specscore/rehearse/latest.json
 // and emits two facts per scenario–AC pair for pass/fail scenarios:
@@ -114,7 +121,10 @@ func (Adapter) Ingest(repoPath string) ([]fact.Fact, []fact.Warning) {
 	ev := fact.Evidence{Class: fact.VerifiedBehavior, Pointer: relPath}
 	for _, sc := range report.Scenarios {
 		if sc.Status != "pass" && sc.Status != "fail" {
-			continue // skipped / no-steps / inconclusive → no evidence
+			continue // skipped / no-steps / inconclusive / not-run → no evidence
+		}
+		if sc.Formal == formalModel {
+			continue // model evidence never sets an implementation verification status
 		}
 		if msg := checkEvidenceAuthority(sc.EvidenceClass, sc.EvidenceAuthority); msg != "" {
 			warnings = append(warnings, fact.Warning{Message: fmt.Sprintf("rejecting scenario %s in %s: %s", sc.File, relPath, msg)})
