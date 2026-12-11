@@ -1,11 +1,11 @@
 # specscore-lean-check: the SpecsCore Lean check
 
-A Lake package for Lean 4.35 or later (pinned here to `leanprover/lean4:v4.36.0`, core Lean only, no Mathlib) that checks a Lean formal model the way [formal-specifications](https://github.com/specscore/specscore/blob/main/spec/features/formal-specifications/README.md) requires, and prints the provider check output that Rehearse records as model evidence ([rehearse-differential `model-evidence-record`](https://github.com/specscore/specscore/blob/main/spec/features/rehearse-differential/README.md)).
+A Lake package for Lean 4.35 or later (pinned here to `leanprover/lean4:v4.36.0`; it uses only the toolchain's own Lean and Lake libraries, no Mathlib) that checks a Lean formal model the way [formal-specifications](https://github.com/specscore/specscore/blob/main/spec/features/formal-specifications/README.md) requires, and prints the provider check output that Rehearse records as model evidence ([rehearse-differential `model-evidence-record`](https://github.com/specscore/specscore/blob/main/spec/features/rehearse-differential/README.md)).
 
 A green build is not a proof. `sorry` is only a warning, a custom axiom produces no diagnostic at all, and an `unsafe def`, a vacuous theorem or a weakened statement all compile with exit code 0. This check:
 
 1. runs Lean's own kernel check, `lake check`, in its Linux `bwrap` sandbox. Exit 2 ("could not start": no Linux namespaces, no `bwrap`, no `lake-manifest.json`) is **inconclusive**, never pass;
-2. refuses to reach a verdict on an unpinned project (no `lean-toolchain` naming this toolchain, no `lake-manifest.json`, a git dependency without a commit hash, an absolute path dependency), on a toolchain older than 4.35, or on compiled modules that are missing or older than their sources;
+2. refuses to reach a verdict on an unpinned project (no `lean-toolchain` naming this toolchain, no `lake-manifest.json`, a git dependency without a commit hash, an absolute path dependency), on a toolchain older than 4.35, on compiled modules that are missing or older than their sources, or on anything `lake check` did not replay (below);
 3. loads the compiled modules and audits every declaration whose doc comment carries a `formalizes` directive line, read from the compiled environment rather than from source text;
 4. prints one JSON report and exits `0` pass, `1` fail, `2` inconclusive (`3` for a usage error, with no report).
 
@@ -69,7 +69,11 @@ Facts per declaration, and no `evidence_class`: Rehearse derives that, and rejec
 }
 ```
 
-`violations` at the top level are policy failures that belong to no single declaration: `approved-proposition-missing:<name>`, `toolchain-changed-since-approval:<old>-><new>`, `project-csimp-rewrites-toolchain:<theorem>`, `no-linked-declarations`, `kernel-check-rejected`. `inconclusive` lists why no verdict was possible: for example `kernel-check-could-not-start`, `sandbox-unavailable`, `toolchain-missing:lake-could-not-be-run`, `dependencies-not-pinned:<package>`, `toolchain-mismatch:<pinned>!=<running>`, `modules-not-built-or-stale`, `kernel-check-not-run`.
+`violations` at the top level are policy failures that belong to no single declaration: `approved-proposition-missing:<name>`, `toolchain-changed-since-approval:<old>-><new>`, `project-csimp-rewrites-toolchain:<theorem>`, `no-linked-declarations`, `kernel-check-rejected`. `inconclusive` lists why no verdict was possible: for example `kernel-check-could-not-start`, `sandbox-unavailable`, `toolchain-missing:lake-could-not-be-run`, `dependencies-not-pinned:<package>`, `toolchain-mismatch:<pinned>!=<running>`, `modules-not-built-or-stale`, `kernel-check-not-run`, `module-not-kernel-checked:<module>`, `kernel-replay-unknown:<why>`.
+
+### What the kernel check covers
+
+`lake check` builds the project's default targets in its sandbox and replays, through the kernel, the modules those targets select (each default library's globs, each default executable's root) and every module they import. Other modules are built on demand but never replayed. So every module that holds a linked declaration, its `<name>.nonvacuous` witness or a model definition behind its statement must be in that set; each one that is not is named as `module-not-kernel-checked:<module>`, and the result is at best inconclusive. The default targets are read from `lakefile.toml` with Lake's own decoders, without loading the workspace. A `lakefile.lean` is code (and Lake prefers it when both files exist), so with one the replayed set is unknown: `kernel-replay-unknown:lakefile.lean`. Make the modules you audit default targets, or modules a default target imports.
 
 The result is `fail` when any violation is found, else `inconclusive` when anything could not run, else `pass`.
 
@@ -117,6 +121,6 @@ test/run-tests.sh all         # every test; on macOS the kernel check is inconcl
 
 ## Open Questions
 
-- `lake check` replays only the root package's default targets through the kernel. A module passed to the audit that no default target imports is audited but never kernel-replayed; should the check refuse such a module? Telling them apart needs the default targets, which only Lake's configuration loader knows, and loading a `lakefile.lean` runs its code.
+- The replay rule above is enforced by module name: an audited module outside the set `lake check` replayed makes the result inconclusive. Nothing binds the `.olean` files the audit loads to the ones `lake check` exported; in CI they are the same files on the same runner, written only inside the sandbox. Should the kernel report carry a digest of each replayed module so the audit can compare? And should a `lakefile.lean` project be supported, by having `lake check` report what it replayed rather than reading the configuration?
 - Should a path dependency count as pinned only when it stays inside the project's repository? Today any relative path is accepted.
 - Should the approval record move to `lake comparator` challenges once they can carry a model digest (see the feature's open questions)?

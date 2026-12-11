@@ -1,5 +1,6 @@
 import SpecscoreLeanCheck.Audit
 import SpecscoreLeanCheck.Project
+import SpecscoreLeanCheck.Replay
 
 /-!
 # `specscore-lean-check`: the provider check
@@ -85,12 +86,37 @@ structure AuditResult where
   findings : Array Finding
   /-- Policy violations that belong to no single declaration. -/
   violations : Array String
+  /-- Why no verdict can rest on the audit: modules `lake check` did not replay. -/
+  inconclusive : Array String := #[]
+
+/-- The modules a verdict rests on: those holding each linked declaration, its
+non-vacuity witness and the model definitions behind it. -/
+def auditedModules (env : Environment) (findings : Array Finding) : Array Name := Id.run do
+  let mut seen : NameSet := {}
+  let mut out : Array Name := #[]
+  for f in findings do
+    for n in #[f.name, f.name ++ `nonvacuous] ++ f.modelDeps do
+      let some idx := env.getModuleIdxFor? n | continue
+      let m := env.header.moduleNames[idx.toNat]!
+      unless seen.contains m do
+        seen := seen.insert m
+        out := out.push m
+  return out.qsort (·.toString < ·.toString)
+
+/-- Each audited module that `lake check` did not replay, by name. -/
+def replayGaps (env : Environment) (findings : Array Finding) : IO (Array String) := do
+  match ← replayedModules "." with
+  | .error why => return #[s!"kernel-replay-unknown:{why}"]
+  | .ok replayed =>
+    return (auditedModules env findings).filter (!replayed.contains ·)
+      |>.map (s!"module-not-kernel-checked:{·}")
 
 /-- Loads the compiled modules and audits them. Deliberately NOT calling
 `enableInitializersExecution`: it would run code from the audited modules inside
 this process. Statements therefore print without user notation (for example
 `instHAdd.hAdd a b` for `a + b`). Loading the `.olean` files still trusts them. -/
-def runAudit (mods : List Name) (approvals : Option Approvals) : IO AuditResult := do
+def runAudit (mods : List Name) (approvals : Option Approvals) (checkReplay : Bool) :
+    IO AuditResult := do
   initSearchPath (← findSysroot)
   let env ← importModules (mods.toArray.map fun m => { module := m }) {}
   let ctx : Core.Context := { fileName := "<specscore-lean-check>", fileMap := default }
@@ -99,8 +125,9 @@ def runAudit (mods : List Name) (approvals : Option Approvals) : IO AuditResult 
   let mut violations := toolchainRewrites env rw
   if findings.isEmpty then
     violations := violations.push "no-linked-declarations"
+  let inconclusive ← if checkReplay then replayGaps env findings else pure #[]
   let (findings, extra) := applyApprovals findings approvals
-  return { findings, violations := violations ++ extra }
+  return { findings, violations := violations ++ extra, inconclusive }
 
 def main (args : List String) : IO UInt32 := do
   let opts ← match parseArgs args {} with
@@ -143,11 +170,13 @@ def main (args : List String) : IO UInt32 := do
       | some why => inconclusive := inconclusive.push why
       | none =>
         try
-          audit := some (← runAudit mods approvals)
+          -- Without a kernel check there is no replayed set to compare with.
+          audit := some (← runAudit mods approvals !(opts.kernel matches .skip))
         catch e =>
           inconclusive := inconclusive.push s!"modules-not-loadable:{e}"
   let findings := audit.map (·.findings) |>.getD #[]
   violations := violations ++ (audit.map (·.violations) |>.getD #[])
+  inconclusive := inconclusive ++ (audit.map (·.inconclusive) |>.getD #[])
   let verdictPossible := inconclusive.isEmpty && kernel.outcome == .pass
   let failed := !violations.isEmpty || findings.any (!·.violations.isEmpty)
   let result : Outcome := if failed then .fail else if verdictPossible then .pass else .inconclusive

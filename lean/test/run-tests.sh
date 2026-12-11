@@ -204,6 +204,39 @@ audit_tests() {
   expect_not_in 'evidence_class' "$work/full.json" "real model, full check"
   ok "real model, full check: $expected"
 
+  # `lake check` replays only the default targets' modules and what they
+  # import. Here the one default target is the model, so Wallet.Properties,
+  # which holds the linked theorems, was built but never replayed. Same kernel
+  # report and approvals as the full check above, which this would otherwise be.
+  local partial="$work/partial"
+  mkdir -p "$partial"
+  for f in lakefile.toml lean-toolchain lake-manifest.json formal-approvals.json Wallet.lean Wallet; do
+    cp -R "$f" "$partial/"
+  done
+  sed -i.orig 's/^defaultTargets = \["Wallet"\]$/defaultTargets = ["Model"]/' "$partial/lakefile.toml"
+  grep -q '^defaultTargets = \["Model"\]$' "$partial/lakefile.toml" || fail "default target not changed"
+  printf '\n[[lean_lib]]\nname = "Model"\nroots = ["Wallet.Model"]\n' >> "$partial/lakefile.toml"
+  (cd "$partial" && lake build Wallet > "$work/partial.build.log" 2>&1) || { cat "$work/partial.build.log" >&2; fail "partial copy should build"; }
+  (cd "$partial" && run_checker "$work/partial.json" lake env "$CHECKER" \
+     --kernel-check-report "$kerneldir/kernel.json" --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/partial.json" "module not replayed")
+  expect_in '"module-not-kernel-checked:Wallet.Properties"' "$work/partial.json" "module not replayed"
+  expect_not_in 'module-not-kernel-checked:Wallet.Model"' "$work/partial.json" "module not replayed"
+  expect_not_in '"result": "(pass|fail)"' "$work/partial.json" "module not replayed"
+  if [ "$expected" = pass ]; then
+    expect_in '"inconclusive": \["module-not-kernel-checked:Wallet.Properties"\]' "$work/partial.json" "module not replayed"
+  fi
+  ok "module lake check did not replay: inconclusive, naming it"
+
+  # A lakefile.lean is code, and Lake prefers it: its default targets cannot be
+  # read without running it, so what lake check replayed is unknown.
+  printf 'import Lake\nopen Lake DSL\n\npackage wallet\n\n@[default_target] lean_lib Wallet\n' > "$partial/lakefile.lean"
+  (cd "$partial" && run_checker "$work/lakefile-lean.json" lake env "$CHECKER" \
+     --kernel-check-report "$kerneldir/kernel.json" --approvals formal-approvals.json Wallet
+   expect_code 2 "$work/lakefile-lean.json" "lakefile.lean")
+  expect_in '"kernel-replay-unknown:lakefile.lean"' "$work/lakefile-lean.json" "lakefile.lean"
+  ok "lakefile.lean: replayed modules unknown, inconclusive"
+
   # Changes made after approval: a model definition (every proof still passes),
   # a re-pointed link, and a linked theorem nobody approved.
   local changed="$work/changed"

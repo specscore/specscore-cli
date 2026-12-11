@@ -1,4 +1,5 @@
-# The SpecsCore Lean check, as a Lake package. Core Lean only: no Mathlib.
+# The SpecsCore Lean check, as a Lake package. It uses only the toolchain's own
+# Lean and Lake libraries: no Mathlib, no other package.
 #
 # Use it from your own Lake project:
 #
