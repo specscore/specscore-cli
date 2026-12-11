@@ -228,7 +228,7 @@ func TestFormalBlockIsNullShapes(t *testing.T) {
 			}
 			continue
 		}
-		value, found := lookupFormalKey(doc.Content[0])
+		value, found, _ := lookupFormalKey(doc.Content[0])
 		if got := found && formalBlockIsNull(value); got != want {
 			t.Errorf("formal null of %q = %v, want %v", data, got, want)
 		}
@@ -310,5 +310,71 @@ func TestReadFormalConfigAbsentAndUnreadable(t *testing.T) {
 	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), SchemaHeader+"\n\nproject: {host: x}\n")
 	if cfg, err := ReadFormalConfig(dir); err != nil || cfg != nil {
 		t.Fatalf("no formal key: %+v %v", cfg, err)
+	}
+}
+
+// A decode the YAML library cannot survive, a duplicate key, or an undecodable
+// key never panics or slips through: each is a config error naming the block
+// (review round 8).
+func TestReadFormalConfigNeverPanicsAndRejectsDuplicates(t *testing.T) {
+	for name, tc := range map[string]struct{ body, want string }{
+		"top-level complex key, merged block": {"? [linux, amd64]\n: release\ndefaults: &defaults {formal: {lean4: {projects: [missing-proofs]}}}\n<<: *defaults\n", "formal.lean4.projects[0]"},
+		"provider merge and complex key":      {"d: &d {x: 1}\nformal:\n  lean4:\n    <<: *d\n    ? [a, b]\n    : r\n    projects: [specs/credits/formal]\n", "formal: cannot be read"},
+		"provider complex key":                {"formal:\n  lean4:\n    ? [a, b]\n    : r\n    projects: [specs/credits/formal]\n", "formal.lean4: cannot be read"},
+		"duplicate formal key":                {"formal: {lean4: {projects: [specs/credits/formal]}}\nformal: null\n", "formal: duplicate key (first declared on line 3)"},
+		"duplicate provider key":              {"formal:\n  lean4: {projects: [specs/credits/formal]}\n  lean4: {projects: [specs/credits/formal]}\n", "formal.lean4: duplicate provider key"},
+		"duplicate formal key in one merge":   {"d: &d\n  formal: {lean4: {projects: [specs/credits/formal]}}\n  formal: null\n<<: *d\n", "formal: duplicate key"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := ReadFormalConfig(formalRoot(t, tc.body))
+			if _, ok := AsFormalConfigError(err); !ok || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want a formal config error with %q: %v", tc.want, err)
+			}
+		})
+	}
+}
+
+// Identity and configuration decoding skip the block, wherever it sits, so
+// nothing inside it can discard a project (review round 8).
+func TestReadSpecConfigSkipsFormalBlockEverywhere(t *testing.T) {
+	ident := "project:\n  host: github.com\n  org: acme\n  repo: mirror\n"
+	for name, body := range map[string]string{
+		"inside the provider": ident + "formal:\n  lean4:\n    projects: [proofs]\n    x-build-matrix:\n      ? [linux, amd64]\n      : release\n",
+		"through a merge":     ident + "d: &d {formal: {lean4: {x: {? [a, b]: r}}}}\n<<: *d\n",
+		"merge sequence":      ident + "a: &a {formal: {lean4: {x: {? [a, b]: r}}}}\nb: &b {k: 1}\n<<: [*b, *a]\n",
+		"explicit duplicate":  ident + "formal: {a: 1}\nformal: {? [a, b]: r}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg, err := ReadSpecConfig(formalRoot(t, body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if id, ok := cfg.ProjectIdentity(); !ok || id != "github.com/acme/mirror" {
+				t.Fatalf("identity = %q %v", id, ok)
+			}
+		})
+	}
+	// Merging something that is not a mapping, and an empty file, still decode.
+	if _, err := ReadSpecConfig(formalRoot(t, "<<: 1\n")); err == nil {
+		t.Log("a scalar merge is accepted")
+	}
+	dir := t.TempDir()
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), SchemaHeader+"\n")
+	if _, err := ReadSpecConfig(dir); err != nil {
+		t.Fatal(err)
+	}
+	writeFormalFile(t, filepath.Join(dir, SpecConfigFile), SchemaHeader+"\n\n- a\n- b\n")
+	_, _ = ReadSpecConfig(dir)
+}
+
+// The boundary identity is read from the nodes, with no decode that could fail.
+func TestScalarOfNeverDecodes(t *testing.T) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte("{a: x, ? [k]: v, c: [1], d: &d y, e: *d}"), &doc); err != nil {
+		t.Fatal(err)
+	}
+	m := doc.Content[0]
+	if scalarOf(m, "a") != "x" || scalarOf(m, "c") != "" || scalarOf(m, "e") != "y" || scalarOf(m, "none") != "" {
+		t.Fatal("scalarOf reads scalars only")
 	}
 }

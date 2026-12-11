@@ -120,8 +120,10 @@ func TestCodeDeps_CheckFailsOnMalformedFormalBlock(t *testing.T) {
 		"missing dir":      {"formal:\n  lean4:\n    projects: [nope]\n", `invalid formal block: formal.lean4.projects[0]: "nope" does not exist`},
 		"dotdot":           {"formal:\n  lean4:\n    projects: ['../x']\n", `invalid formal block: formal.lean4.projects[0]: "../x" contains a ` + "`..`" + ` segment`},
 		// An extension yaml cannot decode generically must not hide a merged null.
-		"extension key": {"x-build-matrix:\n  ? [linux, amd64]\n  : release\ndefaults: &defaults {formal: null}\n<<: *defaults\n", "invalid formal block: formal: is empty"},
-		"null item":     {"formal:\n  lean4:\n    projects: [lean, null]\n", "invalid formal block: formal.lean4.projects[1]: must be a non-empty string path, not null"},
+		"extension key":         {"x-build-matrix:\n  ? [linux, amd64]\n  : release\ndefaults: &defaults {formal: null}\n<<: *defaults\n", "invalid formal block: formal: is empty"},
+		"top-level complex key": {"? [linux, amd64]\n: release\ndefaults: &defaults {formal: {lean4: {projects: [missing-proofs]}}}\n<<: *defaults\n", "invalid formal block: formal.lean4.projects[0]: \"missing-proofs\" does not exist"},
+		"duplicate formal key":  {"formal: {lean4: {projects: [lean]}}\nformal: null\n", "invalid formal block: formal: duplicate key"},
+		"null item":             {"formal:\n  lean4:\n    projects: [lean, null]\n", "invalid formal block: formal.lean4.projects[1]: must be a non-empty string path, not null"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := formalizesProject(t, lean, tc.block)

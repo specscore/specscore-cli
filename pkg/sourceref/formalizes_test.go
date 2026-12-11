@@ -338,7 +338,7 @@ func TestMirrorIdentityIgnoresFormalBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(cfgPath, append(body, []byte("formal:\n  lean4:\n    projects: [proofs]\n")...), 0o644); err != nil {
+	if err := os.WriteFile(cfgPath, append(body, []byte("formal:\n  lean4:\n    projects: [proofs]\n    x-build-matrix:\n      ? [linux, amd64]\n      : release\n")...), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	writeResolverFeature(t, mirror, "credits", "#### REQ: x\n")
