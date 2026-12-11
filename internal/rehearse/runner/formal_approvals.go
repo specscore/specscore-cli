@@ -24,11 +24,15 @@ package runner
 // fails closed: statement approval reads reconfirm until the digests are
 // recorded again.
 //
-// When a check runs, Rehearse reads the record it names, wherever it is (the
-// reusable workflow passes a trusted copy outside the checkout), and keeps a
-// snapshot of the approved digests, for declarations whose approved
-// fingerprint is the check's, in the record's inputs. The run judges its
-// requirement text against that snapshot. A carried-forward record is judged
+// When a check runs, Rehearse reads the record it names: as committed at the
+// run's commit when it lies in the repository (digests written but not
+// committed are no approval), from disk only when it lies outside (the
+// reusable workflow's trusted copy). It keeps a snapshot of the approved
+// digests, for declarations whose approved statement fingerprint and model
+// digest are the check's, and the declarations the provider did not report
+// approved, in the record's inputs. The run judges its requirement text
+// against that snapshot and keeps the provider's verdict
+// (declaration_not_approved); so does every excluded run. A carried-forward record is judged
 // against the record as committed (git show <HEAD>:<path>; on disk only
 // outside Git) when it lies in the repository, gone or unreadable there being
 // no baseline; a record outside the repository is judged against the
@@ -47,6 +51,7 @@ import (
 	"strings"
 
 	"github.com/specscore/specscore-cli/internal/rehearse/scenario"
+	"github.com/specscore/specscore-cli/pkg/rule"
 )
 
 // approvalsFile returns the approval record a check output names, as a path
@@ -86,6 +91,7 @@ func repoRelative(root, path string) string {
 // approvedEntry is the part of one approved declaration Rehearse reads.
 type approvedEntry struct {
 	Fingerprint        string            `json:"fingerprint"`
+	Model              string            `json:"model"`
 	RequirementDigests map[string]string `json:"requirement_digests"`
 }
 
@@ -123,15 +129,15 @@ func readApprovalRecord(root, sha, rel string) map[string]approvedEntry {
 	return parseApproved(ExecCommandFn(root, "git", "show", sha+":"+rel))
 }
 
-// snapshotApproved returns, for each declaration whose approved fingerprint
-// is the check's (fingerprints), the digest approved for each of its links
-// that has one. A declaration approved for another statement contributes
-// nothing.
-func snapshotApproved(approved map[string]approvedEntry, fingerprints map[string]string, links map[string][]string) map[string]map[string]string {
+// snapshotApproved returns, for each declaration whose approved statement
+// fingerprint and model digest are the check's (fingerprints, models), the
+// digest approved for each of its links that has one. A declaration approved
+// for another statement or another model contributes nothing.
+func snapshotApproved(approved map[string]approvedEntry, fingerprints, models map[string]string, links map[string][]string) map[string]map[string]string {
 	out := map[string]map[string]string{}
 	for decl, ls := range links {
 		entry, ok := approved[decl]
-		if !ok || entry.Fingerprint == "" || entry.Fingerprint != fingerprints[decl] {
+		if !ok || entry.Fingerprint == "" || entry.Fingerprint != fingerprints[decl] || entry.Model == "" || entry.Model != models[decl] {
 			continue
 		}
 		for _, link := range ls {
@@ -163,18 +169,26 @@ func baselineFor(approved, recorded map[string]map[string]string) map[string]map
 // form an excluded run reports it: its requirement text against the approved
 // baseline it just read, and reconfirm when a declaration is not approved as
 // it stands.
-func liveStaleness(out providerOutput, inputs FormalInputs) *FormalStaleness {
+func liveStaleness(inputs FormalInputs) *FormalStaleness {
 	baseline := inputs
 	baseline.RequirementDigests = baselineFor(inputs.ApprovedRequirementDigests, inputs.RequirementDigests)
 	st := EvaluateFormalStaleness(scenario.FormalModel, baseline, inputs)
-	if !slices.ContainsFunc(out.Declarations, func(d providerDeclaration) bool { return !d.approved() }) {
-		return &st
+	applyApprovalVerdict(&st, inputs.UnapprovedDeclarations)
+	return &st
+}
+
+// applyApprovalVerdict keeps the provider's verdict: when it did not report
+// every declaration approved, statement approval is reconfirm, for the reason
+// declaration_not_approved unless an input change or a stale status already
+// explains it (it outranks a missing baseline, which it causes).
+func applyApprovalVerdict(st *FormalStaleness, unapproved []string) {
+	if len(unapproved) == 0 {
+		return
 	}
 	st.StatementApproval = ApprovalReconfirm
-	if st.Reason == "" {
+	if st.Reason == "" || st.Reason == ReasonRequirementBaselineMissing {
 		st.Reason = ReasonDeclarationNotApproved
 	}
-	return &st
 }
 
 // RecordRequirementDigests adds to (or refreshes in) each declaration of the
@@ -232,8 +246,14 @@ func RecordRequirementDigests(file, project string) (unresolved []string, err er
 		return unresolved, nil
 	}
 	top["approved"] = marshalKeepingText(approved)
-	return nil, osWriteFileFn(file, marshalKeepingText(top), 0o644)
+	// Replaced through a temp file and a rename: an interrupted write leaves
+	// the record as it was.
+	return nil, writeFileAtomicFn(file, marshalKeepingText(top))
 }
+
+// writeFileAtomicFn publishes a file through a same-directory temp file and a
+// rename (a test seam).
+var writeFileAtomicFn = rule.WriteFileAtomic
 
 // marshalKeepingText encodes v as indented JSON with a final newline,
 // without escaping <, > and &, so the values a person reviews read as written.

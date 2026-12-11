@@ -185,18 +185,26 @@ current text: a rerun cannot replace it, and a fresh checkout without a report
 compares with it from its first run. When a check runs, Rehearse reads the record
 the provider output names in `approvals` (relative to the formal project, or
 absolute, inside the repository or not, such as the reusable workflow's trusted copy
-`/trusted/formal-approvals.json`), keeps its repository-relative path when it lies in
-the repository (`inputs.approvals`), and keeps a snapshot of the approved digests
-(`inputs.approved_requirement_digests`). The live record reports `staleness` in the
-form an excluded run does: statement approval is `reconfirm` when the text differs
-from the snapshot, when there is no baseline, or when a declaration is not approved
-as it stands (`declaration_not_approved`), and the human line adds
-`— statement approval: re-confirm`, so a reworded REQ shows `model_proved` and
-`reconfirm` in the same run. An excluded run judges a record in the repository as
-committed at `HEAD` (from disk only outside Git), so a re-approval counts once it is
-committed, and a record gone from `HEAD` is no baseline; a record outside the
-repository is judged against the snapshot, which only a rerun after a re-approval of
-that record refreshes. Each approved declaration may hold `requirement_digests`, an
+`/trusted/formal-approvals.json`). A record in the repository is read as committed at
+the run's commit (from disk only outside Git), so digests written but not committed,
+or a record never committed, are no baseline; only a record outside the repository is
+read from disk. The run keeps the record's repository-relative path when it lies in
+the repository (`inputs.approvals`), a snapshot of the approved digests
+(`inputs.approved_requirement_digests`), and the declarations the provider did not
+report approved as they stood (`inputs.unapproved_declarations`). The live record
+reports `staleness` in the form an excluded run does: statement approval is
+`reconfirm` when the text differs from the baseline, when there is no baseline, or
+when a declaration is not approved as it stands (`declaration_not_approved`, which
+outranks a missing baseline), and the human line adds `— statement approval:
+re-confirm`, so a reworded REQ shows `model_proved` and `reconfirm` in the same run.
+An excluded run judges a record in the repository as committed at `HEAD` (from disk
+only outside Git), so a re-approval counts once it is committed, and a record gone
+from `HEAD` is no baseline; a record outside the repository is judged against the
+snapshot, which only a rerun after a re-approval of that record refreshes. An
+excluded run keeps the provider's verdict: a record with unapproved declarations
+reads `reconfirm` (`declaration_not_approved`) whatever the baseline says. The
+trusted path is a path inside the workflow's container: a consumer that reads such a
+report on the host needs the same mount, or a report naming the record's host path. Each approved declaration may hold `requirement_digests`, an
 object mapping each `formalizes` link to its digest:
 
 ```json
@@ -208,8 +216,9 @@ object mapping each `formalizes` link to its digest:
 ```
 
 For each declaration and link of the model record, the baseline is the digest the
-approved declaration holds for it, and only when that declaration's `fingerprint` is
-the one the record holds: a record approving another statement, a missing record,
+approved declaration holds for it, and only when that declaration's `fingerprint` and
+`model` are the ones the check reported: a record approving another statement or
+another model (a definition behind the statement changed), a missing record,
 declaration, field or link, or an unreadable record is no baseline, so statement
 approval is `reconfirm` with the reason `requirement_baseline_missing`, never as a
 `requirement_text` change; a digest that differs from the current text is the
@@ -217,7 +226,8 @@ approval is `reconfirm` with the reason `requirement_baseline_missing`, never as
 [--project-path <path>]` writes them: for each approved declaration it adds or
 refreshes the digest of each `formalizes` link, defined and resolved as above, from
 the formal project at `--project-path` (repository-relative; by default the record's
-directory). It keeps every other value as written but lays the file out again
+directory). It replaces the file through a temporary file and a rename, so an
+interrupted run leaves the record as it was. It keeps every other value as written but lays the file out again
 (indented, keys sorted), so its first run on a record the Lean checker wrote changes
 every line; it writes the same bytes on a second run, and approves nothing: it records the current text for a person to review and
 commit with the record. A link that does not resolve is never recorded: the command
@@ -346,7 +356,7 @@ before this feature.
 
 **Given** an approved check whose committed approval record holds the requirement digests that `rehearse requirement-digests` wrote, and a later change to the text of a linked REQ only
 **When** the check runs again and passes, then a run with `--exclude-tag formal` judges its record, or a fresh checkout with no report runs it once and is judged the same way, or the record is the reusable workflow's trusted copy outside the checkout
-**Then** the live run shows `model_proved` with statement approval `reconfirm`, and so does every excluded run, until a person records the new text and commits the record; a record without digests, missing a link, approving another statement, or not committed is `reconfirm` too, with the reason `requirement_baseline_missing` rather than a `requirement_text` change; the proof and conformance stay current
+**Then** the live run shows `model_proved` with statement approval `reconfirm`, and so does every excluded run, until a person records the new text and commits the record; a record without digests, missing a link, approving another statement, or not committed is `reconfirm` too, with the reason `requirement_baseline_missing` rather than a `requirement_text` change; a check whose model changed under an approved statement reads `reconfirm` (`declaration_not_approved`) live and in every excluded run; the proof and conformance stay current
 
 ### AC: excluded-reported-not-run
 

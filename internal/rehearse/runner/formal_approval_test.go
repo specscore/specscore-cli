@@ -144,23 +144,7 @@ func editApprovals(t *testing.T, root string, edit func(approved map[string]any)
 
 // specscore:verifies feature/cli/rehearse/formal-evidence#ac:requirement-baseline-is-approval-record — the baseline is the record as committed: re-approved but not committed still gives reconfirm, committed gives current
 func TestReqTextApprovalMustBeCommitted(t *testing.T) {
-	root := t.TempDir()
-	git := func(args ...string) {
-		t.Helper()
-		cmd := exec.Command("git", append([]string{"-C", root, "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
-	git("init", "-q")
-	git("remote", "add", "origin", "git@github.com:acme/wallet.git")
-	makeLeanProject(t, root, ".")
-	leanLinks(t, root, "WalletLinks.lean", reqReserve, reqCashOut)
-	writeFile(t, filepath.Join(root, "spec", "features", "wallet", "README.md"), walletSpec)
-	writeFile(t, filepath.Join(root, "go", "a.go"), "package a\n")
-	approve(t, root, ".", walletCheck(t), true)
-	git("add", "-A")
-	git("commit", "-q", "-m", "approved")
+	root, git := gitWalletRepo(t, true)
 	editSpec(t, root, reserveText, reserveEdit)
 	git("commit", "-q", "-am", "reword reserve")
 
@@ -423,5 +407,107 @@ func TestLiveStatementApprovalEdges(t *testing.T) {
 	rep, _ = runModel(t, unnamed, root, opts, StatusPass)
 	if st := recordedStaleness(t, rep); st["statement_approval"] != ApprovalReconfirm || st["reason"] != ReasonRequirementBaselineMissing {
 		t.Fatalf("no approval record named: %v", st)
+	}
+}
+
+// gitWalletRepo builds a real Git repository holding the wallet Lean project
+// and Feature, with the approval record (digests included) when withRecord,
+// committed. git runs a git command in it.
+func gitWalletRepo(t *testing.T, withRecord bool) (string, func(args ...string)) {
+	t.Helper()
+	root := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", root, "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("remote", "add", "origin", "git@github.com:acme/wallet.git")
+	makeLeanProject(t, root, ".")
+	leanLinks(t, root, "WalletLinks.lean", reqReserve, reqCashOut)
+	writeFile(t, filepath.Join(root, "spec", "features", "wallet", "README.md"), walletSpec)
+	writeFile(t, filepath.Join(root, "go", "a.go"), "package a\n")
+	if withRecord {
+		approve(t, root, ".", walletCheck(t), true)
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "approved")
+	return root, git
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:requirement-baseline-is-approval-record — a live run judges a record in the repository as committed, as an excluded run does: digests written but not committed, or a record never committed, are no approval (PR #268 review, major 1)
+func TestReqTextLiveUsesCommittedRecord(t *testing.T) {
+	root, git := gitWalletRepo(t, true)
+	editSpec(t, root, reserveText, reserveEdit)
+	git("commit", "-q", "-am", "reword reserve, Markdown only")
+	live := func() map[string]any {
+		t.Helper()
+		rep, status := runModel(t, walletCheck(t), root, RunOptions{Dir: root}, StatusPass)
+		if status != StatusPass {
+			t.Fatalf("check: %s %q", status, rep.Detail)
+		}
+		return recordedStaleness(t, rep)
+	}
+	if st := live(); st["statement_approval"] != ApprovalReconfirm {
+		t.Fatalf("reworded, live: %v", st)
+	}
+	if unresolved, err := RecordRequirementDigests(filepath.Join(root, "formal-approvals.json"), ""); err != nil || unresolved != nil {
+		t.Fatalf("writer: %v %v", unresolved, err)
+	}
+	if st := live(); st["statement_approval"] != ApprovalReconfirm {
+		t.Errorf("digests written, not committed, live: %v", st)
+	}
+	git("commit", "-q", "-am", "re-approve reserve")
+	if st := live(); st["statement_approval"] != FormalCurrent {
+		t.Errorf("re-approved and committed, live: %v", st)
+	}
+
+	fresh, _ := gitWalletRepo(t, false)
+	approve(t, fresh, ".", walletCheck(t), true)
+	rep, _ := runModel(t, walletCheck(t), fresh, RunOptions{Dir: fresh}, StatusPass)
+	if st := recordedStaleness(t, rep); st["statement_approval"] != ApprovalReconfirm || st["reason"] != ReasonRequirementBaselineMissing {
+		t.Errorf("record never committed, live: %v", st)
+	}
+}
+
+// specscore:verifies feature/cli/rehearse/formal-evidence#ac:requirement-baseline-is-approval-record — a model definition changed under an approved theorem (same fingerprint, new model digest, old approved_model): the live run reads declaration_not_approved and so does every excluded run; the old digests are no baseline (PR #268 review, major 2)
+func TestReqTextModelChangeKeepsRejection(t *testing.T) {
+	root, _ := reqTextRepo(t)
+	opts := RunOptions{Dir: root, GitSHA: "c1", ProvenanceResolved: true}
+	changed := mutateJSON(t, walletCheck(t), func(m map[string]any) {
+		d := firstDecl(m)
+		d["model"] = "model-after-body-change"
+		d["violations"] = []any{"model-changed-since-approval"}
+		d["result"] = "fail"
+		m["result"] = "fail"
+	})
+	rep, _ := runModel(t, changed, root, opts, StatusFail)
+	if st := recordedStaleness(t, rep); st["statement_approval"] != ApprovalReconfirm || st["reason"] != ReasonDeclarationNotApproved {
+		t.Fatalf("live: %v", st)
+	}
+	rep.File, rep.Formal = filepath.Join(root, "m.md"), "model"
+	prior := roundTrip(t, RunReport{Scenarios: []ScenarioReport{rep}})
+	got := []ScenarioReport{{File: filepath.Join(root, "m.md"), Status: StatusNotRun}}
+	AttachPriorEvidence(got, prior, root, nil)
+	if st := got[0].PriorEvidence[0].Staleness; st.StatementApproval != ApprovalReconfirm || st.Reason != ReasonDeclarationNotApproved {
+		t.Fatalf("excluded: %+v", st)
+	}
+}
+
+// The writer replaces the record atomically; a failed replacement is reported
+// and leaves the record as it was.
+func TestRecordRequirementDigestsWriteFails(t *testing.T) {
+	root, _ := reqTextRepo(t)
+	file := filepath.Join(root, "formal-approvals.json")
+	approve(t, root, ".", walletCheck(t), false)
+	before, _ := os.ReadFile(file)
+	swap(t, &writeFileAtomicFn, func(string, []byte) error { return os.ErrPermission })
+	if _, err := RecordRequirementDigests(file, ""); err == nil {
+		t.Fatal("a failed write was not reported")
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Fatal("the record changed")
 	}
 }

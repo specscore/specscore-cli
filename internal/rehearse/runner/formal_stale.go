@@ -353,11 +353,15 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 		// the text an earlier run read (#266).
 		source := recorded.ApprovedRequirementDigests
 		if recorded.Approvals != "" {
-			source = snapshotApproved(readApprovalRecord(root, sha, recorded.Approvals), recorded.Fingerprints, declarationLinks(recorded.RequirementDigests))
+			source = snapshotApproved(readApprovalRecord(root, sha, recorded.Approvals), recorded.Fingerprints, recorded.ModelDigests,
+				declarationLinks(recorded.RequirementDigests))
 		}
 		baseline.RequirementDigests = baselineFor(source, recorded.RequirementDigests)
 	}
 	ev.Staleness = EvaluateFormalStaleness(ev.Formal, baseline, current)
+	if ev.Formal != scenario.FormalConformance {
+		applyApprovalVerdict(&ev.Staleness, recorded.UnapprovedDeclarations)
+	}
 	switch {
 	case ev.GitDirty:
 		ev.Staleness.Status, ev.Staleness.Reason = FormalStale, "recorded_from_dirty_worktree"

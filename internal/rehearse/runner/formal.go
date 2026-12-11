@@ -159,6 +159,10 @@ type FormalInputs struct {
 	// approved fingerprint is the check's, the digest approved for each of
 	// its links. Never taken from the current text.
 	ApprovedRequirementDigests map[string]map[string]string `json:"approved_requirement_digests,omitempty"`
+	// UnapprovedDeclarations (model records only) are the declarations the
+	// provider did not report approved as they stood, sorted: their statement
+	// approval stays reconfirm in every later judgement of the record.
+	UnapprovedDeclarations []string `json:"unapproved_declarations,omitempty"`
 }
 
 // formalProvider describes where a provider keeps the files Rehearse digests.
@@ -341,9 +345,21 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 	inputs.RequirementDigests = requirementDigests(root, out.Provider, out.Project, links)
 	approvals := approvalsFile(root, out.Project, out.Approvals)
 	inputs.Approvals = repoRelative(root, approvals)
-	inputs.ApprovedRequirementDigests = snapshotApproved(readApprovalFile(approvals), inputs.Fingerprints, links)
+	// A record in the repository counts as committed, as for an excluded run;
+	// only one outside it (the workflow's trusted copy) is read from disk.
+	approved := readApprovalFile(approvals)
+	if inputs.Approvals != "" {
+		approved = readApprovalRecord(root, sha, inputs.Approvals)
+	}
+	inputs.ApprovedRequirementDigests = snapshotApproved(approved, inputs.Fingerprints, inputs.ModelDigests, links)
+	for _, d := range out.Declarations {
+		if !d.approved() {
+			inputs.UnapprovedDeclarations = append(inputs.UnapprovedDeclarations, d.Declaration)
+		}
+	}
+	slices.Sort(inputs.UnapprovedDeclarations)
 	rec.Inputs = inputs
-	rec.Staleness = liveStaleness(out, inputs)
+	rec.Staleness = liveStaleness(inputs)
 	rec.DependencyManifestDigest = inputs.DependencyManifestDigest
 	if projErr != nil {
 		rec.Result = formalResultInconclusive
