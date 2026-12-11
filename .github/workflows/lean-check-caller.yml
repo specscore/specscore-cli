@@ -1,0 +1,65 @@
+name: Lean check caller
+
+# Calls the reusable Lean check (lean-check-reusable.yml) on the wallet fixture
+# the way a consumer repository does (lean/README.md, "Run it in CI"), so the
+# recipe itself runs in CI. It departs from a consumer's caller where this
+# repository is the checker's own:
+# - the checker under test is this change, so the caller uses the change's
+#   reusable workflow (./.github/...) and builds the checker from the commit
+#   under test (checker-ref: github.sha), not from a pinned tag;
+# - the fixture writes a FORMALIZES placeholder instead of a formalizes
+#   directive (see AGENTS.md), so a first job materializes it and hands it to
+#   the check as an artifact (project-artifact);
+# - push only. On a pull request the check reads the approval record and the
+#   toolchain allow-list from the pull request's base, and the base of the pull
+#   request that adds them has neither; a pull request that regenerates the
+#   fixture's approvals fails the same way, by design.
+
+on:
+  push:
+    # Branches only: path filters are not evaluated for tag pushes.
+    branches: ['**']
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean-check-caller.yml'
+      - '.github/workflows/lean-check-reusable.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-check-caller-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixture:
+    name: Materialize the fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Materialize
+        run: lean/test/run-tests.sh materialize "$RUNNER_TEMP/wallet"
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-check-fixture
+          path: ${{ runner.temp }}/wallet
+          if-no-files-found: error
+
+  lean-check:
+    name: Lean check
+    needs: fixture
+    uses: ./.github/workflows/lean-check-reusable.yml
+    with:
+      checker-ref: ${{ github.sha }}
+      project-path: lean/test
+      project-artifact: lean-check-fixture
+      modules: Wallet
+      approvals: lean/test/formal-approvals.json
+      toolchain-allow-list: lean/test/toolchain-allow-list.txt

@@ -1,0 +1,265 @@
+name: Lean check (reusable)
+
+# The SpecsCore Lean check (lean/, formal-specifications plan task 7) as a
+# reusable workflow for a repository that keeps a Lean formal project. Call it
+# with a pinned ref and pass the same ref as checker-ref; lean/README.md has
+# the caller to copy.
+#
+# Where each input comes from:
+# - the checker: specscore-cli at checker-ref, never the caller's change;
+# - the approval record and the toolchain allow-list: the trusted base, which
+#   is the pull request's base commit on pull_request, and the pushed commit on
+#   push (a push needs write access). Any other event fails. The base commit is
+#   an output, for any later step that reads judge inputs (scenario
+#   definitions, for example);
+# - the formal project under test: the change, or an artifact of the calling
+#   run (project-artifact).
+#
+# Two isolated phases, as in lean-check.yml: Lean's kernel check (`lake check`)
+# builds the project inside its bubblewrap sandbox on the runner; the audit,
+# which loads the compiled modules, runs in a docker container with no network,
+# no credentials and a read-only root. Inputs reach scripts through env only.
+# The job passes only when the result is pass; the report is uploaded as an
+# artifact either way.
+
+on:
+  workflow_call:
+    inputs:
+      checker-ref:
+        description: The specscore-cli tag (vX.Y.Z) or full commit SHA to build the checker from; the ref of the uses line.
+        type: string
+        required: true
+      project-path:
+        description: The formal project's directory in the calling repository, relative to its root.
+        type: string
+        required: true
+      modules:
+        description: The Lean modules to audit, separated by spaces.
+        type: string
+        required: true
+      approvals:
+        description: The approval record's path in the calling repository, read from the trusted base.
+        type: string
+        required: true
+      toolchain-allow-list:
+        description: The toolchain allow-list's path in the calling repository, read from the trusted base. One toolchain per line (leanprover/lean4:v4.36.0); "#" starts a comment.
+        type: string
+        required: true
+      project-artifact:
+        description: Optional. An artifact of the calling run holding the formal project, which then replaces project-path's contents from the change.
+        type: string
+        default: ''
+      report-artifact:
+        description: The name of the artifact the report is uploaded as.
+        type: string
+        default: lean-check-report
+    outputs:
+      result:
+        description: The check's result, pass, fail or inconclusive.
+        value: ${{ jobs.lean-check.outputs.result }}
+      base-sha:
+        description: The trusted base commit the approval record and the allow-list were read from.
+        value: ${{ jobs.lean-check.outputs.base-sha }}
+
+permissions:
+  contents: read
+
+jobs:
+  lean-check:
+    name: Lean check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      result: ${{ steps.audit.outputs.result }}
+      base-sha: ${{ steps.base.outputs.sha }}
+    env:
+      ELAN_VERSION: v4.5.0
+      ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+      # ubuntu:24.04, pinned by digest.
+      AUDIT_IMAGE: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      CHECKER_REF: ${{ inputs.checker-ref }}
+      PROJECT_PATH: ${{ inputs.project-path }}
+      MODULES: ${{ inputs.modules }}
+      APPROVALS: ${{ inputs.approvals }}
+      ALLOW_LIST: ${{ inputs.toolchain-allow-list }}
+      PROJECT_ARTIFACT: ${{ inputs.project-artifact }}
+    steps:
+      - name: Resolve the trusted base and check the inputs
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSHED: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            pull_request) sha="$PR_BASE" ;;
+            push) sha="$PUSHED" ;;
+            *) echo "::error::the trusted base is known on pull_request and push only, not on $EVENT"; exit 1 ;;
+          esac
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no trusted base commit"; exit 1; }
+          [[ "$CHECKER_REF" =~ ^([0-9a-f]{40}|v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?)$ ]] ||
+            { echo "::error::checker-ref must be a full commit SHA or a vX.Y.Z tag: $CHECKER_REF"; exit 1; }
+          for p in "$PROJECT_PATH" "$APPROVALS" "$ALLOW_LIST"; do
+            # Empty, absolute, climbing out with "..", or with a control character: refused.
+            case "/$p/" in
+              //*|*/../*|*[[:cntrl:]]*) echo "::error::not a path inside the repository: '$p'"; exit 1 ;;
+            esac
+          done
+          [ -n "${MODULES// }" ] || { echo "::error::no module to audit"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "trusted base: $sha ($EVENT); checker: specscore-cli@$CHECKER_REF"
+
+      - name: Checkout the checker (specscore-cli at checker-ref)
+        uses: actions/checkout@v6
+        with:
+          repository: specscore/specscore-cli
+          ref: ${{ inputs.checker-ref }}
+          path: checker
+          persist-credentials: false
+
+      - name: Checkout the trusted base
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: base
+          persist-credentials: false
+
+      - name: Checkout the change
+        uses: actions/checkout@v6
+        with:
+          path: change
+          persist-credentials: false
+
+      - name: Download the formal project
+        if: inputs.project-artifact != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.project-artifact }}
+          path: ${{ runner.temp }}/project-artifact
+
+      - name: Locate the formal project and check its toolchain against the allow-list
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/change/$PROJECT_PATH"
+          if [ -n "$PROJECT_ARTIFACT" ]; then
+            rm -rf "$project"
+            mkdir -p "$(dirname "$project")"
+            mv "$RUNNER_TEMP/project-artifact" "$project"
+          fi
+          [ -f "$project/lean-toolchain" ] || { echo "::error::no lean-toolchain in $PROJECT_PATH"; exit 1; }
+          allow="$GITHUB_WORKSPACE/base/$ALLOW_LIST"
+          [ -f "$allow" ] || { echo "::error::no toolchain allow-list at $ALLOW_LIST in the trusted base"; exit 1; }
+          pin="$(tr -d '[:space:]' < "$project/lean-toolchain")"
+          [ -n "$pin" ] || { echo "::error file=$PROJECT_PATH/lean-toolchain::empty lean-toolchain"; exit 1; }
+          if ! sed 's/#.*//' "$allow" | tr -d '[:blank:]\r' | grep -qxF -- "$pin"; then
+            echo "::error file=$PROJECT_PATH/lean-toolchain::$pin is not on the trusted base's allow-list $ALLOW_LIST"
+            exit 1
+          fi
+          checker_pin="$(tr -d '[:space:]' < checker/lean/lean-toolchain)"
+          if [ "$pin" != "$checker_pin" ]; then
+            echo "::warning::the checker at $CHECKER_REF is tested on $checker_pin; building it on $pin"
+          fi
+          echo "PROJECT=$project" >> "$GITHUB_ENV"
+          echo "LEAN_TOOLCHAIN=$pin" >> "$GITHUB_ENV"
+
+      - name: Install elan and the allow-listed toolchain
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/elan.tar.gz" \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$LEAN_TOOLCHAIN"
+          dir="$HOME/.elan/toolchains/$(printf '%s' "$LEAN_TOOLCHAIN" | sed 's#/#--#; s#:#---#')"
+          test -x "$dir/bin/lake"
+          # The toolchain's own binaries rather than elan's proxies, so nothing
+          # below can switch to another toolchain a lean-toolchain file names.
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          echo "LEAN_TOOLCHAIN_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Install bubblewrap and allow unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          # Ubuntu 24.04 and later restrict unprivileged user namespaces with
+          # AppArmor, which leaves bwrap unable to create its sandbox.
+          if sysctl -n kernel.apparmor_restrict_unprivileged_userns > /dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent -- true
+          echo "bwrap can create its sandbox"
+
+      - name: Build the checker
+        working-directory: checker/lean
+        run: |
+          lean --version
+          lake build specscore-lean-check
+          echo "CHECKER=$PWD/.lake/build/bin/specscore-lean-check" >> "$GITHUB_ENV"
+
+      - name: Kernel check (lake check, in its build sandbox)
+        timeout-minutes: 30
+        run: |
+          # The step's shell stops at the first failing command; the exit code
+          # is wanted here instead.
+          set +e -uo pipefail
+          mkdir -p "$RUNNER_TEMP/kernel"
+          cd "$PROJECT"
+          "$CHECKER" --kernel-check-only --project-path "$PROJECT_PATH" > "$RUNNER_TEMP/kernel/kernel.json"
+          code=$?
+          cat "$RUNNER_TEMP/kernel/kernel.json"
+          # Not decided here: the audit merges this report into the result.
+          echo "kernel check exit code $code"
+
+      - name: Audit (credential-free container, no network)
+        id: audit
+        timeout-minutes: 20
+        run: |
+          set +e -uo pipefail
+          mkdir -p "$RUNNER_TEMP/trusted" "$RUNNER_TEMP/report"
+          approvals=()
+          if [ -f "base/$APPROVALS" ]; then
+            cp "base/$APPROVALS" "$RUNNER_TEMP/trusted/formal-approvals.json"
+            approvals=(--approvals /trusted/formal-approvals.json)
+          else
+            echo "::warning::no approval record at $APPROVALS in the trusted base: no declaration is approved"
+          fi
+          read -ra mods <<< "$MODULES"
+          report="$RUNNER_TEMP/report/lean-check.json"
+          # Only the toolchain, the checker, the trusted approval record and the
+          # kernel report are visible, read-only; the project is the one
+          # writable path. No environment variable is passed but these.
+          docker run --rm --network none \
+            --user "$(id -u):$(id -g)" \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:rw,exec,size=2g \
+            --memory 6g --pids-limit 2048 \
+            -e HOME=/tmp \
+            -e PATH="$LEAN_TOOLCHAIN_DIR/bin:/usr/local/bin:/usr/bin:/bin" \
+            -v "$LEAN_TOOLCHAIN_DIR:$LEAN_TOOLCHAIN_DIR:ro" \
+            -v "$(dirname "$CHECKER"):/check:ro" \
+            -v "$RUNNER_TEMP/trusted:/trusted:ro" \
+            -v "$RUNNER_TEMP/kernel:/kernel:ro" \
+            -v "$PROJECT:$PROJECT" -w "$PROJECT" \
+            "$AUDIT_IMAGE" \
+            lake env /check/specscore-lean-check --kernel-check-report /kernel/kernel.json \
+              "${approvals[@]}" --project-path "$PROJECT_PATH" "${mods[@]}" > "$report"
+          code=$?
+          cat "$report"
+          result="$(jq -r '.result // "none"' "$report" 2>/dev/null || echo none)"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          if [ "$code" != 0 ] || [ "$result" != pass ]; then
+            echo "::error::Lean check: $result (exit code $code)"
+            exit 1
+          fi
+          echo "Lean check: pass"
+
+      - name: Upload the report
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.report-artifact }}
+          path: ${{ runner.temp }}/report/lean-check.json
+          if-no-files-found: error

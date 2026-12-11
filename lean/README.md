@@ -99,9 +99,41 @@ Building a Lean project runs its code (macros, `#eval`, `initialize`, a `lakefil
 
 - run `--kernel-check-only` on a Linux machine where `bwrap` works, then build and audit with `--kernel-check-report` in a separate container or virtual machine with no network and no credentials, the kernel report mounted read-only;
 - install only allow-listed toolchains, and run the toolchain's own `lake`, not elan's proxy, which installs whatever `lean-toolchain` names;
-- take the check, the approval record and the scenario definitions from the trusted base branch, not from the change.
+- take the check, the approval record, the toolchain allow-list and the scenario definitions from the trusted base, not from the change.
 
-[`.github/workflows/lean-check.yml`](../.github/workflows/lean-check.yml) runs the first two on this repository's fixture: the toolchain allow-list, `bwrap` with unprivileged user namespaces allowed (Ubuntu 24.04 restricts them through AppArmor), the kernel check on the runner, and the audit in a `docker run --network none` container. It tests this check itself, so it builds the check from the change; a consumer's CI builds it from its base branch. A reusable consumer workflow is not written yet.
+[`.github/workflows/lean-check.yml`](../.github/workflows/lean-check.yml) runs the first two on this repository's fixture: the toolchain allow-list, `bwrap` with unprivileged user namespaces allowed (Ubuntu 24.04 restricts them through AppArmor), the kernel check on the runner, and the audit in a `docker run --network none` container. It tests this check itself, so it builds the check from the change.
+
+### Run it in CI
+
+[`.github/workflows/lean-check-reusable.yml`](../.github/workflows/lean-check-reusable.yml) does all three for a consumer repository. Call it with a pinned ref, and pass the same ref as `checker-ref`:
+
+```yaml
+name: Lean check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lean-check:
+    uses: specscore/specscore-cli/.github/workflows/lean-check-reusable.yml@<specscore-cli tag or commit SHA>
+    with:
+      checker-ref: <the same tag or commit SHA>
+      project-path: specs/credits/formal
+      modules: Credits
+      approvals: specs/credits/formal/formal-approvals.json
+      toolchain-allow-list: specs/credits/formal/lean-toolchains.txt
+```
+
+- **The checker** is built from `specscore-cli` at `checker-ref` (a `vX.Y.Z` tag or a full commit SHA), never from the change.
+- **The approval record and the toolchain allow-list** (one toolchain per line, such as `leanprover/lean4:v4.36.0`) are read from the trusted base: the pull request's base commit on `pull_request`, the pushed commit on `push` (a push needs write access). Any other event fails. So a change to either takes effect once it is on the base: land it, reviewed, before the change it approves.
+- **The formal project under test** comes from the change, or from an artifact of the calling run (`project-artifact`), for a project that is generated.
+- The project's `lean-toolchain` must be on the allow-list; that toolchain builds the checker too. Lean's kernel check runs in its `bwrap` sandbox on the runner; the audit runs in a container with no network, no credentials and a read-only root, and sees only the toolchain, the checker, the approval record and the kernel report, read-only, and the project.
+- The job passes only on `pass`. The report is uploaded as the artifact `lean-check-report`; the outputs are `result` and `base-sha`. The check reads no scenario definitions; a later step that does (Rehearse, for example) should read them from `base-sha`, not from the change.
+- On `pull_request`, GitHub runs the calling workflow from the change, so a change can edit the call itself: its ref, its inputs, or the call. The recipe protects the judge only as far as that file is protected: require review of `.github/workflows/` (code owners) and require this job's check, or require the workflow with a repository ruleset.
+
+[`.github/workflows/lean-check-caller.yml`](../.github/workflows/lean-check-caller.yml) runs it in this repository on the fixture, on every push that touches `lean/`.
 
 ## Layout
 
