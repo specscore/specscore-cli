@@ -386,6 +386,14 @@ audit_tests() {
    expect_code 2 "$work/sol-other-root.json" "a given root other than the repository's"
    run_checker "$work/sol-kernel.json" "$CHECKER" --kernel-check-only --project-path models/current
    expect_code 2 "$work/sol-kernel.json" "kernel check for another project")
+  # The alias models/current -> reference: where it exists (the host, .git
+  # visible), it names this project; where only the project is mounted it does
+  # not exist, so the recipe passes the resolved path (guard canonical).
+  rm -rf "$sol/models/current"; ln -s reference "$sol/models/current"
+  (cd "$sol/models/reference"
+   sol_check alias --project-path models/current
+   expect_code 0 "$work/sol-alias.json" "alias naming this project")
+  rm "$sol/models/current"; copy_sources "$sol/models/current"
   (cd "$sol/archive/models/current" && sol_check nested --project-path models/current
    expect_code 2 "$work/sol-nested.json" "project path naming a same-named project")
   expect_in '"inconclusive": \["project-path-mismatch:models/current"\]' "$work/sol-other.json" "project path naming another project"
@@ -815,6 +823,21 @@ ci_tests() {
   [ ! -e "$t/ws/change/lean/test/.lake" ] && [ -f "$t/ws/change/other/keep" ] ||
     fail "tree: a .lake link was followed, or not removed"
   ok "ci guard: links out of the checkout, into base, nowhere or into .lake refused; a .lake link removed, not followed"
+
+  # A project path through a symbolic link inside the checkout (an alias): tree
+  # resolves it, and canonical gives the path every later phase uses, the one
+  # that is mounted, so the audit container never needs the alias.
+  fresh_change
+  ln -s test "$t/ws/change/lean/current"
+  "$guard" tree "$t/ws/change" lean/current > "$t/out" 2> "$t/err" || { cat "$t/err" >&2; fail "tree refused an alias"; }
+  [ "$(cat "$t/out")" = "$(cd "$t/ws/change/lean/test" && pwd -P)" ] || fail "tree: alias resolved to $(cat "$t/out")"
+  [ "$("$guard" canonical "$t/ws/change" "$(cat "$t/out")")" = lean/test ] || fail "canonical: not lean/test for the alias"
+  "$guard" tree "$t/ws/change" lean/test > "$t/out" 2> /dev/null || fail "tree refused lean/test"
+  [ "$("$guard" canonical "$t/ws/change" "$(cat "$t/out")")" = lean/test ] || fail "canonical: not lean/test"
+  "$guard" tree "$t/ws/change" . > "$t/out" 2> /dev/null || fail "tree refused ."
+  [ "$("$guard" canonical "$t/ws/change" "$(cat "$t/out")")" = . ] || fail "canonical: not . for the root"
+  if "$guard" canonical "$t/ws/change" "$t/ws/base/lean/test" > /dev/null 2>&1; then fail "canonical: accepted a project outside the checkout"; fi
+  ok "ci guard: an alias project path resolves to its canonical repository-relative path"
 
   # Placing a project artifact: nothing outside the checkout is deleted or
   # written, whatever links the checkout holds on the way to the project path.
