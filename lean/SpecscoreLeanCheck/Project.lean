@@ -188,19 +188,24 @@ partial def findRepositoryRoot (dir : System.FilePath) : IO (Option System.FileP
   | none => return none
 
 /-- Reasons `projectPath` does not name the project in the current directory,
-the one this run checks. `projectPath` is relative to the repository root:
-`repoRoot` when given (a path as this process sees it, inside any sandbox),
-otherwise the nearest directory at or above the current one that holds `.git`,
-otherwise the current directory itself, so that only `.` holds there. The two
-are compared as resolved real paths; anything that cannot be resolved is a
-mismatch. -/
+the one this run checks. `projectPath` is relative to the repository root, as
+Rehearse reads it (`git rev-parse --show-toplevel`): the nearest directory at
+or above the current one that holds `.git`. Where none is visible (a sandbox
+that mounts only the project), `repoRoot` names it, as this process sees it;
+otherwise the current directory stands in, so that only `.` holds there. A
+`repoRoot` that disagrees with a visible `.git` is refused. Paths are compared
+as resolved real paths; anything that cannot be resolved is a mismatch. -/
 def projectPathProblems (repoRoot : Option String) (projectPath : String) : IO (Array String) := do
   unless projectPathWellFormed projectPath do return #[s!"project-path-invalid:{projectPath}"]
   let mismatch := #[s!"project-path-mismatch:{projectPath}"]
   let some here ← (try some <$> IO.FS.realPath "." catch _ => pure none) | return mismatch
-  let root ← match repoRoot with
-    | some r => pure (r : System.FilePath)
-    | none => pure ((← findRepositoryRoot here).getD here)
+  let found ← findRepositoryRoot here
+  if let (some r, some f) := (repoRoot, found) then
+    let given ← try some <$> IO.FS.realPath r catch _ => pure none
+    if given != some f then return #[s!"repo-root-mismatch:{r}"]
+  let root : System.FilePath := match repoRoot with
+    | some r => r
+    | none => found.getD here
   let named ← try some <$> IO.FS.realPath (root / projectPath) catch _ => pure none
   return if named == some here then #[] else mismatch
 

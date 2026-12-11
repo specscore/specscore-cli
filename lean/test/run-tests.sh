@@ -359,7 +359,8 @@ audit_tests() {
   # The report names the project this run checked. Two projects with the same
   # pins in one repository: run from models/reference, a path naming
   # models/current (or another directory ending in it) is refused, and
-  # nothing is loaded. The root is the nearest directory holding .git.
+  # nothing is loaded. The root is the nearest directory holding .git; a
+  # given root must agree with it.
   local sol="$work/sol"
   mkdir -p "$sol/.git" "$sol/models" "$sol/archive/models"
   cp -R "$dest" "$sol/models/reference"
@@ -379,8 +380,10 @@ audit_tests() {
    expect_code 2 "$work/sol-outside.json" "project path with .."
    sol_check same --project-path models/reference
    expect_code 0 "$work/sol-same.json" "project path naming this project"
-   sol_check given-root --repo-root "$sol/models" --project-path reference
-   expect_code 0 "$work/sol-given-root.json" "project path under a given root"
+   sol_check given-root --repo-root "$sol" --project-path models/reference
+   expect_code 0 "$work/sol-given-root.json" "project path under the given root"
+   sol_check other-root --repo-root "$sol/models" --project-path reference
+   expect_code 2 "$work/sol-other-root.json" "a given root other than the repository's"
    run_checker "$work/sol-kernel.json" "$CHECKER" --kernel-check-only --project-path models/current
    expect_code 2 "$work/sol-kernel.json" "kernel check for another project")
   (cd "$sol/archive/models/current" && sol_check nested --project-path models/current
@@ -390,6 +393,7 @@ audit_tests() {
   expect_in '"project": "models/current"' "$work/sol-other.json" "project path naming another project"
   expect_in '"inconclusive": \["project-path-mismatch:\."\]' "$work/sol-default.json" "no project path, below the repository root"
   expect_in '"inconclusive": \["project-path-invalid:\.\./current"\]' "$work/sol-outside.json" "project path with .."
+  expect_in '\["repo-root-mismatch:'"$sol"'/models"\]' "$work/sol-other-root.json" "a given root other than the repository's"
   expect_in '"reason": "project-path-unverified"' "$work/sol-kernel.json" "kernel check for another project"
   expect_in '"inconclusive": \["project-path-mismatch:models/current"\]' "$work/sol-kernel.json" "kernel check for another project"
   expect_in '"inconclusive": \["project-path-mismatch:models/current"\]' "$work/sol-nested.json" "project path naming a same-named project"

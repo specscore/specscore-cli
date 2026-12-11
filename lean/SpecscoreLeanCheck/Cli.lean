@@ -33,8 +33,9 @@ the options, and everything after it is a module.
                              for the report (default .); it must resolve to the current
                              directory, or the result is inconclusive
   --repo-root DIR            the repository root that PATH is relative to, as this process
-                             sees it (default: the nearest directory at or above the
-                             current one holding .git, else the current directory)
+                             sees it, where no .git is visible (a sandbox); by default the
+                             nearest directory at or above the current one holding .git,
+                             else the current directory. It must agree with a visible .git
   --kernel-check-only        run `lake check` and write a kernel-check report (the check
                              and the digests of the compiled modules it left, no verdict);
                              load no compiled module
