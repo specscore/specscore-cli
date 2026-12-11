@@ -44,7 +44,7 @@ A **scenario** is a Markdown file that links to an acceptance criterion (`**Veri
 - in its own throwaway working directory, so scenarios never see each other's state;
 - steps run top-to-bottom, sharing a **context bag** — a step can capture a value and later steps interpolate it via `{{name}}`;
 - the first failing step fails the scenario and the rest are skipped-after-failure; a scenario with no step blocks is *no-steps*;
-- a scenario whose step needs a binary that is not installed is *skipped* with a warning, not failed;
+- a scenario whose step needs a binary that is not installed is *inconclusive*: neither a pass nor a failure of the behavior, and it makes the run exit non-zero;
 - `### Assert: file` headings then check existence / absence / content / permissions, with glob support (`*`, `**`, `{a,b}`);
 - results are reported per scenario as a human summary or JSON, and `--report-out` writes a JSON envelope the `evidence` feature ingests into the SpecsCore fact store as verified-behavior.
 
@@ -58,7 +58,7 @@ Rehearse is **self-hosting**: its own acceptance scenarios (the committed corpus
 
 These hold across every Rehearse capability:
 
-- **Real execution, never mock.** Scenarios run the actual commands against the real filesystem. A test that fakes a dependency into succeeding proves nothing — the value of Rehearse is that a green scenario reflects real behavior. When a needed binary is genuinely absent, a scenario is *skipped*, never faked.
+- **Real execution, never mock.** Scenarios run the actual commands against the real filesystem. A test that fakes a dependency into succeeding proves nothing — the value of Rehearse is that a green scenario reflects real behavior. When a needed binary is genuinely absent, a scenario is *inconclusive*, never faked and never a pass.
 - **Deterministic and sandboxed.** Steps run in order, one scenario at a time, each in an isolated throwaway working directory. Determinism is preferred over speed because the output is *evidence*, not merely a signal.
 - **Parse/run separation.** Reading a scenario file (the `scenario` package) never executes anything; execution is a separate stage (the `runner`). This keeps parsing safe to reason about and independently testable.
 - **Acceptance level, not unit level.** Rehearse verifies user-facing promises (acceptance criteria); Go unit tests cover the internal pieces. The two are complementary, not substitutes.

@@ -54,7 +54,7 @@ Bag in the runner: textual `{{name}}` interpolation for bash/sql/tugql bodies+pa
 
 ### Task 5: hurl + graphql executors
 
-**Verifies:** cli/rehearse/run#ac:hurl-pass, cli/rehearse/run#ac:hurl-missing-skips, cli/rehearse/run#ac:graphql-jsonpath
+**Verifies:** cli/rehearse/run#ac:hurl-pass, cli/rehearse/run#ac:hurl-missing-inconclusive, cli/rehearse/run#ac:graphql-jsonpath
 **Depends-On:** 4
 **Status:** complete
 
@@ -67,6 +67,14 @@ Hurl delegation (`hurl --test` + JSON report parsing for `[Captures]` merge), up
 **Status:** complete
 
 The 11 Studio scenarios run green via `specscore rehearse run` (minimal shape-compliance edits only if required); CI job added to the repo workflow running the corpus; README section for `rehearse run` documenting block kinds, directives, the bag, and exit codes.
+
+### Task 7: Missing binaries are inconclusive
+
+**Verifies:** cli/rehearse/run#ac:hurl-missing-inconclusive, cli/rehearse/run#ac:missing-command-inconclusive
+**Depends-On:** 5
+**Status:** complete
+
+Follow-up fix for specscore/specscore-cli#256. The upfront scan reports a scenario whose hurl-derived block lacks its binary as `inconclusive`, not `skipped`, so the run exits non-zero. A `bash` step that cannot find `bash` or a command (exit 127), directly or in a `**Use:**` check, makes the scenario `inconclusive`, which `**Expect:** fail` does not invert. Task 5's skip behaviour is superseded.
 
 ## Open Questions
 

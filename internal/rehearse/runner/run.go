@@ -216,16 +216,12 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 	}
 
 	// Upfront missing-binary scan: a scenario containing any binary-dependent
-	// block (hurl-derived) whose binary is not on PATH is skipped before ANY
-	// of its steps run, with a warning naming the binary; in strict mode it
-	// yields StatusInconclusive so missing dependencies never pass silently.
+	// block (hurl-derived) whose binary is not on PATH is inconclusive before
+	// ANY of its steps run, with a detail naming the binary, so a missing tool
+	// never looks like a pass and the run exits non-zero (REQ: hurl-block).
 	if binary := missingBinary(reg, steps); binary != "" {
-		if opts.Strict {
-			rep.Detail = fmt.Sprintf("inconclusive: scenario needs the %q binary, which is not on PATH", binary)
-			return finish(StatusInconclusive)
-		}
-		rep.Detail = fmt.Sprintf("warning: scenario skipped — it needs the %q binary, which is not on PATH", binary)
-		return finish(StatusSkipped)
+		rep.Detail = fmt.Sprintf("inconclusive: scenario needs the %q binary, which is not on PATH", binary)
+		return finish(StatusInconclusive)
 	}
 
 	workDir, err := mkdirTempFn("", "rehearse-scenario-")
@@ -236,6 +232,10 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 	defer func() { _ = os.RemoveAll(workDir) }()
 
 	failed := false
+	// inconclusive holds the detail of the first step or check that could not
+	// run because a binary it needs is missing (REQ: bash-block). Such a
+	// scenario is inconclusive, which **Expect:** fail never inverts.
+	inconclusive := ""
 	for _, b := range steps {
 		if failed {
 			rep.Steps = append(rep.Steps, StepReport{Kind: b.Kind, Status: StepStatusSkipped})
@@ -256,7 +256,14 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 			Output: res.Output,
 		})
 		bag.Merge(res.Captures)
-		failed = failed || res.Status == blocks.StatusFail
+		if res.Status == blocks.StatusInconclusive {
+			inconclusive = res.Detail
+		}
+		failed = failed || res.Status == blocks.StatusFail || res.Status == blocks.StatusInconclusive
+	}
+	if inconclusive != "" {
+		rep.Detail = inconclusive
+		return finish(StatusInconclusive)
 	}
 	if failed {
 		return finish(StatusFail)
@@ -283,8 +290,15 @@ func runScenarioData(reg blocks.Registry, file, caseLabel string, data []byte, o
 	for _, use := range sc.Uses {
 		if step := runCheck(bag, workDir, scenarioDir, opts.Dir, use); step != nil {
 			rep.Steps = append(rep.Steps, *step)
+			if step.Status == blocks.StatusInconclusive && inconclusive == "" {
+				inconclusive = step.Detail
+			}
 			failed = true
 		}
+	}
+	if inconclusive != "" {
+		rep.Detail = inconclusive
+		return finish(StatusInconclusive)
 	}
 
 	if failed {
@@ -337,6 +351,9 @@ func runCheck(bag *Bag, workDir, scenarioDir, repoRoot string, use scenario.Chec
 		return fail(fmt.Sprintf("check %s: %v", use.Ref, ierr), "")
 	}
 	res := runStep(bash.New(), blocks.StepCtx{WorkDir: workDir, RepoRoot: repoRoot, Body: body, Vars: pbag.Snapshot()})
+	if res.Status == blocks.StatusInconclusive {
+		return &StepReport{Kind: "use", Status: blocks.StatusInconclusive, Detail: fmt.Sprintf("check %s: %s", use.Ref, res.Detail), Output: res.Output}
+	}
 	if res.Status == blocks.StatusFail {
 		return fail(fmt.Sprintf("check %s failed: %s", use.Ref, res.Detail), res.Output)
 	}

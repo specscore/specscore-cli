@@ -112,7 +112,8 @@ working dir; the first failing step fails the scenario and the remaining
 steps are skipped-after-failure. A scenario with zero step blocks is
 reported no-steps.
 
-Exit code: 0 when no scenario failed; 1 when any failed or is inconclusive;
+Exit code: 0 when every scenario passed or had no steps; 1 when any failed or
+was inconclusive (a binary or command a step needs is missing);
 2 on usage or config errors — including when discovery matches zero scenario files.`,
 		Args:         cobra.ArbitraryArgs,
 		SilenceUsage: true,
@@ -385,14 +386,16 @@ func renderHumanWithFilter(w io.Writer, reports []runner.ScenarioReport, filterA
 				_, _ = fmt.Fprintf(w, "    %s\n", line)
 			}
 		}
-		if r.Status != runner.StatusFail {
+		if r.Status == runner.StatusSkipped {
 			continue
 		}
 		for _, s := range r.Steps {
-			if s.Status != runner.StatusFail {
+			if s.Status != r.Status {
 				continue
 			}
-			writeFilterIndented(w, fmt.Sprintf("%s step: %s", s.Kind, s.Detail))
+			if s.Status == runner.StatusFail {
+				writeFilterIndented(w, fmt.Sprintf("%s step: %s", s.Kind, s.Detail))
+			}
 			writeFilterIndented(w, s.Output)
 		}
 	}

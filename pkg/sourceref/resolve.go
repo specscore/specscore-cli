@@ -1,6 +1,7 @@
 package sourceref
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/specscore/specscore-cli/pkg/feature"
+	"github.com/specscore/specscore-cli/pkg/gitremote"
 	"github.com/specscore/specscore-cli/pkg/projectdef"
 )
 
@@ -18,20 +20,33 @@ type LocalResolver struct {
 	specRoot     string
 	repoRoot     string
 	selfIdentity string
-	repos        map[string][]string
-	projectPaths []string
+	// checkoutRoot and projectPrefix place this project in its git checkout
+	// (RepositoryLocation): a same-repository URL is relative to checkoutRoot.
+	checkoutRoot  string
+	projectPrefix string
+	repos         map[string][]string
+	projectPaths  []string
 }
 
 // NewLocalResolver builds an offline resolver for a project's spec directory.
+// The project's identity is ProjectIdentity's: what its specscore.yaml
+// declares, completed from its git origin
+// (source-references#req:git-remote-default).
 func NewLocalResolver(specRoot string) *LocalResolver {
+	specRoot = filepath.Clean(specRoot)
 	repoRoot := repoRootForSpecRoot(specRoot)
-	r := &LocalResolver{specRoot: specRoot, repoRoot: repoRoot, repos: map[string][]string{}}
+	// A project with no specscore.yaml was found by its spec/features/ tree,
+	// so it is the directory that holds the spec root.
+	projectDir := repoRoot
+	if repoRoot == specRoot && !hasSpecConfig(specRoot) {
+		projectDir = filepath.Dir(specRoot)
+	}
+	checkoutRoot, prefix := RepositoryLocation(projectDir)
+	r := &LocalResolver{specRoot: specRoot, repoRoot: repoRoot, checkoutRoot: checkoutRoot, projectPrefix: prefix, repos: map[string][]string{}}
+	r.selfIdentity, _ = ProjectIdentity(repoRoot)
 	cfg, err := projectdef.ReadSpecConfig(repoRoot)
 	if err != nil {
 		return r
-	}
-	if identity, ok := configuredProjectIdentity(repoRoot); ok {
-		r.selfIdentity = identity
 	}
 	for _, entry := range cfg.Projects {
 		dir := entry
@@ -75,13 +90,14 @@ func (r *LocalResolver) validateFeatureCitation(ref *Reference, validateAnchor f
 	if err != nil {
 		return nil, err
 	}
-	path := ref.ResolvedPath
+	path, gitPath := ref.ResolvedPath, ref.ResolvedPath
 	if !cross {
-		path = strings.TrimPrefix(path, "spec/")
+		if root, path, gitPath, err = r.sameRepoTarget(ref); err != nil {
+			return nil, err
+		}
 	}
 	readme := filepath.Join(root, filepath.FromSlash(path), "README.md")
-	rel, err := filepath.Rel(root, readme)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if escapes(root, readme) {
 		return nil, fmt.Errorf("target path escapes the resolved repository")
 	}
 	var data []byte
@@ -90,7 +106,7 @@ func (r *LocalResolver) validateFeatureCitation(ref *Reference, validateAnchor f
 		if err != nil {
 			return nil, err
 		}
-		data, err = gitShowFile(repoRoot, revision, filepath.ToSlash(filepath.Join(ref.ResolvedPath, "README.md")))
+		data, err = gitShowFile(repoRoot, revision, gitPath+"/README.md")
 		if err != nil {
 			return nil, fmt.Errorf("target Feature does not resolve: %w", err)
 		}
@@ -113,6 +129,102 @@ func (r *LocalResolver) validateFeatureCitation(ref *Reference, validateAnchor f
 		return nil, err
 	}
 	return data, nil
+}
+
+// sameRepoTarget locates a Feature of this repository: the spec root that
+// holds it, its path below that root, and its path in the git tree. A short
+// form is relative to this project. A URL is relative to the repository: a
+// Feature under this project's directory resolves here, and any other resolves
+// in the project nested at its directory, which must have a specscore.yaml.
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
+func (r *LocalResolver) sameRepoTarget(ref *Reference) (root, path, gitPath string, err error) {
+	own := func(inside string) (string, string, string, error) {
+		return r.specRoot, strings.TrimPrefix(inside, "spec/"), joinSlash(r.projectPrefix, inside), nil
+	}
+	if ref.CrossRepoSuffix == "" {
+		return own(ref.ResolvedPath)
+	}
+	if inside, ok := strings.CutPrefix(ref.ResolvedPath, r.projectPrefix+"/"); ok && strings.HasPrefix(inside, featuresDir) {
+		return own(inside)
+	}
+	project, rest := ref.ProjectPath()
+	if project == r.projectPrefix {
+		return own(rest)
+	}
+	dir := filepath.Join(r.checkoutRoot, filepath.FromSlash(project))
+	if escapes(r.checkoutRoot, dir) {
+		return "", "", "", fmt.Errorf("target path escapes the resolved repository")
+	}
+	if project != "" {
+		if _, statErr := os.Stat(filepath.Join(dir, projectdef.SpecConfigFile)); statErr != nil {
+			return "", "", "", fmt.Errorf("%s holds no SpecsCore project (no %s), so %s is not a Feature of this repository", project, projectdef.SpecConfigFile, ref.ResolvedPath)
+		}
+	}
+	return filepath.Join(dir, "spec"), strings.TrimPrefix(rest, "spec/"), ref.ResolvedPath, nil
+}
+
+func joinSlash(dir, path string) string {
+	if dir == "" {
+		return path
+	}
+	return dir + "/" + path
+}
+
+// escapes reports whether path lies outside root.
+func escapes(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	return err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// RepositoryLocation places the project at projectRoot in its git checkout:
+// the checkout's root and the project's directory inside it, "" for the
+// checkout's root project. Same-repository URLs are relative to that root, so
+// a project nested at examples/w owns examples/w/spec/features/. A project
+// whose identity (ProjectIdentity) is not its checkout's origin is a
+// repository of its own (a vendored copy, a fixture), and so is a project
+// outside git: each is its own root.
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/code/deps#req:nested-project-resolution
+func RepositoryLocation(projectRoot string) (checkoutRoot, prefix string) {
+	out, err := exec.Command("git", "-C", projectRoot, "rev-parse", "--show-toplevel", "--show-prefix").Output()
+	if err != nil {
+		return projectRoot, ""
+	}
+	lines := strings.Split(strings.TrimRight(string(out), "\n"), "\n")
+	if len(lines) != 2 || strings.TrimSuffix(lines[1], "/") == "" {
+		return projectRoot, ""
+	}
+	if identity, origin := projectIdentity(projectRoot); identity != origin {
+		return projectRoot, ""
+	}
+	return lines[0], strings.TrimSuffix(lines[1], "/")
+}
+
+// ProjectIdentity is the host/org/repo a project goes by: each of
+// project.host, project.org and project.repo its specscore.yaml declares, and
+// its git origin's value for each one it leaves out. ok is false when a field
+// is still empty. `spec lint` completes an identity the same way.
+func ProjectIdentity(projectRoot string) (string, bool) {
+	identity, _ := projectIdentity(projectRoot)
+	return identity, identity != ""
+}
+
+// projectIdentity returns ProjectIdentity's value, "" when incomplete, and
+// the git origin's identity, "" when the origin is unknown.
+func projectIdentity(projectRoot string) (identity, origin string) {
+	var host, org, repo string
+	if cfg, err := projectdef.ReadSpecConfig(projectRoot); err == nil && cfg.Project != nil {
+		host, org, repo = cfg.Project.Host, cfg.Project.Org, cfg.Project.Repo
+	}
+	if url, err := gitremote.OriginURL(projectRoot); err == nil {
+		if remote, ok := gitremote.Parse(url); ok {
+			origin = remote.Host + "/" + remote.Owner + "/" + remote.Repo
+			host, org, repo = cmp.Or(host, remote.Host), cmp.Or(org, remote.Owner), cmp.Or(repo, remote.Repo)
+		}
+	}
+	if host == "" || org == "" || repo == "" {
+		return "", origin
+	}
+	return host + "/" + org + "/" + repo, origin
 }
 
 func (r *LocalResolver) targetRoots(ref *Reference) (root, repoRoot string, cross bool, err error) {
@@ -146,20 +258,23 @@ func repoRootForSpecRoot(specRoot string) string {
 	return specRoot
 }
 
+func hasSpecConfig(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, projectdef.SpecConfigFile))
+	return err == nil
+}
+
+// configuredProjectIdentity is the complete identity a configured local
+// project declares: a mirror is matched by what it says it is.
 func configuredProjectIdentity(dir string) (string, bool) {
 	info, err := os.Stat(dir)
 	if err != nil || !info.IsDir() {
 		return "", false
 	}
 	cfg, err := projectdef.ReadSpecConfig(dir)
-	if err != nil || cfg.Project == nil {
+	if err != nil {
 		return "", false
 	}
-	p := cfg.Project
-	if p.Host == "" || p.Org == "" || p.Repo == "" {
-		return "", false
-	}
-	return p.Host + "/" + p.Org + "/" + p.Repo, true
+	return cfg.ProjectIdentity()
 }
 
 var requirementAnchorID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)

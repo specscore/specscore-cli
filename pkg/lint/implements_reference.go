@@ -19,15 +19,22 @@ type implementsRef struct {
 	crossRepo bool                 // true when the reference carries a cross-repo suffix
 }
 
-// featureSlug returns the Capability feature slug a same-repo reference points
-// at (e.g. "dashboards" for "specscore:feature/dashboards"). For references
+// featureSlug returns the Capability feature slug a reference points at (e.g.
+// "dashboards" for "specscore:feature/dashboards"): the Feature's path inside
+// its project, so a nested project's Feature has its own slug. For references
 // whose resolved path is not a feature, it returns "".
+// specscore:implements https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/spec/lint#req:nested-project-lint
 func (r implementsRef) featureSlug() string {
 	const prefix = "spec/features/"
-	if r.ref == nil || !strings.HasPrefix(r.ref.ResolvedPath, prefix) {
+	if r.ref == nil {
 		return ""
 	}
-	return strings.TrimPrefix(r.ref.ResolvedPath, prefix)
+	_, inside := r.ref.ProjectPath()
+	slug, ok := strings.CutPrefix(inside, prefix)
+	if !ok {
+		return ""
+	}
+	return slug
 }
 
 // parseImplementsRef parses the reference token out of an "**Implements:**"

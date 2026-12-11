@@ -401,22 +401,39 @@ exit 0
 	t.Setenv("FAKE_REPORT_JSON", `[{"entries":[{"captures":[]}]}]`)
 }
 
-// AC: hurl-missing-skips (unit mirror) — with a PATH lacking hurl, a
-// scenario containing a hurl block exits 0, is reported skipped, and the
-// warning names the hurl binary.
-func TestRehearseRun_MissingHurlSkipsScenario(t *testing.T) {
+// With a PATH lacking hurl, a scenario containing a hurl block is reported
+// inconclusive, the detail names the hurl binary, and the run exits non-zero.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run#ac:hurl-missing-inconclusive
+func TestRehearseRun_MissingHurlIsInconclusive(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	file := writeScenarioBlocks(t, "```hurl\nGET http://127.0.0.1:1/\nHTTP 200\n```")
 
 	out, _, err := runRehearseCmd(t, "run", file)
-	if err != nil {
-		t.Fatalf("a skipped scenario must not fail the run: %v\n%s", err, out)
+	if err == nil {
+		t.Fatalf("a missing binary must fail the run:\n%s", out)
 	}
-	if !strings.Contains(out, "skipped") || !strings.Contains(out, `"hurl"`) {
-		t.Errorf("report does not skip with a warning naming hurl:\n%s", out)
+	if !strings.Contains(out, "inconclusive") || !strings.Contains(out, `"hurl"`) {
+		t.Errorf("report does not mark the scenario inconclusive naming hurl:\n%s", out)
 	}
-	if !strings.Contains(out, "1 skipped") {
-		t.Errorf("totals line does not count the skip:\n%s", out)
+	if !strings.Contains(out, "1 inconclusive") {
+		t.Errorf("totals line does not count the inconclusive scenario:\n%s", out)
+	}
+}
+
+// A bash step whose command is not on PATH makes the scenario inconclusive and
+// the run exit non-zero — also under **Expect:** fail, which must never turn a
+// missing tool into a pass.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run#ac:missing-command-inconclusive
+func TestRehearseRun_MissingCommandIsInconclusive(t *testing.T) {
+	for _, meta := range []string{"", "**Expect:** fail\n\n"} {
+		file := writeScenarioBlocks(t, meta+"```bash\nrehearse-no-such-tool build\n```")
+		out, _, err := runRehearseCmd(t, "run", file)
+		if err == nil {
+			t.Fatalf("a missing command must fail the run (meta %q):\n%s", meta, out)
+		}
+		if !strings.Contains(out, "1 inconclusive") || !strings.Contains(out, `"rehearse-no-such-tool"`) {
+			t.Errorf("report does not mark the scenario inconclusive naming the command (meta %q):\n%s", meta, out)
+		}
 	}
 }
 
@@ -697,5 +714,26 @@ func TestRehearseRun_ReportOutGetwdErrorExits10(t *testing.T) {
 	_, _, err := runRehearseCmd(t, "run", file, "--report-out", "out/report.json")
 	if code := rehearseExit(t, err); code != 10 {
 		t.Errorf("exit code = %d, want 10", code)
+	}
+}
+
+// With --filter active, an inconclusive scenario also shows what its
+// inconclusive step printed.
+// specscore:verifies https://specscore.org/github.com/specscore/specscore-cli/spec/features/cli/rehearse/run#ac:missing-command-inconclusive
+func TestRenderHumanWithFilter_InconclusiveShowsStepOutput(t *testing.T) {
+	var buf bytes.Buffer
+	renderHumanWithFilter(&buf, []runner.ScenarioReport{{
+		File:         "x.md",
+		Status:       runner.StatusInconclusive,
+		FilterStatus: "match",
+		Detail:       "inconclusive: a command the step needs was not found (bash exit 127)",
+		Steps: []runner.StepReport{
+			{Kind: "bash", Status: runner.StatusPass, Output: "quiet-pass"},
+			{Kind: "bash", Status: runner.StatusInconclusive, Output: "./run.sh: line 2: tool: command not found"},
+		},
+	}}, true)
+	out := buf.String()
+	if !strings.Contains(out, "./run.sh: line 2: tool: command not found") || strings.Contains(out, "quiet-pass") {
+		t.Errorf("report:\n%s", out)
 	}
 }

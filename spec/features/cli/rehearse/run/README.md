@@ -35,11 +35,11 @@ A scenario file may carry `**Verifies:**` body metadata — a comma-separated li
 
 #### REQ: bash-block
 
-A ```` ```bash ```` block runs via `bash -euo pipefail`; non-zero exit fails the step. Stdout/stderr are captured into the report (truncated with a note beyond 8 KiB per step).
+A ```` ```bash ```` block runs via `bash -euo pipefail`; non-zero exit fails the step. Stdout/stderr are captured into the report (truncated with a note beyond 8 KiB per step). A missing binary is not a failure of the behavior under test: when `bash` itself is not on PATH, or the step exits with status 127 (bash's "command not found"), the step is `inconclusive` and the scenario is reported `inconclusive`, with a detail naming the missing command when bash reports it. The remaining steps are skipped-after-failure. This also applies to the bash body of a `**Use:**` reusable check. `**Expect:** fail` inverts only `pass` and `fail` ([cli/rehearse/expected-fail](../expected-fail/README.md)), so it never turns an inconclusive scenario into a pass. An inconclusive scenario makes the run exit non-zero.
 
 #### REQ: hurl-block
 
-A ```` ```hurl ```` block contains verbatim Hurl syntax and is executed by delegating to the `hurl` binary (`hurl --test`). The runner does NOT implement an HTTP client. When `hurl` is not on PATH, the runner detects this in an upfront scan: any scenario containing a hurl-derived block is reported `skipped` (none of its steps execute, including earlier bash steps) with a warning naming the missing binary; skips do not affect the exit code.
+A ```` ```hurl ```` block contains verbatim Hurl syntax and is executed by delegating to the `hurl` binary (`hurl --test`). The runner does NOT implement an HTTP client. When `hurl` is not on PATH, the runner detects this in an upfront scan: any scenario containing a hurl-derived block is reported `inconclusive` (none of its steps execute, including earlier bash steps) with a detail naming the missing binary, and the run exits non-zero. A missing tool never looks like a pass.
 
 #### REQ: sql-block
 
@@ -51,7 +51,7 @@ A ```` ```tugql db=<sqlite-path> ```` block contains a TugQL query document (dal
 
 #### REQ: graphql-block
 
-A ```` ```graphql url=<endpoint> ```` block contains a GraphQL query (optionally with a `-- variables: {...}` directive line carrying the variables JSON object, consistent with the other directive syntax). It is compiled to a Hurl POST request (JSON body `{query, variables}`) with `HTTP 200` asserted plus any trailing `-- assert-jsonpath: <path> == <json-value>` directives, and executed via the hurl delegation of `hurl-block` (including its missing-binary skip semantics).
+A ```` ```graphql url=<endpoint> ```` block contains a GraphQL query (optionally with a `-- variables: {...}` directive line carrying the variables JSON object, consistent with the other directive syntax). It is compiled to a Hurl POST request (JSON body `{query, variables}`) with `HTTP 200` asserted plus any trailing `-- assert-jsonpath: <path> == <json-value>` directives, and executed via the hurl delegation of `hurl-block` (including its missing-binary `inconclusive` semantics).
 
 ### Context bag (cross-block state)
 
@@ -63,7 +63,7 @@ Each scenario run owns a **context bag** — an ordered map of string variables 
 
 #### REQ: run-report
 
-The human report is one line per scenario — status (`pass`/`fail`/`skipped`/`no-steps`), file path, its `Verifies:` AC ids, duration — plus a totals line. `--format json` emits an array of `{file, status, verifies[], duration_ms, bag:{}, steps:[{kind, status, detail}]}`. Exit code: 0 when no scenario failed; 1 when any failed; 2 on usage/config errors — including when discovery matches zero scenario files (an empty run is a config error, not a pass).
+The human report is one line per scenario — status (`pass`/`fail`/`inconclusive`/`skipped`/`no-steps`, where `skipped` marks a scenario `--filter` left out), file path, its `Verifies:` AC ids, duration — plus a totals line. `--format json` emits an array of `{file, status, verifies[], duration_ms, bag:{}, steps:[{kind, status, detail}]}`. Exit code: 0 when no scenario failed or was inconclusive; 1 when any failed or was inconclusive; 2 on usage/config errors — including when discovery matches zero scenario files (an empty run is a config error, not a pass).
 
 ### Corpus gate
 
@@ -81,7 +81,7 @@ The 11 committed Studio scenarios under `spec/features/cli/studio/index/_tests/`
 
 ## Error Handling & Failure Modes
 
-Missing path → exit 2. Unparsable scenario file → reported `fail` with parse detail (not a run abort). Missing hurl binary → per-scenario `skipped` + warning. DSN/driver unsupported → step fail with actionable message. Panic in a block executor → recovered, step fail.
+Missing path → exit 2. Unparsable scenario file → reported `fail` with parse detail (not a run abort). Missing hurl binary, or a command a bash step needs → per-scenario `inconclusive` naming it, and the run exits non-zero. DSN/driver unsupported → step fail with actionable message. Panic in a block executor → recovered, step fail.
 
 ## Testing Strategy
 
@@ -132,12 +132,19 @@ Given `hurl` on PATH and a scenario whose bash step starts a local HTTP server a
 When I run `specscore rehearse run <that-file>`
 Then the command exits 0 and the scenario is `pass`
 
-### AC: hurl-missing-skips
+### AC: hurl-missing-inconclusive
 
-Scenario: missing hurl binary skips, not fails
+Scenario: missing hurl binary is inconclusive, not a pass
 Given a PATH without `hurl` and a scenario containing a hurl block
 When I run `specscore rehearse run <that-file>`
-Then the command exits 0, the scenario is reported `skipped`, and the warning names the `hurl` binary
+Then the command exits non-zero, the scenario is reported `inconclusive`, its detail names the `hurl` binary, and none of its steps ran
+
+### AC: missing-command-inconclusive
+
+Scenario: a bash step whose command is missing is inconclusive
+Given a scenario whose bash step calls a command that is not on PATH, and a copy of it that declares `**Expect:** fail`
+When I run `specscore rehearse run` on each
+Then each command exits non-zero and reports the scenario `inconclusive`, with a detail naming the missing command
 
 ### AC: sql-assert-rows
 

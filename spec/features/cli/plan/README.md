@@ -77,6 +77,10 @@ Every dedicated Plan verb (`list`, `info`, `new`, `readiness`, `change-status`, 
 
 `--project` always names the SOURCE project — the repository whose Features/ACs a Plan's `**Source Feature:**`/`**Verifies:**` lines reference — even when the resolved Plans namespace lives in a different, externally-routed repository checkout. Running a Plan command from within the Plans checkout itself does not change what `--project` (or its cwd-autodetected default) names.
 
+#### REQ: nested-project-routing
+
+The source project of a Plan operation is the nearest directory, from the `--project` (or working) directory up to the repository root, that holds a `specscore.yaml`; with none, it is the repository root. A project nested in a subdirectory of its repository MUST read its own `specscore.yaml` and `specscore.local.yaml` for routing, never the enclosing project's, and a same-repository route MUST resolve to its own `spec/plans/`. Its identity stays the repository's git origin, and the organization layer stays anchored beside the canonical clone.
+
 ### Plan status
 
 A plan's lifecycle status is the value of its `**Status:**` body-metadata line, read verbatim — the same trust model `feature` and `idea` use. Detecting drift between a plan's status and its Source Feature is out of scope for this group.
@@ -124,6 +128,12 @@ The reported status of a plan MUST be the literal value of its `**Status:**` lin
 **Given** a project with a lint-clean `specscore.yaml` that declares no `plans_repo` and no applicable `plan_repos` mapping in any config layer
 **When** the user runs `specscore plan list`
 **Then** the command fails before reading `spec/plans/`, and the error names `specscore.yaml`, `specscore.local.yaml`, and `~/.specscore.yaml` as the files a route can be set in.
+
+### AC: nested-project-has-own-plans (verifies REQ:nested-project-routing)
+
+**Given** a repository whose root `specscore.yaml` routes Plans to the repository itself, and a project nested at `examples/w` with its own `specscore.yaml`
+**When** a Plan route is resolved from `examples/w` or from a directory below it
+**Then** the root's `plans_repo` does not apply (there is no route), a `plans_repo` in the nested `specscore.yaml`, or a user-layer route of the repository to itself, resolves to `examples/w/spec/plans/`, and `specscore spec lint --project examples/w` reports no Plan finding from the root's `spec/plans/`.
 
 ## Open Questions
 

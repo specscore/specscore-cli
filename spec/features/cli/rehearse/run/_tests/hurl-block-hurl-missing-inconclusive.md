@@ -2,18 +2,18 @@
 format: https://specscore.md/scenario-specification
 ---
 
-# Rehearse: hurl-missing-skips
+# Rehearse: hurl-missing-inconclusive
 
 **Status:** pending
-**Verifies:** cli/rehearse/run#ac:hurl-missing-skips (REQ: hurl-block)
+**Verifies:** cli/rehearse/run#ac:hurl-missing-inconclusive (REQ: hurl-block)
 
-Scenario source: [../README.md](../README.md) → `### AC: hurl-missing-skips`.
+Scenario source: [../README.md](../README.md) → `### AC: hurl-missing-inconclusive`.
 
-Given a PATH without `hurl` and a scenario containing a hurl block, when I run `specscore rehearse run <that-file>`, then the command exits 0, the scenario is reported `skipped`, and the warning names the `hurl` binary.
+Given a PATH without `hurl` and a scenario containing a hurl block, when I run `specscore rehearse run <that-file>`, then the command exits non-zero, the scenario is reported `inconclusive`, its detail names the `hurl` binary, and none of its steps ran.
 
 ```bash
 #!/usr/bin/env bash
-# Rehearse: cli/rehearse/run#ac:hurl-missing-skips
+# Rehearse: cli/rehearse/run#ac:hurl-missing-inconclusive
 # Requires: specscore on PATH (override with $SPECSCORE).
 set -euo pipefail
 
@@ -24,7 +24,7 @@ SPECSCORE_ABS="$(command -v "$SPECSCORE")" \
   || { echo "FAIL: cannot resolve $SPECSCORE to an absolute path"; exit 1; }
 
 # Given a scenario containing a hurl block — preceded by a bash step that
-# would leave a marker file, pinning that the upfront scan skips the scenario
+# would leave a marker file, pinning that the upfront scan stops the scenario
 # before ANY of its steps run (the inner fence is assembled via $fence so
 # this file stays parseable).
 workdir="$(mktemp -d)"
@@ -58,23 +58,23 @@ out="$(env PATH="$stripped_path" "$SPECSCORE_ABS" rehearse run needs-hurl.md 2>&
 exit_code=$?
 set -e
 
-# Then the command exits 0 (skips do not affect the exit code)
-[ "$exit_code" -eq 0 ] || { echo "FAIL: exit code $exit_code, want 0; output: $out"; exit 1; }
+# Then the command exits non-zero (a missing tool never looks like a pass)
+[ "$exit_code" -ne 0 ] || { echo "FAIL: exit code 0, want non-zero; output: $out"; exit 1; }
 
-# And the scenario is reported `skipped`
-printf '%s\n' "$out" | grep -qE '^skipped[[:space:]]+.*needs-hurl\.md' \
-  || { echo "FAIL: report does not mark the scenario skipped: $out"; exit 1; }
-printf '%s\n' "$out" | grep -q '1 skipped' \
-  || { echo "FAIL: totals line does not count the skip: $out"; exit 1; }
+# And the scenario is reported `inconclusive`
+printf '%s\n' "$out" | grep -qE '^inconclusive[[:space:]]+.*needs-hurl\.md' \
+  || { echo "FAIL: report does not mark the scenario inconclusive: $out"; exit 1; }
+printf '%s\n' "$out" | grep -q '1 inconclusive' \
+  || { echo "FAIL: totals line does not count the inconclusive scenario: $out"; exit 1; }
 
-# And the warning names the `hurl` binary
-printf '%s\n' "$out" | grep -q 'hurl' \
-  || { echo "FAIL: no warning naming the hurl binary: $out"; exit 1; }
+# And its detail names the `hurl` binary
+printf '%s\n' "$out" | grep -q '"hurl"' \
+  || { echo "FAIL: no detail naming the hurl binary: $out"; exit 1; }
 
 # And none of the scenario's steps ran — not even the earlier bash step
-[ ! -f "$marker" ] || { echo "FAIL: a step ran despite the upfront skip"; exit 1; }
+[ ! -f "$marker" ] || { echo "FAIL: a step ran despite the upfront scan"; exit 1; }
 
-echo "PASS: hurl-missing-skips"
+echo "PASS: hurl-missing-inconclusive"
 ```
 
 ---

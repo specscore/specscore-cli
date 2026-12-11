@@ -71,6 +71,11 @@ func (c *readmeExistsChecker) check(specRoot string) ([]Violation, error) {
 	if err == nil && c.plansDir != "" {
 		err = filepath.Walk(c.plansDir, func(path string, info os.FileInfo, walkErr error) error {
 			if walkErr != nil {
+				// A routed Plans namespace that does not exist yet is empty:
+				// no directory in it can lack a README.
+				if path == c.plansDir && os.IsNotExist(walkErr) {
+					return nil
+				}
 				return walkErr
 			}
 			if !info.IsDir() {

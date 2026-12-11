@@ -186,6 +186,13 @@ func parseExpandedURL(url, urlPrefix string) (*Reference, error) {
 			return nil, fmt.Errorf("invalid expanded URL format: unsafe authority segment")
 		}
 	}
+	// The path is a path inside the repository: a "." or ".." segment would
+	// give one target two addresses, so it is refused.
+	for _, segment := range parts[3:] {
+		if segment == "." || segment == ".." {
+			return nil, fmt.Errorf("invalid expanded URL format: %q segment in the repository path", segment)
+		}
+	}
 	resolvedPath := strings.Join(parts[3:], "/")
 	crossRepoSuffix := fmt.Sprintf("@%s/%s/%s", host, org, repo)
 	refType := inferType(resolvedPath)
@@ -346,8 +353,45 @@ func isSafePathSegment(segment string) bool {
 	return segment != "" && segment != "." && segment != ".." && !strings.Contains(segment, "%")
 }
 
+// featuresDir starts a project's Feature tree inside the project.
+const featuresDir = "spec/features/"
+
+// featureTreeIndex returns where the Feature tree starts in a path: 0 for a
+// project at the path's root, the index after the leftmost "/spec/features/"
+// for a project nested in a subdirectory, or -1 when the path is not a
+// Feature. The shape alone decides, with no file context; docs/ and
+// spec/plans/ keep their own types.
+func featureTreeIndex(path string) int {
+	if strings.HasPrefix(path, featuresDir) {
+		return 0
+	}
+	if strings.HasPrefix(path, "docs/") || strings.HasPrefix(path, "spec/plans/") {
+		return -1
+	}
+	if i := strings.Index(path, "/"+featuresDir); i > 0 {
+		return i + 1
+	}
+	return -1
+}
+
+// ProjectPath splits a Feature's path into the directory of the project that
+// owns it and the path inside that project. A same-repository URL is
+// repository-relative, so a Feature of a project nested at examples/w has
+// project "examples/w" and rest "spec/features/<slug>". The project is "" for
+// a Feature at the path's root and for any reference that is not a Feature.
+func (r Reference) ProjectPath() (project, rest string) {
+	if r.Type != "feature" {
+		return "", r.ResolvedPath
+	}
+	i := featureTreeIndex(r.ResolvedPath)
+	if i <= 0 {
+		return "", r.ResolvedPath
+	}
+	return r.ResolvedPath[:i-1], r.ResolvedPath[i:]
+}
+
 func inferType(resolvedPath string) string {
-	if strings.HasPrefix(resolvedPath, "spec/features/") {
+	if featureTreeIndex(resolvedPath) >= 0 {
 		return "feature"
 	}
 	if strings.HasPrefix(resolvedPath, "spec/plans/") {

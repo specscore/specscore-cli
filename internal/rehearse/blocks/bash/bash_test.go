@@ -159,3 +159,73 @@ func TestRun_RepoRootEnvVar(t *testing.T) {
 		t.Fatalf("expected REHEARSE_REPO_ROOT=%q: %+v", repoRoot, resSet)
 	}
 }
+
+// A command bash cannot find (exit 127) means the step could not run, not that
+// the behavior under test is wrong: the step is inconclusive and names the
+// missing command (REQ: bash-block).
+func TestRun_MissingCommandIsInconclusive(t *testing.T) {
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: "echo before\nrehearse-no-such-tool --version\necho after"})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", res.Status, res.Detail)
+	}
+	if !strings.Contains(res.Detail, `"rehearse-no-such-tool"`) || !strings.Contains(res.Detail, "exit 127") {
+		t.Errorf("detail does not name the missing command: %q", res.Detail)
+	}
+	if !strings.Contains(res.Output, "before") || strings.Contains(res.Output, "after") {
+		t.Errorf("errexit must stop at the missing command: %q", res.Output)
+	}
+}
+
+// The missing command is named from whichever program reported it: a script
+// the step runs prints "./run.sh: line 2: <cmd>: command not found". An
+// earlier, tolerated miss of an optional tool does not take its place.
+func TestRun_MissingCommandInNestedScriptIsNamed(t *testing.T) {
+	body := "rehearse-optional-tool || true\nprintf '#!/usr/bin/env bash\\nrehearse-needed-tool\\n' > run.sh\nchmod +x run.sh\n./run.sh"
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", res.Status, res.Detail)
+	}
+	if !strings.Contains(res.Detail, `"rehearse-needed-tool"`) {
+		t.Errorf("detail must name the command that stopped the step: %q\n%s", res.Detail, res.Output)
+	}
+}
+
+// A report with more prefix segments, from eval or a wrapper that labels its
+// output, still names the command itself, not the prefix.
+func TestRun_MissingCommandNameIsLastSegment(t *testing.T) {
+	for _, line := range []string{
+		"bash: eval: line 1: rehearse-tool: command not found",
+		"step 1: bash: line 2: rehearse-tool: command not found",
+		"bash: rehearse-tool: command not found",
+	} {
+		body := "echo '" + line + "' >&2\nexit 127"
+		res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
+		if want := `the step needs "rehearse-tool"`; !strings.Contains(res.Detail, want) {
+			t.Errorf("%s: detail = %q, want it to contain %s", line, res.Detail, want)
+		}
+	}
+}
+
+// An exit 127 without bash's "command not found" line is still the
+// command-not-found status: inconclusive, without a command name.
+func TestRun_Exit127IsInconclusive(t *testing.T) {
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: "exit 127"})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive", res.Status)
+	}
+	if !strings.Contains(res.Detail, "exit 127") || strings.Contains(res.Detail, `""`) {
+		t.Errorf("detail = %q", res.Detail)
+	}
+}
+
+// bash itself is the step's required binary.
+func TestRun_MissingBashIsInconclusive(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: "echo hi"})
+	if res.Status != blocks.StatusInconclusive {
+		t.Fatalf("status = %q, want inconclusive (detail: %s)", res.Status, res.Detail)
+	}
+	if !strings.Contains(res.Detail, `"bash"`) || !strings.Contains(res.Detail, "not on PATH") {
+		t.Errorf("detail does not name bash: %q", res.Detail)
+	}
+}

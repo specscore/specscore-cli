@@ -303,13 +303,13 @@ func TestRehearseRun_FilterFailingScenarioWithPassingStep(t *testing.T) {
 	}
 }
 
-// writeFilterScenarioWithRunnerSkip writes a scenario matching a given filter that
-// contains a hurl block, so with hurl absent from PATH the runner skips it with
-// a detail message — exercising the r.Detail != "" branch inside
-// renderHumanWithFilter for a filter-match scenario with StatusSkipped.
+// A scenario matching the filter contains a hurl block, so with hurl absent
+// from PATH the runner reports it inconclusive with a detail message —
+// exercising the r.Detail != "" branch inside renderHumanWithFilter for a
+// filter-match scenario that did not pass.
 //
 // Verifies: cli/rehearse/run-filter#ac:filter-output-labels
-func TestRehearseRun_FilterMatchedRunnerSkipped(t *testing.T) {
+func TestRehearseRun_FilterMatchedRunnerInconclusive(t *testing.T) {
 	t.Setenv("PATH", t.TempDir()) // no hurl on PATH
 	dir := t.TempDir()
 	path := filepath.Join(dir, "hurl-scenario.md")
@@ -320,8 +320,11 @@ func TestRehearseRun_FilterMatchedRunnerSkipped(t *testing.T) {
 	}
 
 	out, _, err := runRehearseCmd(t, "run", path, "--filter", "feat/x#ac:hurlone")
-	if err != nil {
-		t.Fatalf("a runner-skipped scenario should not fail the run: %v", err)
+	if err == nil {
+		t.Fatalf("a scenario missing its binary must fail the run:\n%s", out)
+	}
+	if !strings.Contains(out, "[filter-match] inconclusive") {
+		t.Errorf("output should mark the matched scenario inconclusive:\n%s", out)
 	}
 	if !strings.Contains(out, "[filter-match]") {
 		t.Errorf("output should contain [filter-match]:\n%s", out)

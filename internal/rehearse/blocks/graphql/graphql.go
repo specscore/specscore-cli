@@ -5,7 +5,7 @@
 // onto a generated Hurl document — a POST of the JSON body {query,variables}
 // with `HTTP 200` asserted and the jsonpath asserts/captures in Hurl syntax —
 // and executed via the hurl package's delegation, inheriting its
-// missing-binary skip semantics and context-bag handling (REQ: graphql-block,
+// missing-binary inconclusive semantics and context-bag handling (REQ: graphql-block,
 // REQ: context-bag).
 package graphql
 
@@ -35,7 +35,7 @@ func (*Executor) Kind() string { return "graphql" }
 
 // RequiredBinary names the external binary the compiled document is
 // delegated to, feeding the runner's upfront missing-binary scan — a
-// scenario with a graphql block skips exactly like one with a hurl block
+// scenario with a graphql block is inconclusive exactly like one with a hurl block
 // when hurl is not on PATH (REQ: graphql-block).
 func (*Executor) RequiredBinary() string { return hurl.Binary }
 

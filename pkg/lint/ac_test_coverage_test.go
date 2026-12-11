@@ -347,7 +347,7 @@ func TestACTestCoverage_SymlinkedProjectRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	acWant(t, acCheck(t, filepath.Join(link, "spec"), false), "orders#ac:b")
-	if _, err := acNamedByTests(filepath.Join(t.TempDir(), "missing"), []string{"**"}, ""); err == nil {
+	if _, err := acNamedByTests(filepath.Join(t.TempDir(), "missing"), []string{"**"}, "", ""); err == nil {
 		t.Fatal("an unresolvable project root must fail the scan")
 	}
 }

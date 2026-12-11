@@ -8,8 +8,9 @@ import (
 
 // RenderHuman writes the human report: one line per scenario — status, file
 // path, Verifies AC ids, duration — plus a totals line (REQ: run-report).
-// Failing scenarios additionally get their failure detail and captured step
-// output as indented diagnostic lines (REQ: bash-block).
+// Failing and inconclusive scenarios additionally get their detail and the
+// failing or inconclusive step's captured output as indented diagnostic lines
+// (REQ: bash-block); a skipped scenario gets its warning.
 func RenderHuman(w io.Writer, reports []ScenarioReport) {
 	counts := map[string]int{}
 	for _, r := range reports {
@@ -24,16 +25,20 @@ func RenderHuman(w io.Writer, reports []ScenarioReport) {
 		if r.Status != StatusFail && r.Status != StatusSkipped && r.Status != StatusInconclusive {
 			continue
 		}
-		// Failure detail, skipped missing-binary warning, or inconclusive reason.
+		// The failure detail or the inconclusive reason.
 		writeIndented(w, r.Detail)
-		if r.Status != StatusFail {
+		if r.Status == StatusSkipped {
 			continue
 		}
+		// Then what the failing or inconclusive step printed; an inconclusive
+		// step's detail is the scenario's, already written.
 		for _, s := range r.Steps {
-			if s.Status != StatusFail {
+			if s.Status != r.Status {
 				continue
 			}
-			writeIndented(w, fmt.Sprintf("%s step: %s", s.Kind, s.Detail))
+			if s.Status == StatusFail {
+				writeIndented(w, fmt.Sprintf("%s step: %s", s.Kind, s.Detail))
+			}
 			writeIndented(w, s.Output)
 		}
 	}
