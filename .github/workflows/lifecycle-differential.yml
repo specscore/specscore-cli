@@ -1,0 +1,139 @@
+name: Lifecycle differential
+
+# The SpecsCore "Lean as specification" pilot, lifecycle lane (formal/PILOT.md):
+# build the executable Lean model of the status lifecycle in formal/, then run
+# the differential test that compares every `change-status` command against it
+# (internal/cli/lcmodel_differential_test.go), plus the production-only
+# property tests. Blocking, no continue-on-error, no secrets.
+#
+# Runs on pull requests and branch pushes that touch the model, the commands it
+# models, or this workflow. The differential test fails, never skips, when the
+# oracle it is pointed at is missing.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'formal/**'
+      - 'internal/cli/**'
+      - 'pkg/lifecycle/**'
+      - 'pkg/idea/**'
+      - 'pkg/feature/**'
+      - 'pkg/plan/**'
+      - 'pkg/decision/**'
+      - 'pkg/sidekick/**'
+      - 'pkg/issue/**'
+      - 'pkg/lesson/**'
+      - 'pkg/task/**'
+      - 'pkg/lint/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/lifecycle-differential.yml'
+  pull_request:
+    paths:
+      - 'formal/**'
+      - 'internal/cli/**'
+      - 'pkg/lifecycle/**'
+      - 'pkg/idea/**'
+      - 'pkg/feature/**'
+      - 'pkg/plan/**'
+      - 'pkg/decision/**'
+      - 'pkg/sidekick/**'
+      - 'pkg/issue/**'
+      - 'pkg/lesson/**'
+      - 'pkg/task/**'
+      - 'pkg/lint/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/lifecycle-differential.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifecycle-differential-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  differential:
+    name: Lean lifecycle model vs change-status
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The one toolchain CI installs. elan installs whatever a lean-toolchain
+      # file names, so formal/lean-toolchain must match this line (checked
+      # below); a pin change is reviewed like a dependency change.
+      LEAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      ELAN_VERSION: v4.5.0
+      ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check the toolchain pin against the allow-list
+        run: |
+          set -euo pipefail
+          pin="$(tr -d '[:space:]' < formal/lean-toolchain)"
+          if [ "$pin" != "$LEAN_TOOLCHAIN" ]; then
+            echo "::error file=formal/lean-toolchain::$pin is not the allow-listed toolchain $LEAN_TOOLCHAIN"
+            exit 1
+          fi
+
+      - name: Cache the toolchain and the model build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.elan
+            formal/.lake
+          key: lifecycle-lean-${{ runner.os }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json') }}
+
+      - name: Install elan and the allow-listed toolchain
+        run: |
+          set -euo pipefail
+          dir="$HOME/.elan/toolchains/$(printf '%s' "$LEAN_TOOLCHAIN" | sed 's#/#--#; s#:#---#')"
+          if [ ! -x "$dir/bin/lake" ]; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/elan.tar.gz" \
+              "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+            echo "${ELAN_SHA256}  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+            tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+            "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+            "$HOME/.elan/bin/elan" toolchain install "$LEAN_TOOLCHAIN"
+          fi
+          test -x "$dir/bin/lake"
+          # The toolchain's own binaries rather than elan's proxies.
+          echo "$dir/bin" >> "$GITHUB_PATH"
+
+      - name: Build the model and the oracle
+        working-directory: formal
+        run: |
+          lean --version
+          lake build
+          lake build lifecycle-oracle
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Differential and property tests
+        env:
+          SPECSCORE_LIFECYCLE_ORACLE: ${{ github.workspace }}/formal/.lake/build/bin/lifecycle-oracle
+          LIFECYCLE_EVIDENCE: ${{ runner.temp }}/conformance.json
+          LIFECYCLE_IMPL_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          # A fixed seed: every run of a commit generates the same sequences,
+          # so a red run reproduces locally with the same two values.
+          LIFECYCLE_SEED: '20261211'
+          LIFECYCLE_CASES: '400'
+          LIFECYCLE_PROPERTIES: '1'
+        run: go test ./internal/cli/ -run 'TestLifecycleModel' -count=1 -v -timeout 25m
+
+      - name: Upload the conformance record
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lifecycle-conformance
+          path: ${{ runner.temp }}/conformance.json
+          if-no-files-found: warn

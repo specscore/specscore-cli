@@ -202,6 +202,137 @@ the model takes.
 - **Rule statuses (`Draft`, `Active`, `Superseded`):** there is no transition
   matrix to model (cli/rule Open Questions).
 
+## Differential and property tests
+
+The harness lives in `internal/cli/` (test files only; no production code
+changed):
+
+| file | what it holds |
+|---|---|
+| `lcmodel_oracle_test.go` | The oracle client: one `lifecycle-oracle` process per batch, JSON lines in and out, every answer checked for `ok`. |
+| `lcmodel_fixture_test.go` | Staged spec trees, one per (kind, status, state shape): 91 templates, each lint-clean unless it exists to test a lint-dirty source. Runs the real cobra root command in-process and observes the exit code, stdout, stderr and a byte-level diff of the tree. |
+| `lcmodel_differential_test.go` | The three comparisons, the classification of every mismatch, and the conformance record. |
+| `lcmodel_property_test.go` | Properties of production alone, with no model. |
+
+**What is compared.** For each case the harness asks the model the same
+question it puts to `specscore <kind> change-status`, and compares:
+
+- allowed or refused, and the exit code;
+- on success: the `<id>: <from> → <to>` line, the status read back from disk
+  (body `**Status:**` or frontmatter), and the effects derived from the tree
+  diff (status rewrite, relocation, frontmatter keys, `**Superseded By:**`,
+  task fields, `## Resolution` note, the named index README);
+- on refusal: that nothing was written;
+- any other changed file under `spec/` or `tasks/`.
+
+**Three comparisons.**
+
+1. **Whole table.** The model's `list` answer against production's matrices
+   (`lifecycle.BidirectionalMatrix`, `sidekick.BidirectionalMatrix`,
+   `issue.BidirectionalMatrix`): statuses, arcs, terminal and initial-only
+   statuses, settable `--to` values, flags, and, per arc, whether a note or
+   successor is required. The last two are observed through the command, not
+   read from code.
+2. **Exhaustive sweep.** Every fixture × every `--to` value in either
+   vocabulary (plus `bogus` and an upper-case spelling) × every flag variant of
+   that kind (note, blank note, successor, missing successor, provenance,
+   severity, reason, unsupported flags): 4,652 cases.
+3. **Seeded random sequences.** Multi-step walks from each kind's `new` status
+   over live trees, re-reading the status and state from disk before each
+   step (`LIFECYCLE_SEED`, `LIFECYCLE_CASES`). CI pins seed 20261211 and 400
+   steps; the log prints both.
+
+**Properties (production only):** no self-loops; every status is reachable
+from the status `new` writes, except declared execution-band statuses and
+statuses with no predecessor; a terminal status refuses every `--to`; any
+refusal writes nothing; a target the `--note` flag's help names as requiring
+a note is refused (2, no write) without one and accepted with one; repeating
+an accepted transition is refused (4) with no write. The behavioural half
+takes about 2.5 minutes, so the module-wide `go test ./...` skips it unless
+`LIFECYCLE_PROPERTIES=1`; the lifecycle workflow sets it.
+
+**Gate.** `SPECSCORE_LIFECYCLE_ORACLE` unset: the differential test skips. Set
+to a missing path: it fails. With `LIFECYCLE_EVIDENCE=<path>` it writes the
+conformance record (method, implementation commit, reference model, generator,
+seed, case counts, mismatches, exclusions, result).
+
+**Classification.** Every mismatch must be claimed by a narrow entry in
+`lcKnownMismatches`. An entry names a finding id and requires the exact set of
+facets it explains and the condition that explains it (kind, target, flags,
+production's matrix). An unclaimed mismatch fails the test, and so does an
+entry that claims nothing (stale exclusion).
+
+**Run it:**
+
+```bash
+cd formal && lake build lifecycle-oracle && cd ..
+SPECSCORE_LIFECYCLE_ORACLE=$PWD/formal/.lake/build/bin/lifecycle-oracle \
+LIFECYCLE_SEED=20261211 LIFECYCLE_CASES=400 LIFECYCLE_PROPERTIES=1 \
+LIFECYCLE_EVIDENCE=$PWD/conformance.json \
+  go test ./internal/cli/ -run TestLifecycleModel -count=1 -v
+```
+
+CI: `.github/workflows/lifecycle-differential.yml` (ubuntu-latest, no secrets,
+blocking), which uploads `conformance.json` as the `lifecycle-conformance`
+artifact.
+
+### Expected mismatches
+
+Each is a Findings row below. Counts are for seed 20261211, 400 steps, on
+macOS; the test keys on predicates, never on counts.
+
+| finding | class | cases claimed |
+|---|---|---|
+| F-25 | spec-ambiguity | 54 cases, 3 table rows |
+| F-26 | spec-ambiguity | 12 cases, 4 table rows |
+| F-27 | spec-ambiguity | 57 cases |
+| F-28 | spec-ambiguity | 40 cases, 4 table rows |
+| F-29 | spec-ambiguity | 60 cases, 2 table rows |
+| F-30 | spec-ambiguity | 16 cases |
+| F-32 | spec-ambiguity | 23 cases |
+| F-07 | spec-ambiguity | 2 cases |
+| F-33 | model bug | 1 case |
+
+Total: 5,052 cases (4,652 sweep, 400 sequence steps), 265 mismatches, all
+claimed; 13 table differences, all claimed. F-31 and F-34 are recorded
+production observations that the comparison does not count (see Exclusions).
+No production bug changes a transition outcome.
+
+### Exclusions
+
+What the comparison does not see, or normalizes, and why:
+
+- **Reasons:** compared by exit class only. Production's stderr wording and
+  the model's reason name are not matched.
+- **Model-only inputs:** `amendedFrom` (F-07). Production cannot be told a
+  Feature's entry band.
+- **Derivation outputs:** `derive-idea` and `derive-plan` are exercised only
+  through `transition` (the post-sync re-derivation of an Idea). The plan
+  rollup and the `derivedStatus` field are not compared.
+- **Index READMEs:** the index the model names must change; other README
+  changes (`archived/README.md`, the features index after an Idea move) are not
+  compared.
+- **Files outside `spec/` and `tasks/`:** the lesson verb's event outbox and
+  `.specscore/events.jsonl` are not compared.
+- **Lock identity files:** `.specscore-lifecycle.lock` (kept by design after
+  a clean release) and `.*.lifecycle-transaction.lock` are git-ignored and
+  empty, so they are not counted as writes.
+- **Resolution note:** the section is read up to the next `## `, `---` or the
+  footer line, so F-31's missing blank line does not reach the comparison.
+  Lesson `Enforcement receipt at correction:` lines are dropped. A note added
+  to an existing section is compared as the new paragraph only.
+- **No-op severity:** re-setting an Issue's existing severity leaves no diff,
+  so the model's `set-frontmatter` for it is dropped.
+- **Exit 10:** a compensating verb must leave the artifact byte-identical;
+  Task and Plan transaction-profile verbs retain the commit by design. Other
+  files touched by the post-mutation sync are not checked (F-34).
+- **Exit codes the model lacks** (1, 3) always count as mismatches; the only
+  claimed one is F-32.
+- **Sequences** stop at a relocation, because the archived artifact is no
+  longer what the fixture describes.
+- **Lint-dirty sources** (miscased statuses, an Issue past `open` without a
+  severity) are compared only on the refusal path.
+
 ## Cost log
 
 | date | part | activity | agent (runtime/model) | wall-clock minutes | review rounds | tokens |
@@ -212,6 +343,7 @@ the model takes.
 | 2026-12-11 | 1 | README protocol, this record, oracle smoke test and Finding repros through the binary, commit (19:01–19:04) | local Claude Code subagent / claude-opus-5-5 | 3 | 1 (advisor, before writing) | |
 | 2026-12-11 | 1 | Review round 2 (advisor): AC ids reconciled against `### AC` headings, F-03 evidence re-read, 6 more checks (207), clean rebuild and oracle re-run (19:04–19:07) | local Claude Code subagent / claude-opus-5-5 | 3 | 1 | |
 | 2026-12-11 | 1 | Total, part 1 model (18:47–19:07 UTC) | local Claude Code subagent / claude-opus-5-5 | 20 | 2 | |
+| 2026-12-11 | 1 | Differential harness: oracle client, 91 fixtures, sweep, sequences, table comparison, property tests, triage of every mismatch into F-25 to F-34, CI workflow, this record (19:07–20:02 UTC) | local Claude Code subagent / claude-opus-5-5 | 55 | 2 (advisor: before classification, before done) | |
 
 ## Findings
 
@@ -243,8 +375,66 @@ Severity reflects the likely effect on users or on the differential test.
 | F-22 | spec-reading | idea#req:derived-status-not-author-set; cli/idea/change-status#req:derived-band-precondition | The verb exempts Ideas whose `**Promotes To:**` names a cross-repo Feature from the derived-band rule, so the author may set those statuses. The meta-spec REQ has no such exemption, and lint would reject them. | `{"op":"transition","kind":"idea","from":"Approved","to":"Specifying","promotesTo":"cross-repo"}` → allowed | low | |
 | F-23 | spec-reading | cli/feature/new#req (status flag); cli/feature/change-status | `feature new --status` accepts every Feature status, including `Stable`, `Amending` and `Rejected`. A Feature can therefore be born past the state machine that `change-status` enforces. `Draft` is only the default. | `specscore feature new --status Stable` (spec text) | low | |
 | F-24 | spec-reading | ideas-index#req:index-columns; idea#idea-index | The Idea feature requires a `Type` column in the active index (Idea, Type, Status, Date, Owner, Promotes To). The ideas-index REQ lists five columns without `Type`. This is outside the lifecycle and recorded only. | Compare the two column lists | low | |
+| F-25 | differential | cli `decision change-status` (no spec, F-20); lifecycle-transitions#req:reason-required-transitions | Spec ambiguity. Production designates `→ Rejected`, `→ Superseded` and `→ Deprecated` as reason-required: without a non-blank `--note` it exits 2. It checks this before the matrix, so an illegal pair such as `Draft → Deprecated` also gets 2. No spec says which Decision arcs are reason-required; the model designates none. So legal dispositions without a note are refused where the model allows them, illegal ones differ 4 vs 2, and three arcs differ on `noteRequired` in the table. | `specscore decision change-status 0001-lc-dec --to=Rejected` from `In Review` → exit 2 "requires a reason"; model: allowed | medium | |
+| F-26 | differential | decision#status-lifecycle; status-vocabulary#req:shared-prep-band (F-19) | Spec ambiguity, confirming F-19. Production's Decision matrix has `Draft → Approved`, `Draft → Rejected` and `In Review → Draft`; the Decision diagram has none of them. So `Draft` is not initial-only in production. | `specscore decision change-status 0001-lc-dec --to=Approved` from `Draft` → exit 0; model: `invalid-transition` (4) | low | |
+| F-27 | differential | lifecycle-transitions#req:reason-required-transitions, #req:state-machine-strictness (F-17) | Spec ambiguity, confirming F-17. Production orders argument checks against the matrix differently per verb: the decision verb checks the note before the matrix but the successor's existence after it; the plan and lesson verbs check the successor before it; the issue verb checks severity-required and rejection-reason-required after it; the seed verb checks the source before the reason. No single ordering in a model can match all of them. The cases claimed are those where production's matrix lacks the pair and the model answers 2. | issue `resolved → rejected --severity high` → production 4, model `rejection-reason-required` (2); seed `Implemented → Rejected` → 4 vs `note-required` (2); decision `Draft → Superseded --note x --successor 9999-lc-missing` → 4 vs `successor-unresolved` (2) | medium | |
+| F-28 | differential | cli/feature/change-status#req:target-status-flag vs its Flags table (F-05) | Spec ambiguity. The REQ lists `Draft` and `Planned` among the recognized `--to` values; the Flags table says they "are not legal targets". Production follows the table and exits 2 ("no transition INTO Draft"); the model follows the REQ and exits 4. | `specscore feature change-status auth --to=draft` → 2; model `invalid-transition` (4) | low | |
+| F-29 | differential | cli/idea/change-status#req:target-status-flag vs its Flags table (F-21) | Spec ambiguity, confirming F-21. Production follows the Flags table: `--to=draft` is "not a user-settable Idea target" (2). The model follows the REQ (4). | `specscore idea change-status lc-idea --to=draft` → 2; model 4 | low | |
+| F-30 | differential | idea#req:specifying-derivation (and the specified and implementing derivations, "if and only if"); idea#req:terminal-disposition-transitions; cli/idea/change-status ACs specifying-to-rejected-happy-path, specified-to-rejected-happy-path, implementing-to-rejected-happy-path, implementing-to-stale-happy-path | Spec contradiction with a user-visible effect. A feature-request Idea whose local Feature lists it in `**Source Ideas:**` can never reach `Rejected` or `Stale`. The derivation REQs say the band status MUST be set "if and only if" the Feature statuses match, and nothing exempts terminal statuses (contrast plan's do-not-overwrite list, F-12). So `spec lint --fix` rewrites `Rejected` back to `Specifying`, and the verb rolls back and exits 10. The ACs and the disposition REQ say those transitions succeed. The model lets the disposition stand. All 16 such sweep cases (from `Specifying`, `Specified`, `Implementing`) fail. | With `spec/features/lc-feature/README.md` listing `**Source Ideas:** lc-idea` at `Draft`: `specscore idea change-status lc-idea --to=rejected` → exit 10, "requested `Rejected` but the file still reads `Specifying`"; hand-setting `Rejected` and running `specscore spec lint --fix` restores `Specifying` | high | |
+| F-31 | differential (triage) | lifecycle-transitions#req:optional-transition-note | Production bug. When a note creates the `## Resolution` section before the footer line, no blank line separates the note from the footer (`pkg/lifecycle/note.go`, `createResolutionSectionAfterLine` adds a blank line before the section only). In Markdown the footer then renders as part of the note's paragraph. The comparison strips the footer line, so this is not a counted mismatch (see Exclusions). | `specscore decision change-status 0001-lc --to="In Review" --note "lc reason"` → file ends `lc reason` then `*This document follows the …*` on the next line, no blank line | low | |
+| F-32 | differential | lifecycle-transitions#req:state-machine-strictness (F-18); cli/plan/change-status AC invalid-plan-preflight-is-write-free | Spec ambiguity. A Plan whose on-disk status is miscased (`draft`) fails the plan verb's preflight lint (exit 1, P-006) before any transition logic. The model has no lint-dirty input and answers per F-18 (`invalid-transition`, 4, or an argument refusal). Exit 1 is outside the model's exit set. | plan with `**Status:** draft`: `specscore plan change-status lc-plan --to="In Review"` → 1 "preflight lint failed" | low | |
+| F-33 | differential | decision#req:supersedes-bidirectional | Model bug. `→ Superseded` also writes `**Supersedes:** <predecessor>` on the successor, which the bidirectional-consistency REQ requires (a one-sided write is lint drift). The model's effects stop at `superseded-by` on the predecessor. | `specscore decision change-status 0001-lc-dec --to=Superseded --successor 0002-lc-next --note x` from `Approved` → `spec/decisions/0002-lc-next.md` also changes | low | |
+| F-34 | differential (triage) | cli/issue/change-status#req:lint-fix-after-transition | Spec ambiguity. On a lint-dirty tree the issue verb rewrites the status, `lint --fix` fails, and the verb exits 10 with "rollback applied". It restores the Issue file only; the index files that `--fix` already rewrote (`spec/issues/README.md`, `spec/features/README.md`) stay modified. The REQ says to roll back "the file", so this conforms to the letter, but the user sees a failed command that changed the tree. The current fixtures are lint-clean, so this is a recorded observation, not a counted mismatch. | Issue without `## Description` (I-008): `specscore issue change-status lc-issue --to=investigating --severity high` → exit 10, two index READMEs changed | low | |
 
 ## Estimate
 
-_Placeholder: the harness author fills this in with the cost of the differential
-test and an estimate for the same model written in Go, the product's language._
+**What part 1 cost.** The model took 20 agent minutes (the Cost log): about
+700 lines of Lean (`Types`, `Tables`, `Transition`, `Derive`), the 192-line
+`Oracle.lean` protocol, and 491 lines of `Examples.lean` checks. The harness
+took about an hour: 2,437 lines of Go test code and a 139-line workflow. Most
+of that hour went into fixtures (91 lint-clean templates across eight kinds),
+observing effects from tree diffs, and triage. None of it depends on the model
+being Lean. A test run costs about 3 minutes for the differential test and 2.5
+minutes for the properties, plus the CI toolchain install (cached after the
+first run).
+
+**A Go-native reference model** (a second, independent implementation of the
+same tables in a test-only package) would save:
+
+- the JSON-lines protocol on both sides: `Oracle.lean` (192 lines) and most of
+  `lcmodel_oracle_test.go` (219 lines);
+- the elan install, toolchain allow-list and Lake cache in CI (about half the
+  workflow), and the toolchain on disk (3 GB here, plus 107 MB of build);
+- one context switch for reviewers, who already read Go.
+
+It would not save the transcription of the tables, which is most of the model,
+or any of the harness. My estimate: a Go-native model costs about 15 to 17 agent
+minutes against Lean's 20, and the whole lane about 10% less (roughly 68
+against 75 minutes). The gap is small because this lifecycle is finite tables:
+nothing in it needs a proof that `decide` cannot do by enumeration, and the
+`Examples.lean` checks would be ordinary Go table tests.
+
+**What Lean bought here.**
+
+- **Independence that is easy to see.** A Lean model cannot import production
+  packages. A Go model in the same module can, and a reviewer would have to
+  check that it does not; an import ban (a `go list` check in CI) would be
+  needed to get the same guarantee.
+- **A forced reading of the specs.** Writing total functions in Lean surfaced
+  F-10 and F-13 (derivations with no answer). A careful Go author would likely
+  hit the same gaps, but the `undetermined` result was forced by Lean's
+  totality, not chosen.
+
+**What found the bugs.** Of the 34 findings, 24 came from reading the specs
+while writing the model, and 10 from the differential test, its triage and the
+property tests. All 10 would have been found with a Go-native model, because
+they come from comparing outcomes, not from proofs. The differential findings
+are mostly spec ambiguities that production resolved one way and the model the
+other (F-25 to F-30, F-32); one is a model bug (F-33) and one a minor production
+bug (F-31).
+
+**Recommendation.** For finite-state lifecycles like this one, use a Go-native
+reference model in an isolated test package with an import ban, and keep the
+differential harness as it is. Keep Lean for models whose value is proof over
+unbounded state, such as wallet arithmetic and refund allocation, where
+enumeration cannot stand in for a theorem.
