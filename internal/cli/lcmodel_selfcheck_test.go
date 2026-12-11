@@ -64,6 +64,25 @@ func TestLifecycleModelHarnessSelfCheck(t *testing.T) {
 	if !lcHasIndexRow([]byte("- 2026-12-11 — [D-1](D-1.md) — Rejected — dup\n"), "spec/decisions/archived/README.md", "spec/decisions/archived/D-1.md", "Rejected") {
 		t.Error("archive list item not matched")
 	}
+	// Observer level: a transition that drops the frontmatter `status:` (or
+	// the body line) while the other surface carries the new status is caught
+	// by lcObserve itself, not only by the comparator.
+	const art = "spec/ideas/seeds/s.md"
+	sfx := lcFixture{Kind: "seed", ID: "s", Artifact: art, From: "queued"}
+	before := map[string][]byte{art: []byte("---\nstatus: queued\n---\n\n# S\n\n**Status:** queued\n")}
+	for name, next := range map[string]string{
+		"frontmatter dropped": "---\n---\n\n# S\n\n**Status:** Rejected\n",
+		"body dropped":        "---\nstatus: Rejected\n---\n\n# S\n",
+	} {
+		o := lcObserve(sfx, art, before, map[string][]byte{art: []byte(next)}, 0, "s: queued → Rejected\n", "")
+		if !o.StatusLost {
+			t.Errorf("%s: StatusLost not set", name)
+		}
+	}
+	kept := lcObserve(sfx, art, before, map[string][]byte{art: []byte("---\nstatus: Rejected\n---\n\n# S\n\n**Status:** Rejected\n")}, 0, "s: queued → Rejected\n", "")
+	if kept.StatusLost || kept.StatusSplit {
+		t.Errorf("both fields kept: lost=%v split=%v", kept.StatusLost, kept.StatusSplit)
+	}
 	if got := lcOwnerIndex("spec/plans/p/README.md"); got != "spec/plans/README.md" {
 		t.Errorf("owner of a directory README = %s", got)
 	}

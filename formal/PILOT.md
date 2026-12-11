@@ -320,7 +320,11 @@ that needs no oracle: on a correct Decision `Draft → Rejected` write that the
 model refuses, only the allowance facets fire; dropping the Resolution note,
 losing a status field or losing the owning index row each fires its facet; and
 the index matcher rejects another artifact's link, a link to another path, and
-the status in the wrong column.
+the status in the wrong column. At the observer level, a seed write that drops
+its frontmatter `status:` (or its body line) while the other surface carries
+the new status sets the lost-field flag. The status-field rule is
+preservation: a surface the artifact had before the transition must still be
+there, and both must agree.
 
 ### Expected mismatches
 
