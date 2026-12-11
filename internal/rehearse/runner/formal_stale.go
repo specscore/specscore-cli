@@ -42,6 +42,16 @@ const (
 	ApprovalReconfirm = "reconfirm"
 )
 
+// Statement approval reasons that are not input changes.
+const (
+	// ReasonRequirementBaselineMissing: a linked REQ or AC has no approved
+	// digest to compare its text with.
+	ReasonRequirementBaselineMissing = "requirement_baseline_missing"
+	// ReasonDeclarationNotApproved: a declaration of a live check is not
+	// approved as it stands.
+	ReasonDeclarationNotApproved = "declaration_not_approved"
+)
+
 // dimensionOrder is the table's column order, used for stable output.
 var dimensionOrder = []string{DimensionModelProof, DimensionStatementApproval, DimensionFidelityReview, DimensionConformance}
 
@@ -144,8 +154,11 @@ type FormalStaleness struct {
 	Status string `json:"status"`
 	// Changes are the detected input changes (invalidation table rows).
 	Changes []string `json:"changes,omitempty"`
-	// Reason explains a stale status that no input change explains: the
-	// record was made from a dirty or unknown tree.
+	// Reason explains a stale status, or a statement approval to re-confirm,
+	// that no input change explains: the record was made from a dirty or
+	// unknown tree, its project is no longer bound, a linked REQ or AC has no
+	// approved baseline (requirement_baseline_missing), or a declaration is
+	// not approved (declaration_not_approved, live runs).
 	Reason string `json:"reason,omitempty"`
 	// StatementApproval (model records only) is current, or reconfirm when
 	// a change the table marks for statement approval happened: a statement
@@ -171,8 +184,13 @@ func EvaluateFormalStaleness(kind string, recorded, current FormalInputs) Formal
 		(recorded.ImplementationDigest == "" || current.ImplementationDigest == "") {
 		changes = append(changes, ChangeImplementation)
 	}
-	if dim == DimensionModelProof && requirementTextChanged(recorded.RequirementDigests, current.RequirementDigests) {
-		changes = append(changes, ChangeRequirementText)
+	baselineMissing := false
+	if dim == DimensionModelProof {
+		var changed bool
+		changed, baselineMissing = requirementTextStatus(recorded.RequirementDigests, current.RequirementDigests)
+		if changed {
+			changes = append(changes, ChangeRequirementText)
+		}
 	}
 	st := FormalStaleness{Dimension: dim, Status: FormalCurrent, Changes: changes}
 	invalidated := Invalidated(changes, fpChanged)
@@ -181,8 +199,11 @@ func EvaluateFormalStaleness(kind string, recorded, current FormalInputs) Formal
 	}
 	if dim == DimensionModelProof {
 		st.StatementApproval = FormalCurrent
-		if slices.Contains(invalidated, DimensionStatementApproval) {
+		if slices.Contains(invalidated, DimensionStatementApproval) || baselineMissing {
 			st.StatementApproval = ApprovalReconfirm
+		}
+		if baselineMissing {
+			st.Reason = ReasonRequirementBaselineMissing
 		}
 	}
 	return st
@@ -315,6 +336,7 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 		root = dir
 	}
 	current, _ := inspectFormalProject(recorded.Provider, root, recorded.Project)
+	baseline := recorded
 	for _, f := range fresh {
 		if sameProjectState(f, current) {
 			current.Fingerprints = mergeMaps(current.Fingerprints, f.Fingerprints)
@@ -325,8 +347,21 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 		current.ImplementationDigest = implementationDigest(root, ev.ImplementationPaths, sha, dirty)
 	} else {
 		current.RequirementDigests = requirementDigests(root, recorded.Provider, recorded.Project, declarationLinks(recorded.RequirementDigests))
+		// The requirement text is judged against what a person approved: the
+		// record as committed when it is in the repository (gone or unreadable
+		// there is no baseline), else the snapshot the check took of it; never
+		// the text an earlier run read (#266).
+		source := recorded.ApprovedRequirementDigests
+		if recorded.Approvals != "" {
+			source = snapshotApproved(readApprovalRecord(root, sha, recorded.Approvals), recorded.Fingerprints, recorded.ModelDigests,
+				declarationLinks(recorded.RequirementDigests))
+		}
+		baseline.RequirementDigests = baselineFor(source, recorded.RequirementDigests)
 	}
-	ev.Staleness = EvaluateFormalStaleness(ev.Formal, recorded, current)
+	ev.Staleness = EvaluateFormalStaleness(ev.Formal, baseline, current)
+	if ev.Formal != scenario.FormalConformance {
+		applyApprovalVerdict(&ev.Staleness, recorded.UnapprovedDeclarations)
+	}
 	switch {
 	case ev.GitDirty:
 		ev.Staleness.Status, ev.Staleness.Reason = FormalStale, "recorded_from_dirty_worktree"

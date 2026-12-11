@@ -36,11 +36,11 @@ package runner
 // gets the empty digest, which is unknown and never matches: the approval
 // then needs re-confirmation.
 //
-// Known limit (a design question, not settled here): the baseline these
-// digests are compared with is the previous report's record. A text change is
-// flagged only against previously recorded evidence. A fresh model run
-// records the current text as its new baseline and does not carry an earlier
-// pending re-approval forward, so a successful rerun clears it.
+// Baseline: a model record keeps the digests its run read, which name the
+// declarations and links it is judged for. They are judged against the
+// digests the committed approval record holds (formal_approvals.go), never
+// against an earlier run's, so neither a rerun nor a fresh checkout clears a
+// pending re-approval (specscore/specscore-cli#266).
 //
 // Fidelity review: the MVP keeps no fidelity-review record, so Rehearse has
 // nothing to mark invalid for that column; only statement approval is
@@ -195,23 +195,28 @@ func declarationLinks(digests map[string]map[string]string) map[string][]string 
 	return out
 }
 
-// requirementTextChanged reports whether the text of a REQ or AC a record's
-// declarations formalize changed, is gone, or is unknown on either side. A
-// record without requirement digests (written before they existed), or with
-// a declaration holding none, is unknown, never current.
-func requirementTextChanged(recorded, current map[string]map[string]string) bool {
-	if len(recorded) == 0 {
-		return true
+// requirementTextStatus compares, for each declaration and link of a record,
+// the approved digest (baseline, built by baselineFor) with the current one.
+// changed: an approved digest differs from the current one (the text changed,
+// is gone or no longer resolves). missing: there is nothing approved to
+// compare with (no baseline at all, as in a record written before requirement
+// digests existed, a declaration holding none, or a link without one).
+func requirementTextStatus(baseline, current map[string]map[string]string) (changed, missing bool) {
+	if len(baseline) == 0 {
+		return false, true
 	}
-	for decl, byLink := range recorded {
+	for decl, byLink := range baseline {
 		if len(byLink) == 0 {
-			return true
+			missing = true
 		}
 		for link, digest := range byLink {
-			if digest == "" || current[decl][link] != digest {
-				return true
+			switch {
+			case digest == "":
+				missing = true
+			case current[decl][link] != digest:
+				changed = true
 			}
 		}
 	}
-	return false
+	return changed, missing
 }
