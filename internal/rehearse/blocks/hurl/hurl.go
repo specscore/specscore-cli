@@ -23,8 +23,8 @@ import (
 )
 
 // Binary is the external binary this block delegates to. The runner's
-// upfront scan skips a whole scenario when it is not on PATH
-// (REQ: hurl-block).
+// upfront scan reports a whole scenario inconclusive, running none of its
+// steps, when it is not on PATH (REQ: hurl-block).
 const Binary = "hurl"
 
 // Test seams — package-level vars wrapping external functions.

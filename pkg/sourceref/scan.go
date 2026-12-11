@@ -257,12 +257,10 @@ func walkFiles() []string {
 // Supports * and ? (matching within a single path segment) and ** (matching
 // across segments, including zero segments).
 func matchGlobPattern(path string, pattern string) (bool, error) {
-	if !strings.Contains(pattern, "**") {
-		if _, err := filepath.Match(pattern, path); err != nil {
-			return false, err
-		}
+	if strings.Contains(pattern, "**") {
+		return globMatcher(pattern)(path), nil
 	}
-	return globMatcher(pattern)(path), nil
+	return filepath.Match(pattern, path)
 }
 
 // globMatcher compiles a glob pattern, already validated, into a matcher, so

@@ -182,8 +182,10 @@ func TestLocalResolver_ProjectWithoutConfigPinnedRef(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := mustDirective(t, "// "+"specscore:implements specscore:feature/core?ref="+strings.TrimSpace(string(head))+"#req:base")
-	if _, err := NewLocalResolver(filepath.Join(root, "spec")).ValidateFeatureCitation(d.Target); err != nil {
-		t.Errorf("pinned short form in a project without specscore.yaml: %v", err)
+	for _, specRoot := range []string{filepath.Join(root, "spec"), filepath.Join(root, "spec") + string(filepath.Separator)} {
+		if _, err := NewLocalResolver(specRoot).ValidateFeatureCitation(d.Target); err != nil {
+			t.Errorf("pinned short form in a project without specscore.yaml, spec root %q: %v", specRoot, err)
+		}
 	}
 }
 

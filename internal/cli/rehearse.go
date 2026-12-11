@@ -112,7 +112,8 @@ working dir; the first failing step fails the scenario and the remaining
 steps are skipped-after-failure. A scenario with zero step blocks is
 reported no-steps.
 
-Exit code: 0 when no scenario failed; 1 when any failed or is inconclusive;
+Exit code: 0 when every scenario passed or had no steps; 1 when any failed or
+was inconclusive (a binary or command a step needs is missing);
 2 on usage or config errors — including when discovery matches zero scenario files.`,
 		Args:         cobra.ArbitraryArgs,
 		SilenceUsage: true,

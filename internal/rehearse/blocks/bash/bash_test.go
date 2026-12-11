@@ -190,6 +190,22 @@ func TestRun_MissingCommandInNestedScriptIsNamed(t *testing.T) {
 	}
 }
 
+// A report with more prefix segments, from eval or a wrapper that labels its
+// output, still names the command itself, not the prefix.
+func TestRun_MissingCommandNameIsLastSegment(t *testing.T) {
+	for _, line := range []string{
+		"bash: eval: line 1: rehearse-tool: command not found",
+		"step 1: bash: line 2: rehearse-tool: command not found",
+		"bash: rehearse-tool: command not found",
+	} {
+		body := "echo '" + line + "' >&2\nexit 127"
+		res := bash.New().Run(blocks.StepCtx{WorkDir: t.TempDir(), Body: body})
+		if want := `the step needs "rehearse-tool"`; !strings.Contains(res.Detail, want) {
+			t.Errorf("%s: detail = %q, want it to contain %s", line, res.Detail, want)
+		}
+	}
+}
+
 // An exit 127 without bash's "command not found" line is still the
 // command-not-found status: inconclusive, without a command name.
 func TestRun_Exit127IsInconclusive(t *testing.T) {

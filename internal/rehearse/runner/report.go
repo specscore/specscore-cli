@@ -25,7 +25,7 @@ func RenderHuman(w io.Writer, reports []ScenarioReport) {
 		if r.Status != StatusFail && r.Status != StatusSkipped && r.Status != StatusInconclusive {
 			continue
 		}
-		// Failure detail, skipped missing-binary warning, or inconclusive reason.
+		// The failure detail or the inconclusive reason.
 		writeIndented(w, r.Detail)
 		if r.Status == StatusSkipped {
 			continue

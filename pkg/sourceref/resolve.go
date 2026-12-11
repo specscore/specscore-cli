@@ -33,6 +33,7 @@ type LocalResolver struct {
 // declares, completed from its git origin
 // (source-references#req:git-remote-default).
 func NewLocalResolver(specRoot string) *LocalResolver {
+	specRoot = filepath.Clean(specRoot)
 	repoRoot := repoRootForSpecRoot(specRoot)
 	// A project with no specscore.yaml was found by its spec/features/ tree,
 	// so it is the directory that holds the spec root.
