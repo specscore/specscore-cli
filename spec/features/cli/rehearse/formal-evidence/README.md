@@ -57,7 +57,7 @@ The provider check output must be a JSON object with `provider`, `toolchain`,
 `project`, `policy`, `declarations` and `result`, and each declaration must carry the
 keys of the `formal-specifications` model evidence record. Output that is malformed or
 not strict JSON (a duplicate key included), names an unsupported provider, has an
-empty `project`, a declaration without a fingerprint or model digest or with a blank
+empty `project`, repeats a declaration (two rows with one name), a declaration without a fingerprint or model digest or with a blank
 `formalizes` link, or supplies an `evidence_class` or `evidence_authority` key
 anywhere (any depth, any letter case) is rejected: the scenario is inconclusive and
 nothing is recorded. The same holds for conformance output, where `cases` and
@@ -165,20 +165,51 @@ the next Markdown heading, outside fenced code and comments, of the anchor's lev
 higher (level 4 or less for a REQ, level 3 or less for an AC); deeper sub-headings
 belong to the section. Each line loses a trailing carriage return, spaces and tabs,
 the trailing blank lines are dropped, and the digest is `sha256:` plus the hex SHA-256
-of the lines joined with `\n`. When a recorded digest differs from the current one,
-the REQ or AC is gone or does not resolve, or the record has no digests for a
-declaration (or none at all, written before this rule), the model
-record's `statement_approval` is `reconfirm`; its proof status and conformance
-records stay as the other inputs and the project binding leave them (a record with no
-digests at all has no links, so its scenario must name the project, or the carried
-record is `stale`; see provider-output-bound-to-project). Any other row that the table marks for
+of the lines joined with `\n`. The record's digests name the declarations and links
+it is judged for; the baseline they are judged against is the approval record (see
+requirement-text-baseline-approved). When the approved digest differs from the current
+one, the REQ or AC is gone or does not resolve, or there is no approved digest for a
+recorded link, the model record's `statement_approval` is `reconfirm`; its proof status
+and conformance records stay as the other inputs and the project binding leave them (a
+record with no digests at all, written before this rule, has no links, so it is
+`reconfirm` and its scenario must name the project, or the carried record is `stale`;
+see provider-output-bound-to-project). Any other row that the table marks for
 statement approval sets `reconfirm` too.
 
-The baseline is the previous report's record, so a requirement text change is flagged
-only against previously recorded evidence. A fresh model run records the current text
-as its baseline and does not carry an earlier pending re-approval forward: after a
-successful rerun the statement approval is `current` again, with no human
-re-confirmation. This is a known limit of the MVP (see Open Questions).
+#### REQ: requirement-text-baseline-approved
+
+The requirement-text baseline is the committed approval record, never a run's output:
+a rerun cannot replace it, and a fresh checkout without a report compares with it
+from its first run. The model record keeps the approval record the provider output
+names in `approvals` (relative to the formal project, or absolute) as a
+repository-relative path; a record outside the repository, or none, is no baseline.
+An excluded run reads it as committed at `HEAD` (from disk only outside Git), so a
+re-approval counts once it is committed. Each approved declaration may hold
+`requirement_digests`, an object mapping each `formalizes` link to its digest:
+
+```json
+"Credits.reserve_le_balance": {
+  "fingerprint": "9f2c…", "model": "41ab…", "statement": "…",
+  "formalizes": ["<REQ or AC URL>"],
+  "requirement_digests": { "<REQ or AC URL>": "sha256:…" }
+}
+```
+
+For each declaration and link of the model record, the baseline is the digest the
+approved declaration holds for it, and only when that declaration's `fingerprint` is
+the one the record holds: a record approving another statement, a missing record,
+declaration, field or link, or an unreadable record is no baseline, so statement
+approval is `reconfirm`. `specscore rehearse requirement-digests <approvals-file>
+[--project-path <path>]` writes them: for each approved declaration it adds or
+refreshes the digest of each `formalizes` link, defined and resolved as above, from
+the formal project at `--project-path` (repository-relative; by default the record's
+directory). It keeps every other value as written, writes the same bytes on a second
+run, and approves nothing: it records the current text for a person to review and
+commit with the record. A link that does not resolve is never recorded: the command
+names each such declaration and link, writes nothing and exits 3; a record it cannot
+read, or a project outside the repository, exits 2. The Lean checker reads the record
+by key and ignores the field; its `--write-approvals` rewrites the record without it,
+which fails closed (`reconfirm`) until the command runs again.
 
 ### Exclusion
 
@@ -218,6 +249,10 @@ toolchain installed.
   scenario's configured formal project.
 - `internal/rehearse/runner/formal_stale.go` — invalidation table, change detection,
   prior evidence.
+- `internal/rehearse/runner/formal_requirements.go` — requirement text digests.
+- `internal/rehearse/runner/formal_approvals.go` — the approval record as the
+  requirement-text baseline, and its digest writer.
+- `internal/cli/rehearse_requirement_digests.go` — `rehearse requirement-digests`.
 - `internal/rehearse/runner/exclude.go` — `--exclude` / `--exclude-tag` partitioning.
 - `internal/cli/rehearse.go` — flags, not-run rendering, prior evidence.
 - `internal/studio/adapters/rehearse/rehearse.go` — model scenarios yield no
@@ -290,6 +325,14 @@ before this feature.
 **When** the records are judged against the current inputs
 **Then** each dimension the invalidation table marks for the change is stale and every other dimension stays current
 
+### AC: requirement-baseline-is-approval-record
+
+**Requirements:** cli/rehearse/formal-evidence#req:requirement-text-baseline-approved
+
+**Given** an approved check whose committed approval record holds the requirement digests that `rehearse requirement-digests` wrote, and a later change to the text of a linked REQ only
+**When** the check runs again and passes, then a run with `--exclude-tag formal` judges its record, or a fresh checkout with no report runs it once and is judged the same way
+**Then** statement approval is `reconfirm` until a person records the new text and commits the record; a record without digests, missing a link, approving another statement, or not committed is `reconfirm` too; the proof and conformance stay current
+
 ### AC: excluded-reported-not-run
 
 **Requirements:** cli/rehearse/formal-evidence#req:explicit-exclusion
@@ -324,10 +367,14 @@ before this feature.
   Rehearse resolves from the repository root. A formal project below the root needs
   the scenario to pass a repository-relative project path, or the record is
   inconclusive.
-- The requirement-text baseline lives in the previous report, so a successful rerun
-  replaces it and clears a pending statement re-approval. Whether the baseline should
-  instead be a record a proof rerun cannot replace is a design question, not settled
-  here.
+- The reusable Lean workflow passes the approval record it copied from the trusted
+  base as an absolute path outside the checkout (`/trusted/formal-approvals.json`), so
+  a report built from that workflow's output has no requirement-text baseline and
+  reads `reconfirm`. Rehearse could locate the record from the workflow's
+  `approvals` input instead.
+- The Lean checker's `--write-approvals` drops `requirement_digests`. Keeping them
+  when the links are unchanged would save rerunning `rehearse requirement-digests`
+  after a statement re-approval; it needs a Lean change.
 
 ## Autonomous Decisions
 

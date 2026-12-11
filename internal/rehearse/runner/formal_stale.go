@@ -315,6 +315,7 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 		root = dir
 	}
 	current, _ := inspectFormalProject(recorded.Provider, root, recorded.Project)
+	baseline := recorded
 	for _, f := range fresh {
 		if sameProjectState(f, current) {
 			current.Fingerprints = mergeMaps(current.Fingerprints, f.Fingerprints)
@@ -325,8 +326,11 @@ func judgePrior(ev PriorEvidence, file string, fresh []FormalInputs) PriorEviden
 		current.ImplementationDigest = implementationDigest(root, ev.ImplementationPaths, sha, dirty)
 	} else {
 		current.RequirementDigests = requirementDigests(root, recorded.Provider, recorded.Project, declarationLinks(recorded.RequirementDigests))
+		// The requirement text is judged against what a person approved and
+		// committed, never against the text an earlier run read (#266).
+		baseline.RequirementDigests = approvedRequirementDigests(root, sha, recorded)
 	}
-	ev.Staleness = EvaluateFormalStaleness(ev.Formal, recorded, current)
+	ev.Staleness = EvaluateFormalStaleness(ev.Formal, baseline, current)
 	switch {
 	case ev.GitDirty:
 		ev.Staleness.Status, ev.Staleness.Reason = FormalStale, "recorded_from_dirty_worktree"

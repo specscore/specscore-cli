@@ -1028,6 +1028,13 @@
               "modes": []
             },
             {
+              "path": "specscore rehearse requirement-digests",
+              "flags": [
+                "--project-path"
+              ],
+              "modes": []
+            },
+            {
               "path": "specscore rehearse new",
               "flags": [
                 "--commit",

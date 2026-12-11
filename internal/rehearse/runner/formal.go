@@ -140,9 +140,15 @@ type FormalInputs struct {
 	ImplementationDigest string `json:"implementation_digest,omitempty"`
 	// RequirementDigests (model records only) maps each linked declaration
 	// to the digest of each REQ or AC it formalizes, by link (see
-	// formal_requirements.go for the definition). Absent in a record written
-	// before requirement text was tracked.
+	// formal_requirements.go for the definition), as the text read when the
+	// record was made. Absent in a record written before requirement text was
+	// tracked. Its links are the ones judged; the baseline is the approval
+	// record's (formal_approvals.go).
 	RequirementDigests map[string]map[string]string `json:"requirement_digests,omitempty"`
+	// Approvals (model records only) is the approval record the check
+	// compared with, repository-relative; empty when it had none or named one
+	// outside the repository.
+	Approvals string `json:"approvals,omitempty"`
 }
 
 // formalProvider describes where a provider keeps the files Rehearse digests.
@@ -182,12 +188,16 @@ var formalProviders = map[string]formalProvider{
 }
 
 // providerOutput is the decoded part of a provider check output that Rehearse
-// relies on. Other keys (modules, approvals, statement, model_deps, …) are
-// tolerated and kept in the raw output.
+// relies on. Other keys (modules, statement, model_deps, …) are tolerated and
+// kept in the raw output.
 type providerOutput struct {
-	Provider     string                `json:"provider"`
-	Toolchain    string                `json:"toolchain"`
-	Project      string                `json:"project"`
+	Provider  string `json:"provider"`
+	Toolchain string `json:"toolchain"`
+	Project   string `json:"project"`
+	// Approvals is the approval record the check compared with, as given to
+	// it: relative to the formal project (the directory it ran in) or
+	// absolute; null when it had none.
+	Approvals    *string               `json:"approvals"`
 	Policy       providerPolicy        `json:"policy"`
 	KernelCheck  *providerKernelCheck  `json:"kernel_check"`
 	Declarations []providerDeclaration `json:"declarations"`
@@ -319,6 +329,7 @@ func applyModelEvidence(rep *ScenarioReport, data []byte, stepStatus, sha string
 		projErr = bindFormalProject(root, named, out.Provider, out.Project, claimedLinks(links))
 	}
 	inputs.RequirementDigests = requirementDigests(root, out.Provider, out.Project, links)
+	inputs.Approvals = approvalsPath(root, out.Project, out.Approvals)
 	rec.Inputs = inputs
 	rec.DependencyManifestDigest = inputs.DependencyManifestDigest
 	if projErr != nil {
@@ -601,7 +612,14 @@ func parseProviderOutput(data []byte) (providerOutput, error) {
 	if !isFormalResult(out.Result) {
 		return out, fmt.Errorf("unknown result %q", out.Result)
 	}
+	seen := map[string]bool{}
 	for i, d := range out.Declarations {
+		// One row per declaration: a repeated one would let a later row's
+		// links stand in for an earlier row's in binding (#267).
+		if seen[d.Declaration] {
+			return out, fmt.Errorf("declarations[%d]: declaration %q repeated", i, d.Declaration)
+		}
+		seen[d.Declaration] = true
 		if strings.TrimSpace(d.Declaration) == "" || len(d.Formalizes) == 0 || slices.ContainsFunc(d.Formalizes, isBlank) ||
 			strings.TrimSpace(d.Fingerprint) == "" || strings.TrimSpace(d.Model) == "" {
 			return out, fmt.Errorf("declarations[%d]: declaration, formalizes, fingerprint and model must be non-empty", i)

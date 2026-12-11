@@ -36,11 +36,11 @@ package runner
 // gets the empty digest, which is unknown and never matches: the approval
 // then needs re-confirmation.
 //
-// Known limit (a design question, not settled here): the baseline these
-// digests are compared with is the previous report's record. A text change is
-// flagged only against previously recorded evidence. A fresh model run
-// records the current text as its new baseline and does not carry an earlier
-// pending re-approval forward, so a successful rerun clears it.
+// Baseline: a model record keeps the digests its run read, which name the
+// declarations and links it is judged for. They are judged against the
+// digests the committed approval record holds (formal_approvals.go), never
+// against an earlier run's, so neither a rerun nor a fresh checkout clears a
+// pending re-approval (specscore/specscore-cli#266).
 //
 // Fidelity review: the MVP keeps no fidelity-review record, so Rehearse has
 // nothing to mark invalid for that column; only statement approval is
@@ -196,9 +196,11 @@ func declarationLinks(digests map[string]map[string]string) map[string][]string 
 }
 
 // requirementTextChanged reports whether the text of a REQ or AC a record's
-// declarations formalize changed, is gone, or is unknown on either side. A
-// record without requirement digests (written before they existed), or with
-// a declaration holding none, is unknown, never current.
+// declarations formalize changed, is gone, or is unknown on either side.
+// recorded is the baseline judgePrior builds from the approval record, for
+// the record's declarations and links. A record without requirement digests
+// (written before they existed), or with a declaration holding none, is
+// unknown, never current.
 func requirementTextChanged(recorded, current map[string]map[string]string) bool {
 	if len(recorded) == 0 {
 		return true

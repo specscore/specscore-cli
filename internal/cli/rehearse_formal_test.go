@@ -55,9 +55,47 @@ func formalWalletRepo(t *testing.T) string {
 	}
 	gitInitWithCommit(t, root)
 	runGit(t, root, "remote", "add", "origin", "git@github.com:specscore/specscore.git")
+	// A person approved the recorded check, its requirement text included,
+	// and committed the record.
+	writeWalletApprovals(t, root, fixture)
+	if out, _, err := runRehearseCmd(t, "requirement-digests", filepath.Join(root, "formal-approvals.json")); err != nil ||
+		!strings.Contains(out, "review the change and commit it") {
+		t.Fatalf("requirement-digests: %v\n%s", err, out)
+	}
 	runGit(t, root, "add", "-A")
 	runGit(t, root, "commit", "-q", "-m", "wallet")
 	return root
+}
+
+// writeWalletApprovals writes the approval record the recorded check names
+// (formal-approvals.json in the project), as --write-approvals writes it:
+// each declaration's fingerprint, model, statement and links.
+func writeWalletApprovals(t *testing.T, root, fixture string) {
+	t.Helper()
+	data, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		Declarations []struct {
+			Declaration, Fingerprint, Model, Statement string
+			Formalizes                                 []string
+		}
+	}
+	if err := jsonv1.Unmarshal(data, &out); err != nil {
+		t.Fatal(err)
+	}
+	approved := map[string]any{}
+	for _, d := range out.Declarations {
+		approved[d.Declaration] = map[string]any{"fingerprint": d.Fingerprint, "model": d.Model, "statement": d.Statement, "formalizes": d.Formalizes}
+	}
+	rec, err := jsonv1.Marshal(map[string]any{"digest": "sha256-structural-1", "toolchain": "4.36.0", "approved": approved})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "formal-approvals.json"), rec, 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // walletIDs are the credit-wallet REQs the recorded output formalizes.
@@ -182,6 +220,27 @@ func TestRehearseRun_FormalWalletEvidenceAndExclusion(t *testing.T) {
 	reqRun, _, err := runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests")
 	if err != nil || !strings.Contains(reqRun, "result pass): current — changed: requirement_text — statement approval: re-confirm\n") {
 		t.Fatalf("requirement text change: %v\n%s", err, reqRun)
+	}
+
+	// Sol's sequence (#266): the model check runs again and passes, yet the
+	// next excluded run still asks for re-confirmation: the baseline is the
+	// committed approval record, which a rerun does not replace.
+	if out, _, err := runRehearseCmd(t, "run", "--report-out", report, "tests"); err != nil ||
+		!strings.Contains(out, "model evidence: model_proved, result pass") {
+		t.Fatalf("rerun: %v\n%s", err, out)
+	}
+	if out, _, err := runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests"); err != nil ||
+		!strings.Contains(out, "result pass): current — changed: requirement_text — statement approval: re-confirm\n") {
+		t.Fatalf("after a successful rerun: %v\n%s", err, out)
+	}
+	// A person records the new text, reviews and commits it: current again.
+	if _, _, err := runRehearseCmd(t, "requirement-digests", "formal-approvals.json"); err != nil {
+		t.Fatal(err)
+	}
+	runGit(t, root, "commit", "-qam", "re-approve paid-first")
+	if out, _, err := runRehearseCmd(t, "run", "--exclude-tag", "formal", "--report-out", report, "tests"); err != nil ||
+		!strings.Contains(out, "model_proved, result pass): current\n") || strings.Contains(out, "re-confirm") {
+		t.Fatalf("after re-approval: %v\n%s", err, out)
 	}
 
 	// With a filter, the excluded match is labelled and still not run; JSON
