@@ -1,7 +1,7 @@
 ---
 name: specscore-code
 description: |
-  Query source-code → SpecsCore relationships. Reads `specscore:` annotations and bare `https://specscore.md/...` URLs from comments and reports the features, plans, or docs source files depend on. Use for impact analysis or code-to-spec traceability.
+  Query source-code → SpecsCore relationships. Reads `specscore:` annotations and bare `https://specscore.org/...` URLs from comments and reports the features, plans, or docs source files depend on. Use for impact analysis or code-to-spec traceability.
 user-invocable: true
 ---
 
@@ -21,7 +21,7 @@ If this check fails (exit `127` / `command not found`), stop and tell the user e
 
 > The `specscore` CLI is not installed. Either:
 > - invoke `/specscore:install` to see install options, or
-> - install directly from <https://specscore.md/install>.
+> - install directly from <https://specscore.org/install>.
 >
 > Then retry your command.
 

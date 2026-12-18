@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Draft
 ---
 
@@ -176,4 +176,4 @@ Once T1-T6 are green:
 - The renderer function signature `RenderToolbar(cfg StudioConfig, artifactPath string) string` is a suggested shape; implementers may prefer to take a `*ProjectConfig` plus a `*FeatureRef` if those exist. The constraint is that the renderer and the lint validator MUST share one implementation so they cannot drift.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

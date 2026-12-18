@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/rules-index-specification
+format: https://specscore.org/rules-index-specification
 ---
 
 # Rules
@@ -20,4 +20,4 @@ Most rules are one row and nothing more. A linked rule name has a detail documen
 None at this time.
 
 ---
-*This document follows the https://specscore.md/rules-index-specification*
+*This document follows the https://specscore.org/rules-index-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -224,4 +224,4 @@ A comment `// specscore: feature/column-validation` (a space between the colon a
 - Should `--path` accept a comma-separated list of globs for unions (e.g., `pkg/**/*.go,internal/**/*.go`) or should the current single-glob behavior stay, requiring callers to run the command twice?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

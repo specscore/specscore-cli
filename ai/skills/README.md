@@ -73,7 +73,7 @@ Every CLI-wrapper skill must verify that `specscore` is installed before invokin
 >
 > > The `specscore` CLI is not installed. Either:
 > > - invoke `/specscore:install` to see install options, or
-> > - install directly from <https://specscore.md/install>.
+> > - install directly from <https://specscore.org/install>.
 > >
 > > Then retry your command.
 >

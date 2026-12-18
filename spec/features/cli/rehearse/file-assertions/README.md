@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -185,4 +185,4 @@ Then all file blocks are recognized and queued for evaluation
 - Silent pass (no output) for successful file assertions, matching the `bash` assert behavior.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

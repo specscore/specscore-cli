@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -53,4 +53,4 @@ No `specscore code` subcommand may write to disk, make network calls, or require
 - Should there be a `specscore code refs <feature_id>` command that returns the inverse (source files → feature), complementing `feature refs`? Today that query is only available via grep.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

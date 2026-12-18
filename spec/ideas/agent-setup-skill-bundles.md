@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Implemented
 ---
 
@@ -69,3 +69,6 @@ A two-week increment: `specscore agent setup cursor,claude` (space- or comma-sep
 - What is the authoritative source-of-truth for the SpecsCore skill bundle the CLI copies — the specstudio plugin repo, the gallery, or an embedded snapshot — and how is its version pinned per CLI release?
 - Should default-on skill-copying ship as a behavior change to `agent setup`, or land first behind `--skills` for one release before flipping the default?
 - For Claude specifically, does copying into `.claude/skills/` duplicate or conflict with a marketplace-installed plugin, and should Claude be excluded from copying when the plugin is detected?
+
+---
+*This document follows the https://specscore.org/idea-specification*

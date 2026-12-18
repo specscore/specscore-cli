@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -141,4 +141,4 @@ Then the scenario fails with an error naming the missing param
 - Checks run after steps like assertions (data flows via workdir files), so no positional-execution engine is needed for the MVP.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

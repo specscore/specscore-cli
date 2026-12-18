@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Specifying
 ---
 
@@ -62,3 +62,6 @@ Specify specscore graph, graph new, graph lint/validate/doctor/check-refs, graph
 - Should `graph` remain the long-term command name, or should `graphspec` become the explicit command before implementation?
 - When should `graph-*` validation rules become part of default `specscore spec lint`?
 - How much cross-repo traversal should be enabled in the first implementation?
+
+---
+*This document follows the https://specscore.org/idea-specification*

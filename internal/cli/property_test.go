@@ -33,7 +33,7 @@ func setupPropertyProject(t *testing.T) string {
 	if err := os.MkdirAll(featDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	cfg := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\nversion: 1\n"
+	cfg := "# SpecsCore Repo Config Schema: https://specscore.org/repo-config\nversion: 1\n"
 	if err := os.WriteFile(filepath.Join(root, "specscore.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatalf("write specscore.yaml: %v", err)
 	}
@@ -47,7 +47,7 @@ func writePropertyFile(t *testing.T, root, relPath, slug, dataType string) {
 	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	body := "---\nkind: property\nid: " + slug + "\ndata_type: " + dataType + "\nchecks: {}\n---\n# Property: " + slug + "\n\n## Description\n\nstub.\n\n## Checks\n\n_None._\n\n## Referenced by\n\n<!-- specscore:managed-start -->\n- _No references yet._\n<!-- specscore:managed-end -->\n\n---\n*This document follows the https://specscore.md/property-specification*\n"
+	body := "---\nkind: property\nid: " + slug + "\ndata_type: " + dataType + "\nchecks: {}\n---\n# Property: " + slug + "\n\n## Description\n\nstub.\n\n## Checks\n\n_None._\n\n## Referenced by\n\n<!-- specscore:managed-start -->\n- _No references yet._\n<!-- specscore:managed-end -->\n\n---\n*This document follows the https://specscore.org/property-specification*\n"
 	if err := os.WriteFile(abs, []byte(body), 0o644); err != nil {
 		t.Fatalf("write %s: %v", relPath, err)
 	}
@@ -63,7 +63,7 @@ func writeEntityFileWithRefs(t *testing.T, root, relPath, slug string, refs map[
 	for name, ref := range refs {
 		props.WriteString("  - name: " + name + "\n    ref: " + ref + "\n")
 	}
-	body := "---\nkind: entity\nid: " + slug + "\nsingular: " + slug + "\nplural: " + slug + "s\nproperties:\n" + props.String() + "---\n# Entity: " + slug + "\n\n## Description\n\nstub.\n\n## Properties\n\n_None._\n\n---\n*This document follows the https://specscore.md/entity-specification*\n"
+	body := "---\nkind: entity\nid: " + slug + "\nsingular: " + slug + "\nplural: " + slug + "s\nproperties:\n" + props.String() + "---\n# Entity: " + slug + "\n\n## Description\n\nstub.\n\n## Properties\n\n_None._\n\n---\n*This document follows the https://specscore.org/entity-specification*\n"
 	if err := os.WriteFile(abs, []byte(body), 0o644); err != nil {
 		t.Fatalf("write %s: %v", relPath, err)
 	}
@@ -75,7 +75,7 @@ func writeEntityFileWithInlineProperty(t *testing.T, root, relPath, slug, propNa
 	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	body := "---\nkind: entity\nid: " + slug + "\nsingular: " + slug + "\nplural: " + slug + "s\nproperties:\n  - name: " + propName + "\n    data_type: " + dataType + "\n    checks:\n      required: true\n---\n# Entity: " + slug + "\n\n## Description\n\nstub.\n\n## Properties\n\n_None._\n\n---\n*This document follows the https://specscore.md/entity-specification*\n"
+	body := "---\nkind: entity\nid: " + slug + "\nsingular: " + slug + "\nplural: " + slug + "s\nproperties:\n  - name: " + propName + "\n    data_type: " + dataType + "\n    checks:\n      required: true\n---\n# Entity: " + slug + "\n\n## Description\n\nstub.\n\n## Properties\n\n_None._\n\n---\n*This document follows the https://specscore.org/entity-specification*\n"
 	if err := os.WriteFile(abs, []byte(body), 0o644); err != nil {
 		t.Fatalf("write %s: %v", relPath, err)
 	}

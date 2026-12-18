@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -259,4 +259,4 @@ A `feature-index-row-sync` failure after a successful rewrite triggers rollback 
 - `change-status --help` rendering of the legal-transition matrix: same UX question as the Idea sibling's Outstanding Question. Lean: render it.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

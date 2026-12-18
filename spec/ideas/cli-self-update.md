@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Implemented
 ---
 
@@ -76,4 +76,4 @@ A timeboxed `specscore update` command that, end-to-end, lets a manual-install u
 - What exit-code contract should `--check` expose for scripting/CI (e.g. 0 = up to date, distinct non-zero = update available), and does that conflict with normal error-code conventions?
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*

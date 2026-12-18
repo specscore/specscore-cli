@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -157,4 +157,4 @@ In a project that has `specscore.yaml` but no `spec/` tree, running `specscore i
 - Should the `--owner` default be GitHub username (from git config / `gh auth status`) instead of `$USER`, matching how `gh` attributes authorship?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

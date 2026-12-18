@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenarios-index-specification
+format: https://specscore.org/scenarios-index-specification
 ---
 
 # Rehearse Scenarios — rehearse evidence
@@ -19,4 +19,4 @@ The `self-hosting-gate` scenario accepts `$REPO_ROOT` (or `$SPECSCORE_CLI_REPO`)
 None at this time.
 
 ---
-*This document follows the https://specscore.md/scenarios-index-specification*
+*This document follows the https://specscore.org/scenarios-index-specification*

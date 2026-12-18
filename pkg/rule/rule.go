@@ -41,12 +41,12 @@ import (
 // FormatURL is the canonical spec URL for the Rule detail document. It is
 // carried verbatim in both the frontmatter `format:` field and the
 // adherence-footer line, per the artifact-frontmatter-convention.
-const FormatURL = "https://specscore.md/rule-specification"
+const FormatURL = "https://specscore.org/rule-specification"
 
 // IndexFormatURL is the canonical spec URL for the rules index
 // (spec/rules/README.md) — which, unusually for an index, is also the primary
 // artifact: an inline rule lives nowhere else.
-const IndexFormatURL = "https://specscore.md/rules-index-specification"
+const IndexFormatURL = "https://specscore.org/rules-index-specification"
 
 // Sentinel is the em-dash placeholder every optional field carries when it has
 // no value. An empty value is a violation; the sentinel is the explicit

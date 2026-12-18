@@ -125,7 +125,7 @@ homebrew_casks:
     ids:
       - specscore
     description: "SpecsCore CLI — lint, validate, and navigate Markdown specifications."
-    homepage: https://specscore.md
+    homepage: https://specscore.org
     license: Apache-2.0
     repository:
       owner: specscore
@@ -144,7 +144,7 @@ scoops:
     ids:
       - specscore
     description: "SpecsCore CLI — lint, validate, and navigate Markdown specifications."
-    homepage: https://specscore.md
+    homepage: https://specscore.org
     license: Apache-2.0
     url_template: "https://github.com/specscore/specscore-cli/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     repository:
@@ -168,10 +168,10 @@ scoops:
 winget:
   - name: SpecsCore
     publisher: SpecScore
-    publisher_url: https://specscore.md
+    publisher_url: https://specscore.org
     package_identifier: SpecScore.CLI
     license: Apache-2.0
-    homepage: https://specscore.md
+    homepage: https://specscore.org
     short_description: "Lint, validate, and navigate Markdown specifications."
     description: |
       SpecsCore is a CLI for working with Markdown-based specifications:

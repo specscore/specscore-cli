@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -156,4 +156,4 @@ An Idea carrying `**Archived:** true` outside `spec/ideas/archived/`, a file und
 - Should `unarchive` of a `Stale` Idea optionally re-open it (e.g. back to `Draft`) in one step, or is that strictly a follow-on `change-status`? Deferred — keep the axes independent for now.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

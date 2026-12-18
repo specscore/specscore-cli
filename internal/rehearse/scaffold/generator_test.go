@@ -73,7 +73,7 @@ func TestGenerate_FormatConsistency(t *testing.T) {
 	got := Generate("my/feature", "my-ac-slug", extracted)
 
 	// YAML frontmatter
-	if !strings.HasPrefix(got, "---\nformat: https://specscore.md/scenario-specification\n---\n") {
+	if !strings.HasPrefix(got, "---\nformat: https://specscore.org/scenario-specification\n---\n") {
 		t.Errorf("output does not start with expected YAML frontmatter:\n%s", got)
 	}
 

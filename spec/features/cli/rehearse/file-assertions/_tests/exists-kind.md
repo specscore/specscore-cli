@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # File Assertion: exists-kind
@@ -21,4 +21,4 @@ touch .specscore/test.txt
 The file should exist after the scenario steps execute.
 
 ---
-*This document follows the https://specscore.md/scenario-specification*
+*This document follows the https://specscore.org/scenario-specification*

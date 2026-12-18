@@ -786,7 +786,7 @@ func TestLintPostMutationHook_CleanTree(t *testing.T) {
 	root := setupSpecRoot(t)
 	withCwd(t, root)
 	// Write a features index so the tree is lint-clean.
-	featuresReadme := "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
+	featuresReadme := "---\nformat: https://specscore.org/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(featuresReadme), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -805,7 +805,7 @@ func TestLintPostMutationHook_WithError(t *testing.T) {
 	root := setupSpecRoot(t)
 	withCwd(t, root)
 	// Write a features index.
-	featuresReadme := "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
+	featuresReadme := "---\nformat: https://specscore.org/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(featuresReadme), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -2430,7 +2430,7 @@ func TestFeatureInfo_MissingReadme(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "spec", "README.md"), []byte(specReadme), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	idxBody := "# Features\n\n| Feature | Status | Kind | Description |\n|---------|--------|------|-------------|\n| [no-readme](no-readme/README.md) | Draft | Command | missing |\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/features-index-specification*\n"
+	idxBody := "# Features\n\n| Feature | Status | Kind | Description |\n|---------|--------|------|-------------|\n| [no-readme](no-readme/README.md) | Draft | Command | missing |\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/features-index-specification*\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(idxBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -2471,7 +2471,7 @@ func TestFeatureDeps_TextNotFoundStderr(t *testing.T) {
 	if err := os.MkdirAll(depsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "# Feature: With Missing Dep\n\n**Status:** Draft\n\n## Summary\n\nHas deps.\n\n## Dependencies\n\n- nonexistent-feature\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	body := "# Feature: With Missing Dep\n\n**Status:** Draft\n\n## Summary\n\nHas deps.\n\n## Dependencies\n\n- nonexistent-feature\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(depsDir, "README.md"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -3484,7 +3484,7 @@ func TestFeatureList_EmptyFeaturesDir(t *testing.T) {
 	if err := os.MkdirAll(featDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	idxBody := "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n## Open Questions\n\nNone at this time.\n"
+	idxBody := "---\nformat: https://specscore.org/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n## Open Questions\n\nNone at this time.\n"
 	if err := os.WriteFile(filepath.Join(featDir, "README.md"), []byte(idxBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -3825,7 +3825,7 @@ func TestFeatureChangeStatus_LintFixRollback(t *testing.T) {
 		"| [auth](auth/README.md) | Draft | Command | desc-auth |\n" +
 		"| [broken-cs](broken-cs/README.md) | Draft | Command | desc-broken |\n" +
 		"\n## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/features-index-specification*\n"
+		"---\n*This document follows the https://specscore.org/features-index-specification*\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(idxBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -4909,7 +4909,7 @@ func TestFeatureDeps_ParseError(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Feature exists (has README) but has no deps section.
-	body := "# Feature: Bad Deps\n\n**Status:** Draft\n\n## Summary\n\nNo deps section here.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	body := "# Feature: Bad Deps\n\n**Status:** Draft\n\n## Summary\n\nNo deps section here.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(badDir, "README.md"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -4940,7 +4940,7 @@ func TestFeatureRefs_FindRefsError(t *testing.T) {
 	if err := os.MkdirAll(authDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "# Feature: Auth\n\n**Status:** Draft\n\n## Summary\n\nS.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	body := "# Feature: Auth\n\n**Status:** Draft\n\n## Summary\n\nS.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(authDir, "README.md"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -5313,7 +5313,7 @@ func TestFeatureChangeStatus_UnfixableViolationsRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Feature with proper OQ section.
-	authBody := "# Feature: Auth\n\n**Status:** Draft\n\n## Summary\n\nPlaceholder.\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	authBody := "# Feature: Auth\n\n**Status:** Draft\n\n## Summary\n\nPlaceholder.\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(featDir, "auth", "README.md"), []byte(authBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -5321,7 +5321,7 @@ func TestFeatureChangeStatus_UnfixableViolationsRollback(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(featDir, "broken-oq"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	brokenBody := "# Feature: Broken OQ\n\n**Status:** Draft\n\n## Summary\n\nMissing OQ section.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	brokenBody := "# Feature: Broken OQ\n\n**Status:** Draft\n\n## Summary\n\nMissing OQ section.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(featDir, "broken-oq", "README.md"), []byte(brokenBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -5332,7 +5332,7 @@ func TestFeatureChangeStatus_UnfixableViolationsRollback(t *testing.T) {
 		"| [auth](auth/README.md) | Draft | Command | desc-auth |\n" +
 		"| [broken-oq](broken-oq/README.md) | Draft | Command | desc-broken |\n" +
 		"\n## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/features-index-specification*\n"
+		"---\n*This document follows the https://specscore.org/features-index-specification*\n"
 	if err := os.WriteFile(filepath.Join(featDir, "README.md"), []byte(idxBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -5854,7 +5854,7 @@ func TestLintPostMutationHook_VerifyError(t *testing.T) {
 	root := setupSpecRoot(t)
 	withCwd(t, root)
 	// Write a features index and spec README.
-	featuresReadme := "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
+	featuresReadme := "---\nformat: https://specscore.org/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(featuresReadme), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -6025,7 +6025,7 @@ func TestLintPostMutationHook_LintVerifyFails(t *testing.T) {
 
 	root := setupSpecRoot(t)
 	withCwd(t, root)
-	featuresReadme := "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
+	featuresReadme := "---\nformat: https://specscore.org/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(featuresReadme), 0o644); err != nil {
 		t.Fatal(err)
 	}

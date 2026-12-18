@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Approved
 ---
 
@@ -74,4 +74,4 @@ Populate the parent-built `docs/telemetry.md` skeleton with this channel's conte
 - **Sentry alert notification channel (Task 6).** Sentry's built-in email is the v0.2.0 default; Slack DM or webhook is a one-line substitution if/when a Slack workspace exists. Decision is in Task 6's operational scope, not blocking the Plan.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

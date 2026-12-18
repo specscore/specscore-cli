@@ -25,7 +25,7 @@ import (
 // FormatURL is the canonical spec URL for the Lesson document type. It is
 // carried verbatim in both the frontmatter `format:` field and the
 // adherence-footer line, per the artifact-frontmatter-convention.
-const FormatURL = "https://specscore.md/lesson-specification"
+const FormatURL = "https://specscore.org/lesson-specification"
 
 // RequiredSections is the closed, ordered set of H2 section headings every
 // Lesson body MUST declare. Lint checks presence ONLY — never content,

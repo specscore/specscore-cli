@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -374,4 +374,4 @@ Per-AC Rehearse stubs MAY be scaffolded for the testable ACs (file-presence, exi
 > - Malformed-persistent-state `status` behavior → keep the unix split: stdout shows the channel table with `source: invalid persistent state — see stderr`, stderr prints the diagnostic warning, exit `0`. AC `persistent-state-file-shape-rejected` stands unchanged.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

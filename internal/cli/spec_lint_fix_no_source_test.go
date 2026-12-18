@@ -13,7 +13,7 @@ import (
 // sourcelessPlanContent is a lint-clean plan except that it declares no source
 // line, so it fails P-002 with a fixable (no-source) violation.
 const sourcelessPlanContent = `---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Draft
 ---
 
@@ -45,7 +45,7 @@ Do it.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*
 `
 
 func setupSourcelessPlanProject(t *testing.T) (root, planPath string) {

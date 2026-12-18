@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Implemented
 ---
 
@@ -121,4 +121,4 @@ The two smoke-test fixtures already in the meta-spec repo ([`spec/features/idea/
 - **`specscore property refs <id>` semantics when the property is inlined inside an entity** — inline definitions have no addressable id, so they don't appear in `property refs`. Documented or surfaced as a warning? Lean: documented in the verb's help text.
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*

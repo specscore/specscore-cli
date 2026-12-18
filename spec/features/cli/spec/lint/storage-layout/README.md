@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -207,4 +207,4 @@ In an opted-in repository, `specscore feature new` MUST add the same skeleton to
 - **Grandfathering inside an opted-in repository.** Opting in reports every existing Feature that lacks the section. `existing_until` offers an honest "recorded, not reviewed" state for layouts that predate the rule; whether a repository uses it is the owner's decision.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

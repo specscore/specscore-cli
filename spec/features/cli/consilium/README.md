@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -282,4 +282,4 @@ A `consilium` parent cobra command MUST attach to the root `specscore` command. 
 - **`consilium.auto_promote` namespace.** Phase 2 will additively add this block to `specscore.yaml`. Whether to pre-reserve the key (so lint does not warn on it early) or wait for Phase 2 is deferred, matching the source contract's tentative "wait".
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

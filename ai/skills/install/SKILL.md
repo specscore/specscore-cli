@@ -26,7 +26,7 @@ Present both paths and let the user pick:
 ### 1. One-liner (macOS, Linux, WSL)
 
 ```bash
-curl -fsSL https://specscore.md/get-cli | sh
+curl -fsSL https://specscore.org/get-cli | sh
 ```
 
 Re-running is safe — the installer replaces the existing binary in place.
@@ -35,7 +35,7 @@ Re-running is safe — the installer replaces the existing binary in place.
 
 ### 2. Manual install (all platforms, including native Windows PowerShell)
 
-Follow the platform-specific instructions at <https://specscore.md/install>, or download the matching archive directly from the [GitHub Releases](https://github.com/synchestra-io/specscore/releases) page.
+Follow the platform-specific instructions at <https://specscore.org/install>, or download the matching archive directly from the [GitHub Releases](https://github.com/synchestra-io/specscore/releases) page.
 
 ## Verification
 

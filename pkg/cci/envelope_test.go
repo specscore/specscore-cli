@@ -165,7 +165,7 @@ func TestGuards_CanWriteAndCanRead(t *testing.T) {
 		OutputByteLen: 128,
 		EvidenceClass: EvidenceDeterministicallyVerified,
 		ProvenanceAttestation: ProvenanceAttestation{
-			PredicateType: "https://specscore.md/cci-attestation/v0.1",
+			PredicateType: "https://specscore.org/cci-attestation/v0.1",
 			BuilderID:     "specscore-cli",
 			IssuedAt:      1000,
 		},

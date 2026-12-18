@@ -64,10 +64,10 @@ func stagePlanWithTasks(t *testing.T, slug, body string) (string, string) {
 			"[Edit](https://specscore.studio/app/github.com/specscore/test-fixture/spec/features/" + featureSlug + "?op=edit) | " +
 			"[Ask question](https://specscore.studio/app/github.com/specscore/test-fixture/spec/features/" + featureSlug + "?op=ask) | " +
 			"[Request change](https://specscore.studio/app/github.com/specscore/test-fixture/spec/features/" + featureSlug + "?op=request-change) |"
-		featureBody := "---\nformat: https://specscore.md/feature-specification\nstatus: Approved\n---\n\n" +
+		featureBody := "---\nformat: https://specscore.org/feature-specification\nstatus: Approved\n---\n\n" +
 			"# Feature: " + featureSlug + "\n\n" + toolbar + "\n**Status:** Approved\n**Source Ideas:** —\n\n" +
 			"## Summary\n\nTest fixture.\n\n## Open Questions\n\nNone at this time.\n\n" +
-			"---\n*This document follows the https://specscore.md/feature-specification*\n"
+			"---\n*This document follows the https://specscore.org/feature-specification*\n"
 		if err := os.WriteFile(filepath.Join(featureDir, "README.md"), []byte(featureBody), 0o644); err != nil {
 			t.Fatal(err)
 		}

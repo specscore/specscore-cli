@@ -22,7 +22,7 @@ When changing one, consider whether the same change should land in the other. Su
 Only what must be:
 
 - CLI name: `specscore` ↔ `synchestra`
-- Install URLs: `https://specscore.md/get-cli` ↔ `https://synchestra.io/get-cli`; `https://specscore.md/install` ↔ `https://synchestra.io/install`
+- Install URLs: `https://specscore.org/get-cli` ↔ `https://synchestra.io/get-cli`; `https://specscore.org/install` ↔ `https://synchestra.io/install`
 - Repo references: `synchestra-io/specscore` ↔ `synchestra-io/synchestra`
 - `cli/version` feature link points at the respective CLI repo's spec tree
 

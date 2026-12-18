@@ -61,7 +61,7 @@ func writeCanonicalLesson(t *testing.T, root, slug, control string) string {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "---\nformat: https://specscore.md/lesson-specification\nstatus: Recorded\n---\n\n" +
+	body := "---\nformat: https://specscore.org/lesson-specification\nstatus: Recorded\n---\n\n" +
 		"# Lesson: " + rule.TitleCaseFromSlug(slug) + "\n\n" +
 		"**Status:** Recorded\n**Date:** 2026-09-03\n**Owner:** alex\n" +
 		"**Classifications:** process\n**Legacy Provenance:** —\n**Duplicate Of:** —\n" +

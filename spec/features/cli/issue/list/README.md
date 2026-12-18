@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -180,4 +180,4 @@ None. All inputs are flags.
 - Should a `--sort` flag be exposed for custom sort orders, or is the fixed sort-order adequate?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

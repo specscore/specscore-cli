@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Approved
 ---
 
@@ -1018,4 +1018,4 @@ After Agent H returns success, the human implementer (or `claude` directly) runs
 - AI plugin skill references (`skills/entity/references/*.md` and `skills/property/references/*.md` in [`ai-plugin-specscore`](https://github.com/specscore/ai-plugin-specscore)). Deferred per the source Idea's Not Doing list — track as a follow-on docs-only PR or a separate Idea once these verbs ship.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

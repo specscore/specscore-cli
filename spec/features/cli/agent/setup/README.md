@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -383,4 +383,4 @@ Positional arguments: one or more agent names from the supported set, given sepa
 - A single `--ref` is applied to both the marketplace repo and every plugin repo; should plugins be pinnable to independent refs (e.g. resolved from the marketplace manifest) when their tags diverge?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -82,4 +82,4 @@ A file produced by any `specscore idea` mutation command MUST satisfy every lint
 - Should `specscore idea info <slug>` be added for parity with `feature info`?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

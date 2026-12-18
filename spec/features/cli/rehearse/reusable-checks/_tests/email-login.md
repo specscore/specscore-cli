@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: Email sign-in hardens the session and lands on the dashboard
@@ -24,3 +24,6 @@ printf 'HTTP/1.1 302 Found\r\nLocation: /dashboard\r\nSet-Cookie: session=abc; H
 
 ## Then the user is redirected to the dashboard
 **Use:** [redirected-to-dashboard](./_checks/redirected-to-dashboard.check.md) with response_file=out.txt location=/dashboard
+
+---
+*This document follows the https://specscore.org/scenario-specification*

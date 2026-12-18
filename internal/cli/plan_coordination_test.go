@@ -161,7 +161,7 @@ func gitWorktreeCanonicalAndBranch(t *testing.T, remoteURL, declaredBranch, work
 // simpler fixtures in this file that put Coordination right after Source
 // Feature.
 const realisticCoordinatedPlanBody = `---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Draft
 ---
 
@@ -198,7 +198,7 @@ Body.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*
 `
 
 // chessWorktreeSettingsFeature is a fully lint-clean Feature README for the
@@ -206,18 +206,18 @@ None at this time.
 // including the studio toolbar line and adherence footer plan#req:plan-route-required
 // (via lintPostMutationHookWithPlans) now requires the whole tree to carry
 // after a successful plan-inline task status change.
-const chessWorktreeSettingsFeature = "---\nformat: https://specscore.md/feature-specification\nstatus: Approved\n---\n\n" +
+const chessWorktreeSettingsFeature = "---\nformat: https://specscore.org/feature-specification\nstatus: Approved\n---\n\n" +
 	"# Feature: Settings\n\n" +
 	"> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/sneat-co/chess/spec/features/settings?op=explore) | [Edit](https://specscore.studio/app/github.com/sneat-co/chess/spec/features/settings?op=edit) | [Ask question](https://specscore.studio/app/github.com/sneat-co/chess/spec/features/settings?op=ask) | [Request change](https://specscore.studio/app/github.com/sneat-co/chess/spec/features/settings?op=request-change) |\n" +
 	"**Status:** Approved\n**Source Ideas:** —\n\n" +
 	"## Summary\n\nTest fixture.\n\n## Acceptance Criteria\n\n### AC: toggle\n\nTest fixture acceptance criterion.\n\n## Open Questions\n\nNone at this time.\n\n" +
-	"---\n*This document follows the https://specscore.md/feature-specification*\n"
+	"---\n*This document follows the https://specscore.org/feature-specification*\n"
 
-const chessWorktreeFeaturesIndex = "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/features-index-specification*\n"
+const chessWorktreeFeaturesIndex = "---\nformat: https://specscore.org/features-index-specification\n---\n\n# Features\n\n## Index\n\n| Feature | Status |\n|---------|--------|\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/features-index-specification*\n"
 
 const chessWorktreeSpecReadme = "# Specifications\n\nSpecsCore-formatted specifications for this project.\n\n## Open Questions\n\nNone at this time.\n"
 
-const chessWorktreePlansIndex = "---\nformat: https://specscore.md/plans-index-specification\n---\n\n# Plans\n\nCanonical index of all plans in this repository.\n\n## Contents\n\n| Plan | Status | Source | Date | Owner |\n|---|---|---|---|---|\n\n## Recently Closed\n\nNone at this time.\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/plans-index-specification*\n"
+const chessWorktreePlansIndex = "---\nformat: https://specscore.org/plans-index-specification\n---\n\n# Plans\n\nCanonical index of all plans in this repository.\n\n## Contents\n\n| Plan | Status | Source | Date | Owner |\n|---|---|---|---|---|\n\n## Recently Closed\n\nNone at this time.\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/plans-index-specification*\n"
 
 // AC (regression, 2026-07-31 coordination-gate verification report): a
 // mismatch is refused end-to-end in a REAL `git worktree` checkout (not a

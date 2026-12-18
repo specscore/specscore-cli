@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-const featureSpecURL = "https://specscore.md/feature-specification"
-const planSpecURL = "https://specscore.md/plan-specification"
+const featureSpecURL = "https://specscore.org/feature-specification"
+const planSpecURL = "https://specscore.org/plan-specification"
 
 // footerDoc builds a feature-README body with an optional leading frontmatter
 // block and an optional adherence footer carrying footerURL.
@@ -195,7 +195,7 @@ func TestFooterFormatMirror_FixWalkError(t *testing.T) {
 func TestFooterFormatMirror_FixWriteError(t *testing.T) {
 	// Two read-only artifacts whose footer disagrees with format: the first
 	// write fails (setting writeErr); the second exercises the early return.
-	doc := "---\nformat: https://specscore.md/idea-specification\n---\n\n# Idea\n\n---\n*This document follows the " + planSpecURL + "*\n"
+	doc := "---\nformat: https://specscore.org/idea-specification\n---\n\n# Idea\n\n---\n*This document follows the " + planSpecURL + "*\n"
 	specRoot := writeSpec(t, map[string]string{
 		"ideas/locked-a.md": doc,
 		"ideas/locked-b.md": doc,

@@ -240,7 +240,7 @@ func TestScaffold_BodyStructure(t *testing.T) {
 	}
 
 	// Footer line.
-	if !strings.Contains(s, "https://specscore.md/issue-specification") {
+	if !strings.Contains(s, "https://specscore.org/issue-specification") {
 		t.Error("missing specscore specification link")
 	}
 }

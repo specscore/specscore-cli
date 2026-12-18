@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: rehearse run — v0.3 acceptance-evidence runner
@@ -81,4 +81,4 @@ Follow-up fix for specscore/specscore-cli#256. The upfront scan reports a scenar
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

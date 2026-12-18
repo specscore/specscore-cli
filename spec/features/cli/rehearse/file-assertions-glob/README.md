@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -120,4 +120,4 @@ Then the assertion passes
 - Vacuous truth for zero-match cases: `contains` on zero files passes rather than failing. Rationale: glob is a dynamic filter; if nothing matches, the assertion is vacuously satisfied.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

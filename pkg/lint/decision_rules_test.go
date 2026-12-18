@@ -49,7 +49,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 }
 
@@ -95,7 +95,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 }
 
@@ -208,7 +208,7 @@ func TestDecisionTitleFormat(t *testing.T) {
 	})
 
 	t.Run("missing Decision prefix rejected", func(t *testing.T) {
-		content := "# Some Title Without Prefix\n\n**Status:** Draft\n**Date:** 2026-05-26\n**Owner:** test\n**Tags:** —\n**Source Idea:** —\n**Supersedes:** —\n**Superseded By:** —\n\n## Context\n\nCtx.\n\n## Decision\n\nD.\n\n## Rationale\n\nR.\n\n## Declined Alternatives\n\n### Alt\n\nNo.\n\n## Consequences at Decision Time\n\nC.\n\n## Observed Consequences\n\nNone observed yet.\n\n## Affected Features\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/decision-specification*\n"
+		content := "# Some Title Without Prefix\n\n**Status:** Draft\n**Date:** 2026-05-26\n**Owner:** test\n**Tags:** —\n**Source Idea:** —\n**Supersedes:** —\n**Superseded By:** —\n\n## Context\n\nCtx.\n\n## Decision\n\nD.\n\n## Rationale\n\nR.\n\n## Declined Alternatives\n\n### Alt\n\nNo.\n\n## Consequences at Decision Time\n\nC.\n\n## Observed Consequences\n\nNone observed yet.\n\n## Affected Features\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/decision-specification*\n"
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
 		})
@@ -277,7 +277,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -333,7 +333,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -404,7 +404,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -514,7 +514,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -570,7 +570,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -641,7 +641,7 @@ Something already observed.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -712,7 +712,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -783,7 +783,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/archived/0001-test.md": content,
@@ -841,7 +841,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0002-replacement.md": content,
@@ -899,7 +899,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		new := `# Decision: New
 
@@ -942,7 +942,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/archived/0001-old.md": old,
@@ -1000,7 +1000,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		new := `# Decision: New
 
@@ -1043,7 +1043,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-old.md": old,
@@ -1102,7 +1102,7 @@ None observed yet.
 - nonexistent-feature
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -1158,7 +1158,7 @@ None observed yet.
 - my-feature
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md":        content,
@@ -1243,7 +1243,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -1299,7 +1299,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -1399,7 +1399,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 	root := setupDecisionTestTree(t, map[string]string{
 		"decisions/archived/0001-old.md": content,
@@ -1455,7 +1455,7 @@ None observed yet.
 - specscore-studio-app/spec/features/studio-url-scheme — cross-repo reference
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 	root := setupDecisionTestTree(t, map[string]string{
 		"decisions/0001-test.md": content,

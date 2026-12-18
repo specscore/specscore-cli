@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -147,4 +147,4 @@ Every AC below has a CLI surface (exit code + on-disk effect) and is exercised b
 - **`Rejected` vs `Deprecated`.** This verb's manual `Rejected` coexists with the consilium's `Deprecated`. Reconciling the two into one reject terminal is a deferred follow-up (would touch the consilium feature).
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

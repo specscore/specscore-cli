@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -100,4 +100,4 @@ Given a graph with Booking reserving Asset, `specscore graph render --format mer
 - How should generated documentation be marked to avoid hand-edit drift?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

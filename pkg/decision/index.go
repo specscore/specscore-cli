@@ -63,7 +63,7 @@ _No archived decisions yet._
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decisions-index-specification*
+*This document follows the https://specscore.org/decisions-index-specification*
 `
 
 // activeIndexRowRe matches one data row of the active decisions index table

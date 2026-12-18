@@ -226,7 +226,7 @@ func TestPropertyChecksShapeApplicability(t *testing.T) {
 		c := c
 		name := c.dataType + "_" + c.checkKey
 		t.Run(name, func(t *testing.T) {
-			body := "---\nkind: property\nid: probe\ndata_type: " + c.dataType + "\nchecks:\n  " + c.checkKey + ": true\n---\n\n# Property: probe\n\n## Description\n\nProbe.\n\n## Referenced by\n\n<!-- managed-by: specscore lint --fix -->\n- _No references yet._\n<!-- end-managed -->\n\n---\n*This document follows the https://specscore.md/property-specification*\n"
+			body := "---\nkind: property\nid: probe\ndata_type: " + c.dataType + "\nchecks:\n  " + c.checkKey + ": true\n---\n\n# Property: probe\n\n## Description\n\nProbe.\n\n## Referenced by\n\n<!-- managed-by: specscore lint --fix -->\n- _No references yet._\n<!-- end-managed -->\n\n---\n*This document follows the https://specscore.org/property-specification*\n"
 			specRoot := writePropertyTree(t, map[string]string{
 				"features/shared/probe.property.md": body,
 			})
@@ -287,7 +287,7 @@ A user.
 <!-- end-managed -->
 
 ---
-*This document follows the https://specscore.md/entity-specification*
+*This document follows the https://specscore.org/entity-specification*
 `
 
 func TestRenderPropertyReferencedByFromEntities(t *testing.T) {
@@ -338,7 +338,7 @@ A user.
 <!-- end-managed -->
 
 ---
-*This document follows the https://specscore.md/entity-specification*
+*This document follows the https://specscore.org/entity-specification*
 `
 
 func TestRenderPropertyReferencedByDedup(t *testing.T) {
@@ -407,7 +407,7 @@ A user with inline email property.
 <!-- end-managed -->
 
 ---
-*This document follows the https://specscore.md/entity-specification*
+*This document follows the https://specscore.org/entity-specification*
 `
 
 func TestRenderPropertyReferencedByIgnoresInlineDefinitions(t *testing.T) {

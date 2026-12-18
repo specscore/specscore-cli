@@ -249,7 +249,7 @@ func TestAdherenceFooterFix_AppendsFooterWhenNoTrailingNewline(t *testing.T) {
 	runAdherenceFooterFix(t, root)
 
 	got, _ := os.ReadFile(filepath.Join(root, "features", "test-feat", "README.md"))
-	if !strings.Contains(string(got), "https://specscore.md/feature-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/feature-specification") {
 		t.Errorf("expected footer URL to be appended:\n%s", got)
 	}
 }
@@ -260,7 +260,7 @@ func TestAdherenceFooterFix_AppendsFooterWhenNoTrailingNewline(t *testing.T) {
 
 func TestRewriteTrailingAdherenceFooterURL_NoFooter(t *testing.T) {
 	content := "# Just a doc\n\nNo footer.\n"
-	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
+	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.org/feature-specification")
 	if replaced {
 		t.Error("should not detect footer in content without one")
 	}
@@ -271,7 +271,7 @@ func TestRewriteTrailingAdherenceFooterURL_NoFooter(t *testing.T) {
 
 func TestRewriteTrailingAdherenceFooterURL_TooShort(t *testing.T) {
 	content := "x"
-	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
+	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.org/feature-specification")
 	if replaced {
 		t.Error("should not detect footer in single-character content")
 	}
@@ -281,8 +281,8 @@ func TestRewriteTrailingAdherenceFooterURL_TooShort(t *testing.T) {
 }
 
 func TestRewriteTrailingAdherenceFooterURL_NoDivider(t *testing.T) {
-	content := "*This document follows the https://specscore.md/old-specification*\nNo divider above.\n"
-	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
+	content := "*This document follows the https://specscore.org/old-specification*\nNo divider above.\n"
+	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.org/feature-specification")
 	if replaced {
 		t.Error("should not match when --- is missing above footer line")
 	}
@@ -293,7 +293,7 @@ func TestRewriteTrailingAdherenceFooterURL_NoDivider(t *testing.T) {
 
 func TestRewriteTrailingAdherenceFooterURL_NonSpecsCoreURL(t *testing.T) {
 	content := "---\n*This document follows the https://example.com/not-specscore*\n"
-	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
+	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.org/feature-specification")
 	if replaced {
 		t.Error("should not match non-specscore URL")
 	}
@@ -962,7 +962,7 @@ func TestAdherenceFooterFix_AppendsForPlanReadme(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(filepath.Join(plansDir, "my-plan", "README.md"))
-	if !strings.Contains(string(got), "https://specscore.md/plan-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/plan-specification") {
 		t.Errorf("expected plan-specification footer URL:\n%s", got)
 	}
 }
@@ -980,7 +980,7 @@ func TestAdherenceFooterFix_AppendsForTaskReadme(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(filepath.Join(root, "plans", "alpha", "tasks", "do-thing", "README.md"))
-	if !strings.Contains(string(got), "https://specscore.md/task-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/task-specification") {
 		t.Errorf("expected task-specification footer URL:\n%s", got)
 	}
 }
@@ -999,7 +999,7 @@ func TestAdherenceFooterFix_AppendsForScenarioFile(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(filepath.Join(testsDir, "login.md"))
-	if !strings.Contains(string(got), "https://specscore.md/scenario-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/scenario-specification") {
 		t.Errorf("expected scenario-specification footer URL:\n%s", got)
 	}
 }
@@ -1018,7 +1018,7 @@ func TestAdherenceFooterFix_AppendsForScenariosIndex(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(filepath.Join(testsDir, "README.md"))
-	if !strings.Contains(string(got), "https://specscore.md/scenarios-index-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/scenarios-index-specification") {
 		t.Errorf("expected scenarios-index-specification footer URL:\n%s", got)
 	}
 }
@@ -1027,7 +1027,7 @@ func TestAdherenceFooterFix_RewritesWrongURL(t *testing.T) {
 	root := t.TempDir()
 	plansDir := filepath.Join(root, "plans")
 	mkdir(t, filepath.Join(plansDir, "my-plan"))
-	content := "# Plan: My Plan\n\nSome content.\n\n---\n*This document follows the https://specscore.md/wrong-specification*\n"
+	content := "# Plan: My Plan\n\nSome content.\n\n---\n*This document follows the https://specscore.org/wrong-specification*\n"
 	writeFile(t, filepath.Join(plansDir, "my-plan", "README.md"), content)
 
 	c := newAdherenceFooterChecker()
@@ -1038,7 +1038,7 @@ func TestAdherenceFooterFix_RewritesWrongURL(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(filepath.Join(plansDir, "my-plan", "README.md"))
-	if !strings.Contains(string(got), "https://specscore.md/plan-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/plan-specification") {
 		t.Errorf("expected plan-specification footer URL:\n%s", got)
 	}
 	if strings.Contains(string(got), "wrong-specification") {
@@ -1123,13 +1123,13 @@ func TestLintFix_ComprehensiveSpecTree(t *testing.T) {
 			t.Errorf("%s missing URL %s", relPath, url)
 		}
 	}
-	checkHasURL("features/auth/README.md", "https://specscore.md/feature-specification")
-	checkHasURL("plans/README.md", "https://specscore.md/plans-index-specification")
-	checkHasURL("plans/alpha/README.md", "https://specscore.md/plan-specification")
-	checkHasURL("plans/alpha/tasks/step-1/README.md", "https://specscore.md/task-specification")
-	checkHasURL("ideas/README.md", "https://specscore.md/ideas-index-specification")
-	checkHasURL("features/auth/_tests/README.md", "https://specscore.md/scenarios-index-specification")
-	checkHasURL("features/auth/_tests/login.md", "https://specscore.md/scenario-specification")
+	checkHasURL("features/auth/README.md", "https://specscore.org/feature-specification")
+	checkHasURL("plans/README.md", "https://specscore.org/plans-index-specification")
+	checkHasURL("plans/alpha/README.md", "https://specscore.org/plan-specification")
+	checkHasURL("plans/alpha/tasks/step-1/README.md", "https://specscore.org/task-specification")
+	checkHasURL("ideas/README.md", "https://specscore.org/ideas-index-specification")
+	checkHasURL("features/auth/_tests/README.md", "https://specscore.org/scenarios-index-specification")
+	checkHasURL("features/auth/_tests/login.md", "https://specscore.org/scenario-specification")
 
 	_ = violations // lint violations may still exist for non-fixable rules
 }
@@ -1140,10 +1140,10 @@ func TestLintFix_ComprehensiveSpecTree(t *testing.T) {
 
 func TestLintCheck_WalkIdeaFiles_Success(t *testing.T) {
 	root := setupSpecTree(t, map[string]string{
-		"ideas/README.md":    "# Ideas\n\n| Idea | Status |\n|---|---|\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/cool-idea.md": "# Idea: Cool\n\n**Status:** Draft\n\n## How Might We\n\nHMW?\n\n## Must Be True\n\n- True\n\n## Not Doing\n\n- Nothing\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
-		"features/README.md": "# Features\n\n---\n*This document follows the https://specscore.md/features-index-specification*\n",
-		"plans/README.md":    "# Plans\n\n---\n*This document follows the https://specscore.md/plans-index-specification*\n",
+		"ideas/README.md":    "# Ideas\n\n| Idea | Status |\n|---|---|\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/cool-idea.md": "# Idea: Cool\n\n**Status:** Draft\n\n## How Might We\n\nHMW?\n\n## Must Be True\n\n- True\n\n## Not Doing\n\n- Nothing\n\n---\n*This document follows the https://specscore.org/idea-specification*\n",
+		"features/README.md": "# Features\n\n---\n*This document follows the https://specscore.org/features-index-specification*\n",
+		"plans/README.md":    "# Plans\n\n---\n*This document follows the https://specscore.org/plans-index-specification*\n",
 	})
 
 	violations, err := Lint(Options{
@@ -1168,7 +1168,7 @@ func TestLintCheck_WalkIdeaFiles_Success(t *testing.T) {
 func TestAdherenceFooterFix_RewritesForIdea(t *testing.T) {
 	root := t.TempDir()
 	ideasDir := filepath.Join(root, "ideas")
-	content := "# Idea: Test\n\n**Status:** Draft\n\n## How Might We\n\nHMW?\n\n## Must Be True\n\n- Yes\n\n## Not Doing\n\n- Nothing\n\n---\n*This document follows the https://specscore.md/wrong-specification*\n"
+	content := "# Idea: Test\n\n**Status:** Draft\n\n## How Might We\n\nHMW?\n\n## Must Be True\n\n- Yes\n\n## Not Doing\n\n- Nothing\n\n---\n*This document follows the https://specscore.org/wrong-specification*\n"
 	writeFile(t, filepath.Join(ideasDir, "test-idea.md"), content)
 
 	c := newAdherenceFooterChecker()
@@ -1179,7 +1179,7 @@ func TestAdherenceFooterFix_RewritesForIdea(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(filepath.Join(ideasDir, "test-idea.md"))
-	if !strings.Contains(string(got), "https://specscore.md/idea-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/idea-specification") {
 		t.Errorf("expected idea-specification URL:\n%s", got)
 	}
 }
@@ -1188,7 +1188,7 @@ func TestAdherenceFooterFix_AlreadyCorrectURL(t *testing.T) {
 	root := t.TempDir()
 	plansDir := filepath.Join(root, "plans")
 	mkdir(t, filepath.Join(plansDir, "my-plan"))
-	content := "# Plan: My Plan\n\nContent.\n\n---\n*This document follows the https://specscore.md/plan-specification*\n"
+	content := "# Plan: My Plan\n\nContent.\n\n---\n*This document follows the https://specscore.org/plan-specification*\n"
 	writeFile(t, filepath.Join(plansDir, "my-plan", "README.md"), content)
 
 	c := newAdherenceFooterChecker()
@@ -1432,8 +1432,8 @@ func TestLintWithSeverityFilter_ErrorOnly(t *testing.T) {
 // =============================================================================
 
 func TestRewriteTrailingAdherenceFooterURL_ValidSpecscoreURL(t *testing.T) {
-	content := "# Doc\n\n---\n*This document follows the https://specscore.md/old-specification*\n"
-	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
+	content := "# Doc\n\n---\n*This document follows the https://specscore.org/old-specification*\n"
+	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.org/feature-specification")
 	if !replaced {
 		t.Error("expected replacement for valid specscore URL")
 	}
@@ -2298,8 +2298,8 @@ func TestAdherenceFooterCheck_MissingFooterForFeaturesIndex(t *testing.T) {
 // =============================================================================
 
 func TestRewriteTrailingAdherenceFooterURL_SameURL(t *testing.T) {
-	content := "# Doc\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
-	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
+	content := "# Doc\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
+	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.org/feature-specification")
 	if !replaced {
 		t.Error("expected replaced=true even when URL is same (detected as footer)")
 	}
@@ -2883,10 +2883,10 @@ func TestSidekickSeed_NoSeedsDirIsClean(t *testing.T) {
 func TestLint_ComprehensiveWithAllDocTypes(t *testing.T) {
 	root := setupSpecTree(t, map[string]string{
 		"README.md":               "# Spec Root\n",
-		"features/README.md":      "# Features\n\n| Feature | Status | Kind | Description |\n|---|---|---|---|\n| [auth](auth/README.md) | Draft | Command | Auth |\n\n---\n*This document follows the https://specscore.md/features-index-specification*\n",
-		"features/auth/README.md": "# Feature: Auth\n\n**Status:** Draft\n\n## Summary\n\nAuth.\n\n## Dependencies\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n",
-		"ideas/README.md":         "# Ideas\n\n| Idea | Status |\n|---|---|\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"plans/README.md":         "# Plans\n\n---\n*This document follows the https://specscore.md/plans-index-specification*\n",
+		"features/README.md":      "# Features\n\n| Feature | Status | Kind | Description |\n|---|---|---|---|\n| [auth](auth/README.md) | Draft | Command | Auth |\n\n---\n*This document follows the https://specscore.org/features-index-specification*\n",
+		"features/auth/README.md": "# Feature: Auth\n\n**Status:** Draft\n\n## Summary\n\nAuth.\n\n## Dependencies\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n",
+		"ideas/README.md":         "# Ideas\n\n| Idea | Status |\n|---|---|\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"plans/README.md":         "# Plans\n\n---\n*This document follows the https://specscore.org/plans-index-specification*\n",
 	})
 
 	violations, err := Lint(Options{SpecRoot: root})
@@ -3668,7 +3668,7 @@ func TestAdherenceFooterFix_IdeaFileAppended(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(filepath.Join(ideasDir, "test-idea.md"))
-	if !strings.Contains(string(got), "https://specscore.md/idea-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/idea-specification") {
 		t.Errorf("expected idea-specification footer:\n%s", got)
 	}
 }
@@ -3846,9 +3846,9 @@ func TestIdeaIndex_ArchivedOutOfChronologicalOrder(t *testing.T) {
 		"Date":          "2026-02-01",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":              activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/archived/older-idea.md": archivedIdea1 + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
-		"ideas/archived/newer-idea.md": archivedIdea2 + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":              activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/archived/older-idea.md": archivedIdea1 + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
+		"ideas/archived/newer-idea.md": archivedIdea2 + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		// Archived index with entries in REVERSE chronological order (newer first).
 		"ideas/archived/README.md": "# Archived Ideas\n\n- 2026-02-01 — [newer-idea](newer-idea.md) — Superseded\n- 2026-01-01 — [older-idea](older-idea.md) — Superseded\n",
 	})
@@ -3874,8 +3874,8 @@ func TestIdeaIndex_ArchivedMissingFromIndex(t *testing.T) {
 		"Date":          "2026-01-01",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":                activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/archived/missing-idea.md": archivedIdea + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":                activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/archived/missing-idea.md": archivedIdea + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		// Archived index that does NOT list missing-idea.
 		"ideas/archived/README.md": "# Archived Ideas\n\n_No archived ideas yet._\n",
 	})
@@ -3904,8 +3904,8 @@ func TestCheckIdeas_RelatedIdeaNonExistent(t *testing.T) {
 		"Related Ideas": "depends_on: nonexistent-idea",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":       activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/related-test.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":       activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/related-test.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -3927,8 +3927,8 @@ func TestCheckIdeas_RelatedIdeaBadFormat(t *testing.T) {
 		"Related Ideas": "no-colon-here",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":     activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/bad-format.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":     activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/bad-format.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -3950,8 +3950,8 @@ func TestCheckIdeas_RelatedIdeaUnknownRelationship(t *testing.T) {
 		"Related Ideas": "unknown_rel: some-idea",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":  activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/bad-rel.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":  activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/bad-rel.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -3978,8 +3978,8 @@ func TestCheckIdeas_SupersedesNonExistent(t *testing.T) {
 		"ArchiveReason": "Replaced",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":                  activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/archived/supersede-test.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":                  activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/archived/supersede-test.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		"ideas/archived/README.md":         "# Archived Ideas\n\n- 2026-01-01 — [supersede-test](supersede-test.md) — Replaced\n",
 	})
 	vs, err := CheckIdeas(root, false)
@@ -4015,9 +4015,9 @@ func TestIdeaIndex_ArchivedChronologicalFix(t *testing.T) {
 		"Date":          "2026-02-01",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/archived/older.md": archivedIdea1 + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
-		"ideas/archived/newer.md": archivedIdea2 + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/archived/older.md": archivedIdea1 + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
+		"ideas/archived/newer.md": archivedIdea2 + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		// Out of chronological order (newer before older).
 		"ideas/archived/README.md": "# Archived Ideas\n\n- 2026-02-01 — [newer](newer.md) — Done\n- 2026-01-01 — [older](older.md) — Done\n",
 	})
@@ -4043,8 +4043,8 @@ func TestIdeaIndex_ActiveMissingEntryFix(t *testing.T) {
 	body := validIdeaBody("Brand New", "Draft", nil)
 	root := writeSpec(t, map[string]string{
 		// Active index that does NOT list brand-new.
-		"ideas/README.md":    "# Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|---|---|---|---|---|\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/brand-new.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":    "# Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|---|---|---|---|---|\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/brand-new.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 
 	// Without fix — should see missing entry violation.
@@ -4079,8 +4079,8 @@ func TestIdeaIndex_ActiveRowDriftFix(t *testing.T) {
 	body := validIdeaBody("Drifted Idea", "Approved", nil)
 	root := writeSpec(t, map[string]string{
 		// Index says Draft but idea is Approved.
-		"ideas/README.md":       "# Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|---|---|---|---|---|\n| [drifted-idea](drifted-idea.md) | Draft | 2026-04-10 | alice | — |\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/drifted-idea.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":       "# Ideas\n\n## Index\n\n| Idea | Status | Date | Owner | Promotes To |\n|---|---|---|---|---|\n| [drifted-idea](drifted-idea.md) | Draft | 2026-04-10 | alice | — |\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/drifted-idea.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 
 	// Without fix — should see drift violation.
@@ -4113,8 +4113,8 @@ func TestIdeaIndex_ActiveRowDriftFix(t *testing.T) {
 func TestCheckIdeas_FeatureCrossReferenceNonExistent(t *testing.T) {
 	body := validIdeaBody("My Idea", "Draft", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/my-idea.md":        body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/my-idea.md":        body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		"features/auth/README.md": "# Feature: Auth\n\n**Status:** Draft\n**Source Ideas:** nonexistent-idea\n\n## Summary\n\nAuth.\n\n## Open Questions\n\nNone.\n",
 	})
 	vs, err := CheckIdeas(root, false)
@@ -4135,8 +4135,8 @@ func TestCheckIdeas_FeatureCrossReferenceNonExistent(t *testing.T) {
 func TestCheckIdeas_FeatureCrossReferenceWrongStatus(t *testing.T) {
 	body := validIdeaBody("Draft Idea", "Draft", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/draft-idea.md":     body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/draft-idea.md":     body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		"features/auth/README.md": "# Feature: Auth\n\n**Status:** Draft\n**Source Ideas:** draft-idea\n\n## Summary\n\nAuth.\n\n## Open Questions\n\nNone.\n",
 	})
 	vs, err := CheckIdeas(root, false)
@@ -4161,8 +4161,8 @@ func TestCheckIdeas_FeatureCrossReferenceWrongStatus(t *testing.T) {
 func TestCheckIdeas_SyncLintImplementingDerivation(t *testing.T) {
 	body := validIdeaBody("Sync Idea", "Approved", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":    activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/sync-idea.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":    activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/sync-idea.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		// Feature that references sync-idea and is NOT Stable.
 		"features/my-feat/README.md": "# Feature: My Feat\n\n**Status:** Approved\n**Source Ideas:** sync-idea\n\n## Summary\n\nFeat.\n\n## Open Questions\n\nNone.\n",
 	})
@@ -4185,8 +4185,8 @@ func TestCheckIdeas_SyncLintImplementingDerivation(t *testing.T) {
 func TestCheckIdeas_SyncLintSpecifiedDerivation(t *testing.T) {
 	body := validIdeaBody("Stable Idea", "Approved", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":      activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/stable-idea.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":      activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/stable-idea.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		// Feature that references stable-idea and IS Stable.
 		"features/stable-feat/README.md": "# Feature: Stable Feat\n\n**Status:** Stable\n**Source Ideas:** stable-idea\n\n## Summary\n\nFeat.\n\n## Open Questions\n\nNone.\n",
 	})
@@ -4209,8 +4209,8 @@ func TestCheckIdeas_SyncLintSpecifiedDerivation(t *testing.T) {
 func TestCheckIdeas_SyncLintPromotesDrift(t *testing.T) {
 	body := validIdeaBody("Promotes Drift", "Approved", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/promotes-drift.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/promotes-drift.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		// Feature references the idea — Promotes To should list this feature.
 		"features/new-feat/README.md": "# Feature: New Feat\n\n**Status:** Draft\n**Source Ideas:** promotes-drift\n\n## Summary\n\nFeat.\n\n## Open Questions\n\nNone.\n",
 	})
@@ -4237,8 +4237,8 @@ func TestCheckIdeas_ArchiveNotePresentButEmpty(t *testing.T) {
 		"Archive Note": "—",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":           activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/archived/no-note.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":           activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/archived/no-note.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 		"ideas/archived/README.md":  "# Archived Ideas\n\n- 2026-04-10 — [no-note](no-note.md) — —\n",
 	})
 	vs, err := CheckIdeas(root, false)
@@ -4262,8 +4262,8 @@ func TestCheckIdeas_ArchiveNotePresentButEmpty(t *testing.T) {
 
 func TestCheckIdeas_HasIdField(t *testing.T) {
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md": activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/has-id.md": "# Idea: Has Id\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Id:** custom-id\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md": activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/has-id.md": "# Idea: Has Id\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Id:** custom-id\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -4286,8 +4286,8 @@ func TestCheckIdeas_HasIdField(t *testing.T) {
 
 func TestCheckIdeas_SectionsOutOfOrder(t *testing.T) {
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":      activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/wrong-order.md": "# Idea: Wrong Order\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Context\nx\n\n## Problem Statement\nHow Might We x.\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":      activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/wrong-order.md": "# Idea: Wrong Order\n\n**Status:** Draft\n**Date:** 2026-05-01\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Context\nx\n\n## Problem Statement\nHow Might We x.\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -4310,8 +4310,8 @@ func TestCheckIdeas_SectionsOutOfOrder(t *testing.T) {
 
 func TestCheckIdeas_HeaderFieldsOutOfOrder(t *testing.T) {
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":          activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/fields-disorder.md": "# Idea: Fields Disorder\n\n**Date:** 2026-05-01\n**Status:** Draft\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":          activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/fields-disorder.md": "# Idea: Fields Disorder\n\n**Date:** 2026-05-01\n**Status:** Draft\n**Owner:** alice\n**Promotes To:** —\n**Supersedes:** —\n**Related Ideas:** —\n\n## Problem Statement\nHow Might We x.\n\n## Context\nx\n\n## Recommended Direction\nx\n\n## Alternatives Considered\nx\n\n## MVP Scope\nx\n\n## Not Doing (and Why)\n- x — y\n\n## Key Assumptions to Validate\n| Tier | Assumption | How to validate |\n|---|---|---|\n| Must-be-true | x | x |\n\n## SpecsCore Integration\n- x\n\n## Open Questions\nNone.\n\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -4341,7 +4341,7 @@ func TestClassifyDeviation_GenericMismatch(t *testing.T) {
 
 func TestCheckIdeas_IdeaDirectoryViolation(t *testing.T) {
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":        activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
+		"ideas/README.md":        activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
 		"ideas/my-dir/README.md": "# This is a directory idea\n",
 	})
 	vs, err := CheckIdeas(root, false)
@@ -4365,7 +4365,7 @@ func TestCheckIdeas_IdeaDirectoryViolation(t *testing.T) {
 
 func TestCheckIdeas_UnparseableIdeaFile(t *testing.T) {
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":   activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
+		"ideas/README.md":   activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
 		"ideas/bad-idea.md": "", // empty file — cannot parse
 	})
 	vs, err := CheckIdeas(root, false)
@@ -4402,8 +4402,8 @@ func TestFindMisplacedIdeaFiles_SeedsDirSkipped(t *testing.T) {
 func TestCheckIdeas_SpecifiedRequiresPromotion(t *testing.T) {
 	body := validIdeaBody("Specified Idea", "Specified", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/specified-idea.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":         activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/specified-idea.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -4430,8 +4430,8 @@ func TestCheckIdeas_ArchivedIdeaLocation(t *testing.T) {
 		"Archive Note": "Superseded by better-idea",
 	})
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":        activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/archived-idea.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":        activeIndex + "\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/archived-idea.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -4471,7 +4471,7 @@ func TestWalkSpecDirs_CallbackError(t *testing.T) {
 
 func TestAdherenceFooterCheck_ExistingFooterNoViolation(t *testing.T) {
 	root := setupSpecTree(t, map[string]string{
-		"features/auth/README.md": "# Feature: Auth\n\n**Status:** Draft\n\n---\n*This document follows the https://specscore.md/feature-specification*\n",
+		"features/auth/README.md": "# Feature: Auth\n\n**Status:** Draft\n\n---\n*This document follows the https://specscore.org/feature-specification*\n",
 	})
 	c := newAdherenceFooterChecker()
 	violations, err := c.check(root)
@@ -4738,7 +4738,7 @@ func TestAdherenceFooterFix_RewriteWriteErrorPropagates(t *testing.T) {
 	mkdir(t, filepath.Join(plansDir, "my-plan"))
 	planReadme := filepath.Join(plansDir, "my-plan", "README.md")
 	// File with wrong footer URL so rewrite path is taken
-	writeFile(t, planReadme, "# Plan: Test\n\n---\n*This document follows the https://specscore.md/wrong-specification*\n")
+	writeFile(t, planReadme, "# Plan: Test\n\n---\n*This document follows the https://specscore.org/wrong-specification*\n")
 	// Make the file read-only so WriteFile fails on rewrite (L142-144)
 	_ = os.Chmod(planReadme, 0o444)
 	defer func() { _ = os.Chmod(planReadme, 0o644) }()
@@ -4782,7 +4782,7 @@ func TestAdherenceFooterFix_WalkCallbackShortCircuits(t *testing.T) {
 // follows the " prefix.
 func TestRewriteTrailingAdherenceFooterURL_NonConformingFooter(t *testing.T) {
 	content := "# Doc\n\n---\n*Not the expected format: https://example.com*\n"
-	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.md/feature-specification")
+	result, replaced := rewriteTrailingAdherenceFooterURL(content, "https://specscore.org/feature-specification")
 	if replaced {
 		t.Error("should not replace non-conforming footer")
 	}
@@ -4799,7 +4799,7 @@ func TestAdherenceFooterFix_URLInBodyNotFooter(t *testing.T) {
 	plansDir := filepath.Join(root, "plans")
 	mkdir(t, filepath.Join(plansDir, "my-plan"))
 	// URL appears inline in the body, not as a trailing footer.
-	content := "# Plan: My Plan\n\nSee https://specscore.md/plan-specification for details.\n"
+	content := "# Plan: My Plan\n\nSee https://specscore.org/plan-specification for details.\n"
 	writeFile(t, filepath.Join(plansDir, "my-plan", "README.md"), content)
 
 	c := newAdherenceFooterChecker().(fixer)

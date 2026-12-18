@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -103,4 +103,4 @@ When a feature ID does not resolve to an existing feature directory, commands MU
 - `feature new --parent <id>` and `feature new --depends-on <ids>` overlap with Idea-derived scaffolding from `idea new`. Should `feature new` accept a `--from-idea <slug>` flag that auto-populates `## Source Ideas:` and tightens the Idea → Feature promotion path, or does the current split (one `new` verb per resource group) stay as-is?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

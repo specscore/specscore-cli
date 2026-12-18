@@ -40,7 +40,7 @@ func TestResolveRef_RelativeLocalPath(t *testing.T) {
 func TestResolveRef_URLForm(t *testing.T) {
 	root := t.TempDir()
 	entityPath := filepath.Join(root, "features", "user", "user.entity.md")
-	resolved, isLocal, err := ResolveRef(root, entityPath, "https://specscore.md/some/property")
+	resolved, isLocal, err := ResolveRef(root, entityPath, "https://specscore.org/some/property")
 	if err != nil {
 		t.Fatalf("URL ref MUST NOT be an error (cross-repo @import not yet shipped): %v", err)
 	}
@@ -97,7 +97,7 @@ func TestResolveInherits_RelativeLocalPath(t *testing.T) {
 func TestResolveInherits_URLForm(t *testing.T) {
 	root := t.TempDir()
 	child := filepath.Join(root, "features", "user", "admin-user.entity.md")
-	resolved, isLocal, err := ResolveInherits(root, child, "https://specscore.md/some/entity")
+	resolved, isLocal, err := ResolveInherits(root, child, "https://specscore.org/some/entity")
 	if err != nil {
 		t.Fatal(err)
 	}

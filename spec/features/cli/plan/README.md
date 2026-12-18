@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -147,4 +147,4 @@ The reported status of a plan MUST be the literal value of its `**Status:**` lin
 - Is `Completed` the terminal plan status, or should "done" be inferred from all tasks being `done`?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Approved
 ---
 
@@ -77,4 +77,4 @@ Author `docs/telemetry.md` with the six required `##` headings in order: `Overvi
 - **Test fixture for the boundary-check (Task 1).** The boundary test rejects a "synthetic violation" — exactly how that violation is induced (a hidden-build-tag file? a test that mutates source then restores it? a static AST walk against a fixture-text constant?) is left to the implementer. The simplest form (AST walk over a string constant containing the forbidden import) is preferred.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

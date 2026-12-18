@@ -27,7 +27,7 @@ func TestFrontmatterRules_MigrateHintOnFixableViolations(t *testing.T) {
 	// A feature with a body **Status:** but no frontmatter → format-field
 	// (missing format) and status-mirror (missing status) both fire.
 	missing := writeSpec(t, map[string]string{
-		"features/foo/README.md": "# Feature: Foo\n\n**Status:** Draft\n\n## Summary\n\nx\n\n---\n*This document follows the https://specscore.md/feature-specification*\n",
+		"features/foo/README.md": "# Feature: Foo\n\n**Status:** Draft\n\n## Summary\n\nx\n\n---\n*This document follows the https://specscore.org/feature-specification*\n",
 	})
 	if m := ruleMessage(t, newFormatFieldChecker(), missing, "format-field"); !strings.Contains(m, wantHint) {
 		t.Errorf("format-field message lacks migrate hint: %q", m)
@@ -38,7 +38,7 @@ func TestFrontmatterRules_MigrateHintOnFixableViolations(t *testing.T) {
 
 	// A feature whose footer URL disagrees with a present frontmatter format.
 	footerDrift := writeSpec(t, map[string]string{
-		"features/bar/README.md": "---\nformat: https://specscore.md/feature-specification\nstatus: Draft\n---\n\n# Feature: Bar\n\n**Status:** Draft\n\n## Summary\n\nx\n\n---\n*This document follows the https://specscore.md/plan-specification*\n",
+		"features/bar/README.md": "---\nformat: https://specscore.org/feature-specification\nstatus: Draft\n---\n\n# Feature: Bar\n\n**Status:** Draft\n\n## Summary\n\nx\n\n---\n*This document follows the https://specscore.org/plan-specification*\n",
 	})
 	if m := ruleMessage(t, newFooterFormatMirrorChecker(), footerDrift, "footer-format-mirror"); !strings.Contains(m, wantHint) {
 		t.Errorf("footer-format-mirror message lacks migrate hint: %q", m)

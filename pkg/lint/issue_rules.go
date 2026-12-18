@@ -289,7 +289,7 @@ func issueIndexTemplate(h1 string) string {
 	b.WriteString("None at this time.\n")
 	b.WriteString("\n")
 	b.WriteString("---\n")
-	b.WriteString("*This document follows the https://specscore.md/issues-index-specification*\n")
+	b.WriteString("*This document follows the https://specscore.org/issues-index-specification*\n")
 	return b.String()
 }
 

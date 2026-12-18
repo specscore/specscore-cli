@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -168,4 +168,4 @@ If the CLI provides a helper to run `git push`, that helper MUST first run the b
 - Manifest-safe commit and push helpers are future work. This repo currently has no natural manifest-safe git helper surface for publication operations, so the MVP intentionally leaves those helpers out rather than adding a second git-operation boundary.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -369,7 +369,7 @@ func TestIndexEntries_FixerRendersKnownColumnsInExistingSchema(t *testing.T) {
 			"|---|---|---|---|---|\n",
 		"features/parent/alpha/README.md": "# Feature: Alpha\n\n**Status:** Draft\n",
 		"features/parent/catalog-index/README.md": "# Feature: Catalog\n\n**Status:** Stable\n\n" +
-			"---\n*This document follows the https://specscore.md/feature-specification*\n",
+			"---\n*This document follows the https://specscore.org/feature-specification*\n",
 	})
 
 	checker := newIndexEntriesChecker().(*indexEntriesChecker)
@@ -382,7 +382,7 @@ func TestIndexEntries_FixerRendersKnownColumnsInExistingSchema(t *testing.T) {
 	}
 	wants := []string{
 		"| [alpha](alpha/README.md) | — | — | TODO: Add description. | Draft |",
-		"| [catalog-index](catalog-index/README.md) | Index | https://specscore.md/feature-specification | TODO: Add description. | Stable |",
+		"| [catalog-index](catalog-index/README.md) | Index | https://specscore.org/feature-specification | TODO: Add description. | Stable |",
 	}
 	for _, want := range wants {
 		if !strings.Contains(string(got), want) {

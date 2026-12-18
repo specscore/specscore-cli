@@ -13,7 +13,7 @@ func TestExternalPlanFixRejectsSymlinkWithoutTouchingTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	outside := filepath.Join(t.TempDir(), "outside.md")
-	body := "---\nformat: https://specscore.md/plan-specification\nstatus: Approved\n---\n# Plan: Escape\n**Status:** Approved\n**Source:** none\n"
+	body := "---\nformat: https://specscore.org/plan-specification\nstatus: Approved\n---\n# Plan: Escape\n**Status:** Approved\n**Source:** none\n"
 	if err := os.WriteFile(outside, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}

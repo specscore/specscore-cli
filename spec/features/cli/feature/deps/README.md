@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -93,4 +93,4 @@ Default text output lists one feature ID per line. YAML / JSON output is a struc
 - Should `--transitive` have a depth limit (`--depth 2`) for large graphs, or is the cycle-safe full walk always acceptable?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

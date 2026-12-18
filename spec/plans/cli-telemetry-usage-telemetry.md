@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Approved
 ---
 
@@ -59,4 +59,4 @@ Populate the parent's already-built `docs/telemetry.md` skeleton with this child
 - **`pi.dev` and `antigravity.google` description prose (Task 5).** REQ:caller-enum-known-values pins the value strings; the one-line product descriptions in `docs/telemetry.md` should reference the canonical URLs (`https://pi.dev/`, `https://antigravity.google/`).
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

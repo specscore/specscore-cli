@@ -41,7 +41,7 @@ func TestScaffold_Defaults(t *testing.T) {
 	}
 	s := string(body)
 	wants := []string{
-		"---\nformat: https://specscore.md/lesson-specification\nstatus: Recorded\n---",
+		"---\nformat: https://specscore.org/lesson-specification\nstatus: Recorded\n---",
 		"# Lesson: Kinder Fake",
 		"**Status:** Recorded",
 		"**Recurred:** 0",
@@ -50,7 +50,7 @@ func TestScaffold_Defaults(t *testing.T) {
 		"## Process gap",
 		"## Check",
 		"## Enforcement",
-		"*This document follows the https://specscore.md/lesson-specification*",
+		"*This document follows the https://specscore.org/lesson-specification*",
 	}
 	for _, w := range wants {
 		if !strings.Contains(s, w) {

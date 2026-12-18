@@ -462,7 +462,7 @@ func indexRowCellFor(h, slug, status, description, featureDir string) string {
 
 // readAdherenceFooterURL reads the target feature README and returns the
 // canonical spec URL declared in its adherence footer
-// (`*This document follows the https://specscore.md/<x>-specification*`).
+// (`*This document follows the https://specscore.org/<x>-specification*`).
 // Returns "" when no such footer is found.
 func readAdherenceFooterURL(readmePath string) string {
 	data, err := os.ReadFile(readmePath)

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -216,4 +216,4 @@ Then the command exits 2 with a message naming the expected store path and sugge
 - Should `facts` support a `--repo <name>` convenience filter over subject prefixes in v1? (Nice-to-have; not required by the ACs.)
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

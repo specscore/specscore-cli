@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: studio index — Phase-0 ecosystem indexer + facts query
@@ -97,4 +97,4 @@ Replace input-order basename suffixes with a shared `internal/studio/repoid` res
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

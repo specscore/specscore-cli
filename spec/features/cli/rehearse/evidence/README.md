@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -180,4 +180,4 @@ None — the standalone-binary question the Idea deferred to v0.4 is decided und
 - **`file` assert block parked to v0.5; standalone binary skipped** — per the handout's recommendations, recorded under `## Not Doing`.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

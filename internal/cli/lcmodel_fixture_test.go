@@ -727,7 +727,7 @@ func lcIdeaFixture(t *testing.T, base, shape, status, ideaType, promotes string,
 			root := setupSpecRootWithFeature(st, "auth")
 			withCwd(st, root)
 			authBody := "# Feature: Auth\n\n**Status:** Approved\n**Source Ideas:** —\n\n## Summary\n\nPlaceholder.\n\n" +
-				"## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+				"## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 			if err := os.WriteFile(filepath.Join(root, "spec", "features", "auth", "README.md"), []byte(authBody), 0o644); err != nil {
 				st.Fatal(err)
 			}
@@ -749,7 +749,7 @@ func lcIdeaFixture(t *testing.T, base, shape, status, ideaType, promotes string,
 				st.Fatal(err)
 			}
 			body := "# Feature: LC Feature\n\n**Status:** " + featureStatus + "\n**Source Ideas:** lc-idea\n\n## Summary\n\nPlaceholder.\n\n" +
-				"## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+				"## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 			if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte(body), 0o644); err != nil {
 				st.Fatal(err)
 			}

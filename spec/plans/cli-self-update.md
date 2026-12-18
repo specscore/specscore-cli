@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Deprecated
 ---
 
@@ -149,4 +149,4 @@ Ensure `--version` on a managed install still follows the managed redirect path 
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

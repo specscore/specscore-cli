@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -182,4 +182,4 @@ Running the command twice for the same slug without `--force` exits `1` on the s
 - Should `--feature`/`--idea` validate that the named source exists and is in an Approved-family status at scaffold time, or stay purely structural (defer resolution to lint)?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

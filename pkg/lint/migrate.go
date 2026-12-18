@@ -75,6 +75,10 @@ func MigrateWithProjectRoot(projectRoot, specRoot string) ([]string, error) {
 	}
 	changed = append(changed, taskBoardChanged...)
 
+	if err := rewriteLegacySpecConfigHeader(projectRoot, specRoot); err != nil {
+		return nil, err
+	}
+
 	sort.Strings(changed)
 	return changed, nil
 }
@@ -95,6 +99,7 @@ func migrateArtifact(path string, content []byte, t docTypeTarget) ([]byte, erro
 		}
 	}
 	out := ensureFrontmatter(content, fields)
+	out = rewriteLegacyLessonSchemaURL(out)
 	if footer := extractFooterURL(out); footer != "" && !formatURLMatches(footer, t.url) {
 		out = replaceLastSpecURL(out, t.url)
 	}

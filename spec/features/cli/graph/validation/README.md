@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -197,4 +197,4 @@ Given a graph with one broken reference and one advisory modelling concern, `spe
 - Should repository-wide architectural health reports be part of `graph doctor` or a separate `graph report` command?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

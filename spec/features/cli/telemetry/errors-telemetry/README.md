@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -405,4 +405,4 @@ Per-AC Rehearse stubs MAY be scaffolded for the testable ACs. The Sentry alert-r
 > - Scrubber location → **`internal/telemetry/scrubber.go`** (separate file, not inlined in `errors.go`). Locked in REQ:stack-frame-scrubber.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

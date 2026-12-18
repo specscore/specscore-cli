@@ -30,7 +30,7 @@ const stateFileMode = installIDFileMode
 // validation is lenient (we don't require the comment to match exactly when
 // reading user-edited files); write-time emission is strict (we always emit
 // this exact line).
-const stateSchemaPointer = "# SpecsCore Telemetry Preferences: https://specscore.md/telemetry-preferences"
+const stateSchemaPointer = "# SpecsCore Telemetry Preferences: https://specscore.org/telemetry-preferences"
 
 // allowedStateKeys enumerates the closed-set of valid keys in the YAML root
 // per cli/telemetry#req:persistent-state-file-shape. Adding a key requires a

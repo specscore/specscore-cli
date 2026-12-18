@@ -17,7 +17,7 @@ func writeNoteFixture(t *testing.T, content string) string {
 	return path
 }
 
-const footerLine = "*This document follows the https://specscore.md/idea-specification*"
+const footerLine = "*This document follows the https://specscore.org/idea-specification*"
 
 // absent + footer present → insert the section immediately before the footer.
 func TestAppendResolutionNote_CreateBeforeFooter(t *testing.T) {

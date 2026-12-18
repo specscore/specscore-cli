@@ -170,7 +170,7 @@ func TestIdeaPromote_CrossRepoPromoteError(t *testing.T) {
 		"## Sidekick Seeds Generated\n\n" +
 		"- [baz](other-repo:spec/ideas/seeds/baz.md) — captured 2026-06-01\n\n" +
 		"## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(featDir, "README.md"), []byte(featBody), 0o644); err != nil {
 		t.Fatal(err)
 	}

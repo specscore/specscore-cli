@@ -14,7 +14,7 @@ import (
 // skeleton with placeholder tokens. Substituting title/date/owner must yield a
 // lint-clean Idea.
 const testIdeaTemplate = `---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Draft
 ---
 
@@ -70,13 +70,13 @@ status: Draft
 - <question that must be answered before promotion to a Feature>
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*
 `
 
 // testFeatureTemplate mirrors the published new/feature.md gallery template,
 // carrying the artifact-frontmatter-convention frontmatter and a placeholder.
 const testFeatureTemplate = `---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -105,7 +105,7 @@ TODO.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*
 `
 
 // The embedded (offline) feature scaffold carries format:/status: frontmatter.
@@ -115,7 +115,7 @@ func TestFeatureNew_EmbeddedEmitsFrontmatter(t *testing.T) {
 		t.Fatalf("feature new: %v", err)
 	}
 	body, _ := os.ReadFile(filepath.Join(root, "spec", "features", "new-feature", "README.md"))
-	if !strings.HasPrefix(string(body), "---\nformat: https://specscore.md/feature-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(string(body), "---\nformat: https://specscore.org/feature-specification\nstatus: Draft\n---") {
 		t.Errorf("feature scaffold missing frontmatter:\n%s", body)
 	}
 }
@@ -144,7 +144,7 @@ func TestFeatureNew_FetchesPublishedTemplate(t *testing.T) {
 	}
 	body, _ := os.ReadFile(filepath.Join(root, "spec", "features", "fetched-feature", "README.md"))
 	s := string(body)
-	if !strings.HasPrefix(s, "---\nformat: https://specscore.md/feature-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(s, "---\nformat: https://specscore.org/feature-specification\nstatus: Draft\n---") {
 		t.Errorf("fetched feature missing frontmatter:\n%s", s)
 	}
 	for _, want := range []string{"# Feature: Fetched Feature", "<!-- FEATURE-GALLERY-MARKER -->"} {
@@ -160,8 +160,8 @@ func TestFeatureNew_FetchesPublishedTemplate(t *testing.T) {
 // An empty SPECSCORE_TEMPLATE_BASE_URL falls back to the public default.
 func TestTemplateBaseURL_DefaultWhenEmpty(t *testing.T) {
 	t.Setenv("SPECSCORE_TEMPLATE_BASE_URL", "")
-	if got := templateBaseURL(); got != "https://specscore.md" {
-		t.Errorf("templateBaseURL() = %q, want https://specscore.md", got)
+	if got := templateBaseURL(); got != "https://specscore.org" {
+		t.Errorf("templateBaseURL() = %q, want https://specscore.org", got)
 	}
 }
 
@@ -208,7 +208,7 @@ func TestFetchTemplate_Non200IsError(t *testing.T) {
 // A type containing a control character cannot form an HTTP request URL; the
 // construction error is returned without attempting a network call.
 func TestFetchTemplate_InvalidRequestURL(t *testing.T) {
-	t.Setenv("SPECSCORE_TEMPLATE_BASE_URL", "https://specscore.md")
+	t.Setenv("SPECSCORE_TEMPLATE_BASE_URL", "https://specscore.org")
 	if _, err := fetchTemplate("bad\nname"); err == nil {
 		t.Fatal("expected request-construction error")
 	}
@@ -293,7 +293,7 @@ func TestIdeaNew_FetchesPublishedTemplate(t *testing.T) {
 	s := string(body)
 	// The published template carries the artifact-frontmatter-convention
 	// frontmatter, so the fetched scaffold does too.
-	if !strings.HasPrefix(s, "---\nformat: https://specscore.md/idea-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(s, "---\nformat: https://specscore.org/idea-specification\nstatus: Draft\n---") {
 		t.Errorf("fetched idea missing frontmatter:\n%s", s)
 	}
 	for _, want := range []string{"# Idea: Fetched Idea", "**Owner:** alex"} {

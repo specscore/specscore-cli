@@ -1,6 +1,6 @@
 # specscore code deps
 
-Scan source files for `specscore:` annotations and bare `https://specscore.md/...` URLs in comments, then list the SpecsCore resources (features, plans, docs) those files depend on.
+Scan source files for `specscore:` annotations and bare `https://specscore.org/...` URLs in comments, then list the SpecsCore resources (features, plans, docs) those files depend on.
 
 **CLI reference:** [`cli/code/deps`](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/code/deps/README.md)
 
@@ -75,7 +75,7 @@ diff /tmp/before.txt /tmp/after.txt
 - **Read-only** — never mutates files or state.
 - **Two reference forms** are detected and deduplicated per source file:
   1. `specscore:` annotations (defined by the [source-references](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/source-references/README.md) feature).
-  2. Bare `https://specscore.md/...` URLs in comments.
+  2. Bare `https://specscore.org/...` URLs in comments.
   A reference appearing in both forms in the same file is reported exactly once.
 - **Stable output:** files sorted, references within a file sorted — safe to diff in CI.
 - **No reverse query yet.** "What source files reference *this feature*?" is not provided by `code deps`. Today, use `grep -r 'specscore:'` or [`feature refs`](../../feature/references/refs.md) for the spec-to-spec edge. A `code refs` command is [open question](https://github.com/synchestra-io/specscore-cli/blob/main/spec/features/cli/code/README.md#outstanding-questions).

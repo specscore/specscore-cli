@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -47,4 +47,4 @@ Parse the optional `**Prerequisite Plans:**` header into an ordered list and exp
 - Should `plan info` optionally include each task's title and status (`--fields tasks`), or should that stay a separate read?
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

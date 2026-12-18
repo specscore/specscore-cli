@@ -314,7 +314,7 @@ None at this time.
 
 func ideasIndexContent(_ projectdef.SpecConfig) string {
 	return `---
-format: https://specscore.md/ideas-index-specification
+format: https://specscore.org/ideas-index-specification
 ---
 
 # Ideas
@@ -331,18 +331,18 @@ Pre-spec one-pagers. Each Idea is a lint-clean problem-direction-MVP one-pager t
 None at this time.
 
 ---
-*This document follows the https://specscore.md/ideas-index-specification*
+*This document follows the https://specscore.org/ideas-index-specification*
 `
 }
 
 func plansIndexContent(_ projectdef.SpecConfig) string {
 	return `---
-format: https://specscore.md/plans-index-specification
+format: https://specscore.org/plans-index-specification
 ---
 
 # Plans
 
-Canonical index of all plans in this repository. Each plan is a single Markdown file under ` + "`spec/plans/`" + ` governed by the [plan specification](https://specscore.md/plan-specification).
+Canonical index of all plans in this repository. Each plan is a single Markdown file under ` + "`spec/plans/`" + ` governed by the [plan specification](https://specscore.org/plan-specification).
 
 ## Contents
 
@@ -358,13 +358,13 @@ None at this time.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plans-index-specification*
+*This document follows the https://specscore.org/plans-index-specification*
 `
 }
 
 func lessonsIndexContent(_ projectdef.SpecConfig) string {
 	return `---
-format: https://specscore.md/lessons-index-specification
+format: https://specscore.org/lessons-index-specification
 ---
 
 # SpecsCore Lessons
@@ -379,13 +379,13 @@ format: https://specscore.md/lessons-index-specification
 None at this time.
 
 ---
-*This document follows the https://specscore.md/lessons-index-specification*
+*This document follows the https://specscore.org/lessons-index-specification*
 `
 }
 
 func decisionsIndexContent(_ projectdef.SpecConfig) string {
 	return `---
-format: https://specscore.md/decisions-index-specification
+format: https://specscore.org/decisions-index-specification
 ---
 
 # Decisions
@@ -400,13 +400,13 @@ format: https://specscore.md/decisions-index-specification
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decisions-index-specification*
+*This document follows the https://specscore.org/decisions-index-specification*
 `
 }
 
 func featuresIndexContent(_ projectdef.SpecConfig) string {
 	return `---
-format: https://specscore.md/features-index-specification
+format: https://specscore.org/features-index-specification
 ---
 
 # Features
@@ -423,6 +423,6 @@ Feature specifications for this project.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/features-index-specification*
+*This document follows the https://specscore.org/features-index-specification*
 `
 }

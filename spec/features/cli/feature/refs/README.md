@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -95,4 +95,4 @@ For any feature `f` in a project, every feature returned by `refs f --transitive
 - Should `refs` also scan Plans and Ideas for references (via their own "affects features" metadata), or is feature-to-feature scope sufficient for the MVP?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

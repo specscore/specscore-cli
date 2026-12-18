@@ -25,7 +25,7 @@ var slugRe = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 
 // FormatURL is the canonical spec URL for the Decision document type, emitted in
 // both the frontmatter `format:` field and the adherence-footer line.
-const FormatURL = "https://specscore.md/decision-specification"
+const FormatURL = "https://specscore.org/decision-specification"
 
 func ValidateSlug(slug string) error {
 	if slug == "" {

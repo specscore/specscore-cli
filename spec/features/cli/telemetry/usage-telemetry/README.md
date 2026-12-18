@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -334,4 +334,4 @@ Per-AC Rehearse stubs MAY be scaffolded for the testable ACs. The PostHog-funnel
 > - Enum expansion (was an OQ): all 8 previously-suggested agents — `devin`, `cline`, `roo`, `continue`, `windsurf`, `zed`, `amazon-q`, `tabnine` — are now in the enum. Total **at this review**: 20 values including `cli` default and `other` coercion target. The enum has since grown to twenty-one with `deepseek`; REQ:caller-enum-known-values and the `docs/telemetry.md` table carry the current set, and this dated line records only what that review decided.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

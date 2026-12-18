@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: OAuth sign-in (nested suite reusing shared checks)
@@ -31,3 +31,6 @@ grep -qi '^set-cookie: session=' out.txt && { echo "session should not be set"; 
 grep -qi '^Location: /login' out.txt || { echo "not sent back to login"; exit 1; }
 echo "correctly refused"
 ```
+
+---
+*This document follows the https://specscore.org/scenario-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -73,4 +73,4 @@ Every non-listing command takes a task slug via `--task <slug>` (a flag, not pos
 - Should `--task` move from a flag to a positional argument (`specscore task info <slug>`) for consistency with `feature info <id>`? Today the two groups diverge on this point.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

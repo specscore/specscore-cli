@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -97,4 +97,4 @@ An unresolved `<feature_id>` MUST exit `3` (NotFound) with a message that names 
 - Should `feature info` optionally include the section *bodies* (with `--fields body`) for consumers that want the full spec in one call, or should body reads stay separate via `cat`?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

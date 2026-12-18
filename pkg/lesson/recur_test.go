@@ -50,10 +50,10 @@ func TestRecur_IncrementsExistingCount(t *testing.T) {
 
 func TestRecur_InsertsMissingRecurredFieldAfterStatus(t *testing.T) {
 	dir := t.TempDir()
-	body := "---\nformat: https://specscore.md/lesson-specification\nstatus: Recorded\n---\n\n" +
+	body := "---\nformat: https://specscore.org/lesson-specification\nstatus: Recorded\n---\n\n" +
 		"# Lesson: Legacy\n\n**Status:** Recorded\n**Date:** 2026-07-01\n**Owner:** alex\n\n" +
 		"## Incident\n\nx\n\n## Process gap\n\nx\n\n## Check\n\nx\n\n## Enforcement\n\nx\n\n" +
-		"---\n*This document follows the https://specscore.md/lesson-specification*\n"
+		"---\n*This document follows the https://specscore.org/lesson-specification*\n"
 	path := writeLesson(t, dir, "legacy", body)
 
 	n, err := Recur(path, "")
@@ -107,7 +107,7 @@ func TestRecur_AppendsToExistingRecurrencesSectionBeforeNextHeading(t *testing.T
 	body := "# Lesson: Has Section\n\n**Status:** Stated\n**Recurred:** 1\n\n" +
 		"## Incident\n\nx\n\n## Process gap\n\nx\n\n## Check\n\nx\n\n## Enforcement\n\nx\n\n" +
 		"## Recurrences\n\n- 2026-07-01 — first occurrence\n\n" +
-		"---\n*This document follows the https://specscore.md/lesson-specification*\n"
+		"---\n*This document follows the https://specscore.org/lesson-specification*\n"
 	path := writeLesson(t, dir, "has-section", body)
 
 	if _, err := Recur(path, "second occurrence"); err != nil {

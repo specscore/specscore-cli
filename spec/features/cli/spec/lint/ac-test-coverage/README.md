@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -145,4 +145,4 @@ Findings are sorted by file, then line.
 - **Config key shape.** The opt-in lives in a top-level `ac_test_coverage:` block, following the `storage_layout:` precedent. A general `lint:` block for opt-in rules remains the alternative noted there.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

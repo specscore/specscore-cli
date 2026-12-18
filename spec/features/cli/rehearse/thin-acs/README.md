@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -94,4 +94,4 @@ Then the command exits 2 with a clear error
 - The generated section is delimited by the `## Acceptance Criteria` H2 heading (to the next H2), so regeneration also migrates an old inline `### AC:` (H3) section in one pass.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

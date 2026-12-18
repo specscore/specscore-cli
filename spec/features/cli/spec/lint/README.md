@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -652,4 +652,4 @@ Given a clean tree, after `lesson new`, two `lesson change-status` transitions, 
 - When should GraphSpec validation graduate from `specscore graph lint` into default `specscore spec lint`?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -63,7 +63,7 @@ func TestScaffold_BareIsLintClean(t *testing.T) {
 	}
 	// artifact-frontmatter-convention: an Idea scaffold carries format:/status:
 	// frontmatter (status mirrors the body **Status:** Draft).
-	if !strings.HasPrefix(string(body), "---\nformat: https://specscore.md/idea-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(string(body), "---\nformat: https://specscore.org/idea-specification\nstatus: Draft\n---") {
 		t.Errorf("idea scaffold missing frontmatter:\n%s", body)
 	}
 	root := writeSpecTree(t, body, "demo-bare")

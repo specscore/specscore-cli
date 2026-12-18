@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -106,4 +106,4 @@ Then the assertion passes
 - doublestar is engaged only when `**` is present, so non-recursive globs keep identical (stdlib) behavior and there is no risk of subtle semantic drift for existing scenarios.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

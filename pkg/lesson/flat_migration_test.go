@@ -54,7 +54,7 @@ func (f flatMigrationTestFile) Sync() error {
 
 func flatFixture(status string, recurred int, recurrences string) string {
 	return `---
-format: https://specscore.md/lesson-specification
+format: https://specscore.org/lesson-specification
 status: ` + status + `
 ---
 
@@ -87,7 +87,7 @@ Historical tracking.
 
 ` + recurrences + `
 ---
-*This document follows the https://specscore.md/lesson-specification*
+*This document follows the https://specscore.org/lesson-specification*
 `
 }
 
@@ -485,7 +485,7 @@ func TestMigrateFlat_EnforcedSourceRequiresReviewedEvidenceWithoutFabrication(t 
 	// This is the historical Backstage Enforced shape: narrative Enforcement
 	// and Tracking sections, but no canonical control/verification/evidence.
 	body := `---
-format: https://specscore.md/lesson-specification
+format: https://specscore.org/lesson-specification
 status: Enforced
 ---
 
@@ -517,7 +517,7 @@ Enforced in a historical implementation commit with adversarial tests.
 Historical implementation commit.
 
 ---
-*This document follows the https://specscore.md/lesson-specification*
+*This document follows the https://specscore.org/lesson-specification*
 `
 	writeFlatFixture(t, lessonsDir, "aggregate-validation", body)
 	before := snapshotTree(t, lessonsDir)

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -205,4 +205,4 @@ After a successful frontmatter rewrite, the verb MUST run `specscore spec lint -
 - Should the verb accept `--to=open` from `investigating` for "false alarm" scenarios, or should the user reject with `--reason not-reproducible` instead?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

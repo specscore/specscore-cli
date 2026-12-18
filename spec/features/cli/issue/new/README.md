@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -190,4 +190,4 @@ When writing the first Issue in a directory, the command MUST materialize any mi
 - Should `--captured-by` default to GitHub username (from `gh auth status`) instead of `$USER`?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

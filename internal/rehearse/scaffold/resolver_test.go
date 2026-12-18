@@ -8,7 +8,7 @@ import (
 
 // featureREADME is a minimal fixture with two ACs.
 const featureREADME = `---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 ---
 # Feature: CLI Studio Index
 

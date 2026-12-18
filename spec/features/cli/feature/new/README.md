@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -141,4 +141,4 @@ When `--push` is used against a remote that has diverged from the local branch, 
 - Should the scaffolded README's `## Source Ideas` field be auto-populated when `--from-idea <slug>` is supplied, tightening the Idea → Feature promotion flow?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: studio probe — probes + freshness as data
@@ -71,4 +71,4 @@ None at this time.
 - **Slug-join invariant** recorded in Approach: probe re-mints repo slugs over the same `ResolveRepos` order the index used, so `-N` collision suffixes cannot diverge.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

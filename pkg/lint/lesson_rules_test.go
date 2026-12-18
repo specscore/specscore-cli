@@ -51,7 +51,7 @@ func fullLesson(status string) string {
 		"**Owner:** alex\n" +
 		"**Recurred:** 0\n\n" +
 		"## Incident\n\nx\n\n## Process gap\n\nx\n\n## Check\n\nx\n\n## Enforcement\n\nx\n\n" +
-		"---\n*This document follows the https://specscore.md/lesson-specification*\n"
+		"---\n*This document follows the https://specscore.org/lesson-specification*\n"
 }
 
 func runLessonRules(t *testing.T, e *lessonRulesEnv) []Violation {
@@ -258,7 +258,7 @@ func lessonWithRepositories(status, repositories string) string {
 		"**Recurred:** 0\n" +
 		"**Repositories:** " + repositories + "\n\n" +
 		"## Incident\n\nx\n\n## Process gap\n\nx\n\n## Check\n\nx\n\n## Enforcement\n\nx\n\n" +
-		"---\n*This document follows the https://specscore.md/lesson-specification*\n"
+		"---\n*This document follows the https://specscore.org/lesson-specification*\n"
 }
 
 func TestL011_NoRepositoriesLine_NoViolation(t *testing.T) {
@@ -613,7 +613,7 @@ func lessonWithControl(status, date, control string) string {
 		"**Owner:** alex\n" +
 		"**Recurred:** 0\n\n" +
 		"## Incident\n\nx\n\n## Process gap\n\nx\n\n## Check\n\nx\n\n## Enforcement\n\n**Control:** " + control + "\n\n" +
-		"---\n*This document follows the https://specscore.md/lesson-specification*\n"
+		"---\n*This document follows the https://specscore.org/lesson-specification*\n"
 }
 
 func TestLintLessonControlMechanism_BareEmDashFlaggedAfterThreshold(t *testing.T) {
@@ -696,7 +696,7 @@ func TestLintLessonControlMechanism_UnparsableOrMissingDateSkipped(t *testing.T)
 	e2 := newLessonRulesEnv(t)
 	e2.writeLesson(t, "no-date", "# Lesson: No Date\n\n**Status:** Recorded\n**Owner:** alex\n**Recurred:** 0\n\n"+
 		"## Incident\n\nx\n\n## Process gap\n\nx\n\n## Check\n\nx\n\n## Enforcement\n\n**Control:** —\n\n"+
-		"---\n*This document follows the https://specscore.md/lesson-specification*\n")
+		"---\n*This document follows the https://specscore.org/lesson-specification*\n")
 	v2 := runLessonRules(t, e2)
 	if got := lessonViolation(v2, "L-010"); got != nil {
 		t.Errorf("expected no L-010 violation when **Date:** is absent, got %+v", got)

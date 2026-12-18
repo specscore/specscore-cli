@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Specified
 ---
 
@@ -65,4 +65,4 @@ A spike that adds plan-level Status parsing to pkg/plan and wires plan list plus
 - Is `Completed` the terminal plan status, or should "done" be inferred from all tasks being `done`?
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*

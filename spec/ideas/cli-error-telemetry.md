@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Implemented
 ---
 
@@ -92,4 +92,4 @@ This Idea promotes into a single child Feature under the shared `cli/telemetry` 
 > - `debug` namespace design → **deferred.** No concrete sibling commands in mind right now. `debug error` ships with a flag shape that doesn't preclude siblings (positional subcommand under `debug`, not `--error` flag).
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*

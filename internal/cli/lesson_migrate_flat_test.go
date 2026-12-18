@@ -76,7 +76,7 @@ func TestLessonMigrateFlat_EndToEndIsLintCleanAndBounded(t *testing.T) {
 		t.Fatal(err)
 	}
 	flat := `---
-format: https://specscore.md/lesson-specification
+format: https://specscore.org/lesson-specification
 status: Recorded
 ---
 
@@ -112,7 +112,7 @@ Historical tracking.
 - 2026-08-02 — It happened again.
 
 ---
-*This document follows the https://specscore.md/lesson-specification*
+*This document follows the https://specscore.org/lesson-specification*
 `
 	flatPath := filepath.Join(lessonsDir, "validate-before-publishing.md")
 	if err := os.WriteFile(flatPath, []byte(flat), 0o644); err != nil {
@@ -293,13 +293,13 @@ func setupMultiFlatMigrationCLIProject(t *testing.T, slugs []string) string {
 	}
 
 	var index strings.Builder
-	index.WriteString("---\nformat: https://specscore.md/lessons-index-specification\n---\n\n")
+	index.WriteString("---\nformat: https://specscore.org/lessons-index-specification\n---\n\n")
 	index.WriteString("# SpecsCore Lessons\n\n## Index\n\n")
 	index.WriteString("| Lesson | Status | Recurred | Date | Owner |\n|---|---|---|---|---|\n")
 	for _, slug := range slugs {
 		index.WriteString("| [" + slug + "](" + slug + ".md) | Recorded | 0 | 2026-08-01 | codex |\n")
 		body := `---
-format: https://specscore.md/lesson-specification
+format: https://specscore.org/lesson-specification
 status: Recorded
 ---
 
@@ -331,14 +331,14 @@ Recorded.
 Historical tracking.
 
 ---
-*This document follows the https://specscore.md/lesson-specification*
+*This document follows the https://specscore.org/lesson-specification*
 `
 		if err := os.WriteFile(filepath.Join(lessonsDir, slug+".md"), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 	index.WriteString("\n## Open Questions\n\nNone at this time.\n\n")
-	index.WriteString("---\n*This document follows the https://specscore.md/lessons-index-specification*\n")
+	index.WriteString("---\n*This document follows the https://specscore.org/lessons-index-specification*\n")
 	if err := os.WriteFile(filepath.Join(lessonsDir, "README.md"), []byte(index.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -375,7 +375,7 @@ func setupFlatMigrationCLIProject(t *testing.T, slug string) string {
 		t.Fatal(err)
 	}
 	body := `---
-format: https://specscore.md/lesson-specification
+format: https://specscore.org/lesson-specification
 status: Recorded
 ---
 
@@ -407,7 +407,7 @@ Recorded.
 Historical tracking.
 
 ---
-*This document follows the https://specscore.md/lesson-specification*
+*This document follows the https://specscore.org/lesson-specification*
 `
 	if err := os.WriteFile(filepath.Join(lessonsDir, slug+".md"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)

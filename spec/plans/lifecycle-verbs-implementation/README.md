@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Approved
 ---
 
@@ -305,4 +305,4 @@ After Agent E returns success, the human implementer (or `claude` directly) runs
 - Should the `pkg/lifecycle/` package be promoted to a public Go module path for external consumers (e.g., a workflow orchestrator calling into it directly), or stay internal until a real consumer asks? Current position: internal.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

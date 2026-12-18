@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: sign-in behaviour (nested suite)
@@ -33,3 +33,6 @@ grep -q '200 OK' resp.txt || { echo "expected 200"; cat resp.txt; exit 1; }
 ```bash
 grep -q '401' resp.txt || { echo "expected 401"; cat resp.txt; exit 1; }
 ```
+
+---
+*This document follows the https://specscore.org/scenario-specification*

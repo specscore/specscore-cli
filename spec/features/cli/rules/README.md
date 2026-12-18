@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -159,4 +159,4 @@ All ACs are CLI-observable (command output, exit code, generated file) or unit-t
 - Should `specscore rules --check` be folded into `spec lint` later as a convenience, or stay a distinct command invoked directly in CI?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

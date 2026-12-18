@@ -51,14 +51,14 @@ func setupFeatureSpec(t *testing.T, status string) string {
 		"|---------|--------|------|-------------|\n" +
 		fmt.Sprintf("| [auth](auth/README.md) | %s | Command | desc-auth |\n", status) +
 		"\n## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/features-index-specification*\n"
+		"---\n*This document follows the https://specscore.org/features-index-specification*\n"
 	if err := os.WriteFile(filepath.Join(featDir, "README.md"), []byte(idxBody), 0o644); err != nil {
 		t.Fatalf("write features/README.md: %v", err)
 	}
 
 	fBody := "# Feature: Auth\n\n**Status:** " + status + "\n**Source Ideas:** —\n\n## Summary\n\nPlaceholder.\n\n" +
 		"## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(featDir, "auth", "README.md"), []byte(fBody), 0o644); err != nil {
 		t.Fatalf("write auth/README.md: %v", err)
 	}
@@ -330,7 +330,7 @@ func TestFeatureChangeStatus_NestedFeatureID(t *testing.T) {
 	}
 	body := "# Feature: Change Status\n\n**Status:** Draft\n\n## Summary\n\nPlaceholder.\n\n" +
 		"## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(nested, "README.md"), []byte(body), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -352,7 +352,7 @@ func TestFeatureChangeStatus_NestedFeatureID(t *testing.T) {
 			"## Contents\n\n" +
 			"- [" + p.child + "](" + p.child + "/README.md)\n\n" +
 			"## Open Questions\n\nNone at this time.\n\n" +
-			"---\n*This document follows the https://specscore.md/feature-specification*\n"
+			"---\n*This document follows the https://specscore.org/feature-specification*\n"
 		if err := os.WriteFile(filepath.Join(p.dir, "README.md"), []byte(readme), 0o644); err != nil {
 			t.Fatalf("write parent: %v", err)
 		}
@@ -745,7 +745,7 @@ func setupFeatureWithDeps(t *testing.T) string {
 	if err := os.MkdirAll(billingDir, 0o755); err != nil {
 		t.Fatalf("mkdir billing: %v", err)
 	}
-	body := "# Feature: Billing\n\n**Status:** Draft\n\n## Summary\n\nBilling.\n\n## Dependencies\n\n- auth\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	body := "# Feature: Billing\n\n**Status:** Draft\n\n## Summary\n\nBilling.\n\n## Dependencies\n\n- auth\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(billingDir, "README.md"), []byte(body), 0o644); err != nil {
 		t.Fatalf("write billing/README.md: %v", err)
 	}
@@ -903,7 +903,7 @@ func setupFeatureChain(t *testing.T) string {
 	if err := os.MkdirAll(billingDir, 0o755); err != nil {
 		t.Fatalf("mkdir billing: %v", err)
 	}
-	billingBody := "# Feature: Billing\n\n**Status:** Draft\n\n## Summary\n\nBilling.\n\n## Dependencies\n\n- auth\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	billingBody := "# Feature: Billing\n\n**Status:** Draft\n\n## Summary\n\nBilling.\n\n## Dependencies\n\n- auth\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(billingDir, "README.md"), []byte(billingBody), 0o644); err != nil {
 		t.Fatalf("write billing/README.md: %v", err)
 	}
@@ -913,7 +913,7 @@ func setupFeatureChain(t *testing.T) string {
 	if err := os.MkdirAll(paymentsDir, 0o755); err != nil {
 		t.Fatalf("mkdir payments: %v", err)
 	}
-	paymentsBody := "# Feature: Payments\n\n**Status:** Draft\n\n## Summary\n\nPayments.\n\n## Dependencies\n\n- billing\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	paymentsBody := "# Feature: Payments\n\n**Status:** Draft\n\n## Summary\n\nPayments.\n\n## Dependencies\n\n- billing\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(paymentsDir, "README.md"), []byte(paymentsBody), 0o644); err != nil {
 		t.Fatalf("write payments/README.md: %v", err)
 	}

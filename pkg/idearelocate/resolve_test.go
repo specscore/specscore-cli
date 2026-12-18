@@ -21,7 +21,7 @@ func stageRepo(t *testing.T, parent, name, repoSlug string) string {
 	if err := os.MkdirAll(filepath.Join(root, "spec", "ideas", "seeds"), 0o755); err != nil {
 		t.Fatalf("mkdir spec tree: %v", err)
 	}
-	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.org/repo-config\n" +
 		"project:\n" +
 		"  title: " + name + "\n" +
 		"  org: " + repoSlug + "\n" +
