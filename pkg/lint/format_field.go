@@ -148,10 +148,7 @@ const (
 )
 
 func legacyFormatURL(canonical string) string {
-	if strings.HasPrefix(canonical, canonicalDomainPrefix) {
-		return legacyDomainPrefix + strings.TrimPrefix(canonical, canonicalDomainPrefix)
-	}
-	return canonical
+	return strings.Replace(canonical, canonicalDomainPrefix, legacyDomainPrefix, 1)
 }
 
 // isLegacyFormatURL reports whether got is the legacy specscore.md equivalent
@@ -176,9 +173,6 @@ func rewriteLegacyLessonSchemaURL(content []byte) []byte {
 
 func rewriteLegacySpecConfigHeader(projectRoot, specRoot string) error {
 	root := lintProjectRoot(projectRoot, specRoot)
-	if root == "" {
-		return nil
-	}
 	cfgPath := filepath.Join(root, projectdef.SpecConfigFile)
 	data, err := os.ReadFile(cfgPath)
 	if err != nil {

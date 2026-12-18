@@ -171,3 +171,77 @@ None at this time.
 		t.Errorf("expected 0 adherence-footer violations after fix, got %v (err=%v)", vs, err)
 	}
 }
+
+func TestCanonicalDomainMigration_EdgeCasesAndErrors(t *testing.T) {
+	if isLegacyFormatURL("https://example.com/x", "https://example.com/x") {
+		t.Error("expected non-specscore.org URL not to be treated as legacy")
+	}
+
+	// Single-line specscore.yaml without trailing newline.
+	out, changed := replaceLegacySpecConfigHeaderLine([]byte(projectdef.LegacyDomainSchemaHeader))
+	if !changed || string(out) != projectdef.SchemaHeader {
+		t.Errorf("single-line header: changed=%v out=%q", changed, string(out))
+	}
+
+	// CRLF specscore.yaml header.
+	out, changed = replaceLegacySpecConfigHeaderLine([]byte(projectdef.LegacySchemaHeader + "\r\nproject:\r\n"))
+	if !changed || string(out) != projectdef.SchemaHeader+"\r\nproject:\r\n" {
+		t.Errorf("CRLF header: changed=%v out=%q", changed, string(out))
+	}
+
+	// Walk error in formatFieldChecker.fix (unreadable features dir).
+	unreadableRoot := t.TempDir()
+	unreadableSpec := filepath.Join(unreadableRoot, "spec")
+	unreadableFeats := filepath.Join(unreadableSpec, "features")
+	if err := os.MkdirAll(unreadableFeats, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(unreadableFeats, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(unreadableFeats, 0o755) })
+	if err := newFormatFieldChecker(unreadableRoot).(fixer).fix(unreadableSpec); err == nil {
+		t.Error("expected walk error for unreadable features directory")
+	}
+
+	// Write error in formatFieldChecker.fix across two legacy feature files (hits writeErr early return).
+	roRoot := t.TempDir()
+	roSpec := filepath.Join(roRoot, "spec")
+	for _, slug := range []string{"a", "b"} {
+		dir := filepath.Join(roSpec, "features", slug)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(dir, "README.md")
+		body := "---\nformat: https://specscore.md/feature-specification\nstatus: Draft\n---\n\n# Feature: " + slug + "\n"
+		if err := os.WriteFile(p, []byte(body), 0o444); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(dir, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		d := dir
+		t.Cleanup(func() { _ = os.Chmod(d, 0o755) })
+	}
+	if err := newFormatFieldChecker(roRoot).(fixer).fix(roSpec); err == nil {
+		t.Error("expected write error for read-only feature directories")
+	}
+
+	// Write error in MigrateWithProjectRoot when specscore.yaml is read-only.
+	migRoot := t.TempDir()
+	migSpec := filepath.Join(migRoot, "spec")
+	if err := os.MkdirAll(migSpec, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	migCfg := filepath.Join(migRoot, projectdef.SpecConfigFile)
+	if err := os.WriteFile(migCfg, []byte(projectdef.LegacyDomainSchemaHeader+"\n"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(migRoot, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(migRoot, 0o755) })
+	if _, err := MigrateWithProjectRoot(migRoot, migSpec); err == nil {
+		t.Error("expected write error from MigrateWithProjectRoot for read-only specscore.yaml")
+	}
+}
