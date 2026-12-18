@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -497,4 +497,4 @@ Per-AC Rehearse stubs are scaffolded for the testable ACs (envelope validation, 
 - **Per-subscriber stderr format for non-TTY callers.** REQ:fan-out-dispatch fixes a key=value single-line pattern that works for human and grep consumers. Whether to switch to JSON when stderr is non-TTY can be revisited after a real consumer surfaces a preference.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -287,7 +287,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 	root := setupDecisionTestTree(t, map[string]string{
 		"decisions/0001-test.md": content,
@@ -355,7 +355,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 	root := setupDecisionTestTree(t, map[string]string{
 		"decisions/0001-test.md": content,
@@ -1233,7 +1233,7 @@ Expected positive outcomes.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 	root := setupGitRepo(t, map[string]string{
 		"decisions/0001-test.md": content,
@@ -1528,7 +1528,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 	root := setupDecisionTestTree(t, map[string]string{
 		"decisions/README.md":    indexContent,

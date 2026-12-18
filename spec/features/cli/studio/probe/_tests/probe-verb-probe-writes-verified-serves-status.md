@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: probe-writes-verified-serves-status
@@ -105,4 +105,4 @@ echo "PASS: probe-writes-verified-serves-status"
 ```
 
 ---
-*This document follows the https://specscore.md/scenario-specification*
+*This document follows the https://specscore.org/scenario-specification*

@@ -21,7 +21,7 @@ func write(t *testing.T, content string) string {
 
 func TestParse_CorpusShapedScenario(t *testing.T) {
 	path := write(t, `---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: sample

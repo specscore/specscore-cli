@@ -20,7 +20,7 @@ func TestEffortRulesChecker_ValidAndNeverAutoCompletes(t *testing.T) {
 		}
 	}
 	parentDoc := `---
-format: https://specscore.md/effort-specification
+format: https://specscore.org/effort-specification
 status: Active
 ---
 
@@ -40,7 +40,7 @@ status: Active
 **Owner:** @alex
 `
 	childDoc := `---
-format: https://specscore.md/effort-specification
+format: https://specscore.org/effort-specification
 status: Completed
 ---
 
@@ -104,7 +104,7 @@ func TestEffortRulesChecker_ReportsViolationsAndErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	badDoc := `---
-format: https://specscore.md/effort-specification
+format: https://specscore.org/effort-specification
 status: Completed
 ---
 

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 # Feature: calendarius
@@ -27,3 +27,6 @@ Scenario: the artifact exists
 Given the spec
 When it is read
 Then its status is declared
+
+---
+*This document follows the https://specscore.org/feature-specification*

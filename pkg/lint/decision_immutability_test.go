@@ -87,7 +87,7 @@ func TestImmutabilityTitleModified(t *testing.T) {
 // the shared parser must skip the leading `---` block to read the real title —
 // otherwise it reads "" and reports a spurious "title changed from ”".
 func TestImmutabilityFrontmatterTolerated(t *testing.T) {
-	fm := "---\nformat: https://specscore.md/decision-specification\nstatus: Approved\n---\n\n" + acceptedDecisionContent()
+	fm := "---\nformat: https://specscore.org/decision-specification\nstatus: Approved\n---\n\n" + acceptedDecisionContent()
 	root := setupGitRepo(t, map[string]string{
 		"decisions/0001-test.md": fm,
 	})
@@ -214,7 +214,7 @@ Expected positive outcomes.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupGitRepo(t, map[string]string{
 			"decisions/0001-test.md": content,
@@ -276,7 +276,7 @@ Expected positive outcomes.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupGitRepo(t, map[string]string{
 			"decisions/0001-test.md": content,

@@ -8,7 +8,7 @@ import (
 
 // FormatURL is the canonical spec URL for the Idea document type, emitted in
 // the frontmatter `format:` field per the artifact-frontmatter-convention.
-const FormatURL = "https://specscore.md/idea-specification"
+const FormatURL = "https://specscore.org/idea-specification"
 
 // ScaffoldOptions controls the content emitted by Scaffold. Any field left
 // empty keeps the section's default HTML-comment prompt.

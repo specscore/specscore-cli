@@ -23,7 +23,7 @@ Some intro text.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decisions-index-specification*
+*This document follows the https://specscore.org/decisions-index-specification*
 `
 }
 
@@ -268,7 +268,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 		root := setupDecisionTestTree(t, map[string]string{
 			"decisions/README.md":            content,

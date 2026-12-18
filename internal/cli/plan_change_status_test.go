@@ -239,10 +239,10 @@ func TestPlanChangeStatus_InvalidPlanPreflightIsWriteFree(t *testing.T) {
 	if err := os.MkdirAll(featureDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	featureBody := "---\nformat: https://specscore.md/feature-specification\nstatus: Approved\n---\n\n" +
+	featureBody := "---\nformat: https://specscore.org/feature-specification\nstatus: Approved\n---\n\n" +
 		"# Feature: Auth Source\n\n**Status:** Approved\n**Source Ideas:** —\n\n" +
 		"## Summary\n\nSource.\n\n## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(featureDir, "README.md"), []byte(featureBody), 0o644); err != nil {
 		t.Fatal(err)
 	}

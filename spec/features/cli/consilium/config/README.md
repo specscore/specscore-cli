@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -88,4 +88,4 @@ When `consilium.gate` contains an unknown knob key or an out-of-enum value, the 
 - **Other config views.** Phase 1 ships only `--print-gate`. A companion `--print-roster` would duplicate `consilium roster --resolve`; whether to consolidate roster and gate views under one `config` verb later is unspecified here.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

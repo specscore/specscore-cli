@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -58,4 +58,4 @@ Commands under `specscore spec` operate on the specification tree as a whole —
 - Should `spec lint` also live as `specscore lint` (top-level alias), matching the convention in many single-command tools (`go vet`, `go fmt`)? Or does the `spec` scope justify the prefix?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -558,7 +558,7 @@ func TestIdeaSync_SinglePassUpdatesIdeasIndex(t *testing.T) {
 			"**Source Ideas:** auth-overhaul\n\n" +
 			"## Summary\n\nPlaceholder.\n\n" +
 			"## Open Questions\n\nNone at this time.\n\n" +
-			"---\n*This document follows the https://specscore.md/feature-specification*\n",
+			"---\n*This document follows the https://specscore.org/feature-specification*\n",
 
 		// Idea is stuck at Approved/—. Expected to be auto-derived to
 		// Implemented / auth.
@@ -580,7 +580,7 @@ func TestIdeaSync_SinglePassUpdatesIdeasIndex(t *testing.T) {
 			"| Must-be-true | placeholder | placeholder |\n\n" +
 			"## SpecsCore Integration\n\n- placeholder\n\n" +
 			"## Open Questions\n\nNone at this time.\n\n" +
-			"---\n*This document follows the https://specscore.md/idea-specification*\n",
+			"---\n*This document follows the https://specscore.org/idea-specification*\n",
 
 		// Index row is also stale (Approved/—). Must end up Implemented/auth
 		// after a SINGLE --fix pass.
@@ -589,7 +589,7 @@ func TestIdeaSync_SinglePassUpdatesIdeasIndex(t *testing.T) {
 			"|------|--------|------|-------|-------------|\n" +
 			"| [auth-overhaul](auth-overhaul.md) | Approved | 2026-05-18 | tester | — |\n\n" +
 			"## Open Questions\n\nNone at this time.\n\n" +
-			"---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
+			"---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
 	})
 
 	// Pass 1: apply --fix. setupSpecTree treats `root` as the spec root.

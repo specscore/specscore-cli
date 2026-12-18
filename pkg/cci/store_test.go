@@ -160,7 +160,7 @@ func TestLocalStore_PutGetAndIntegrityFailure(t *testing.T) {
 		OutputByteLen: int64(len(payload)),
 		EvidenceClass: EvidenceDeterministicallyVerified,
 		ProvenanceAttestation: ProvenanceAttestation{
-			PredicateType: "https://specscore.md/cci-attestation/v0.1",
+			PredicateType: "https://specscore.org/cci-attestation/v0.1",
 			BuilderID:     "test",
 			IssuedAt:      1700000000,
 		},

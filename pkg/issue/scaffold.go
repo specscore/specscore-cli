@@ -118,7 +118,7 @@ func Scaffold(opts ScaffoldOptions) ([]byte, error) {
 	out.WriteString("\n## Expected vs Actual\n\n")
 	out.WriteString("<!-- TODO: Describe what you expected and what happened instead -->\n")
 	out.WriteString("\n---\n")
-	out.WriteString("*This document follows the https://specscore.md/issue-specification*\n")
+	out.WriteString("*This document follows the https://specscore.org/issue-specification*\n")
 
 	return []byte(out.String()), nil
 }

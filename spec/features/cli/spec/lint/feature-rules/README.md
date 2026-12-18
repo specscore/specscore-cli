@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -100,4 +100,4 @@ This rule validates **presence and sentinel only**. It MUST NOT resolve listed I
 - **Migration scope.** The first `--fix` run against the `specscore` repo will backfill ~32 Feature READMEs in one pass. Whether that lands as a single mechanical migration commit or is split per-subtree is an operational choice for the implementing plan, not a spec concern.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

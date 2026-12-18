@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -123,4 +123,4 @@ Given a cycle in graph references, `specscore graph deps <ref> --transitive` ter
 - Should `graph tree` be ownership-first, dependency-first, or configurable?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

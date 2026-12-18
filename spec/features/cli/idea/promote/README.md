@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -193,4 +193,4 @@ On success the verb MUST emit a deterministic summary naming: the created Idea p
 - Exact structured `stdout` schema (field names for `--format json|yaml`) — align with `idea relocate`'s `stdout-format` shape during implementation.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

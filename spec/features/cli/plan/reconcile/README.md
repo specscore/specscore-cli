@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -330,4 +330,4 @@ journal or `.specscore-txn-*` tree is created.
 - **Per-task `--evidence` / `Implemented-by` stamping.** `task change-status --to=complete` stamps a structured `**Implemented-by:**` provenance field per task from `--commit`/`--repo`/`--branch`. Reconcile's `--evidence` is plan-level free text in `## Resolution` only; it does not stamp per-task provenance. Revisit if reconciled plans need the same machine-checkable provenance as normally-completed ones.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -251,4 +251,4 @@ Every `R-` id MUST appear in the lint rule registry with a non-empty description
 - `R-010` reads skills from a single directory. A repository that vendors skills from several sources (a plugin, a shared pack) would need a list. Should `rules.skills_path` accept one?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -123,7 +123,7 @@ func TestFeatureList_ParkedFilter_CLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	billing := "# Feature: Billing\n\n**Status:** Draft\n**Source Ideas:** —\n\n## Summary\n\nx\n\n" +
-		"## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(root, "spec", "features", "billing", "README.md"), []byte(billing), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Specified
 ---
 
@@ -80,4 +80,4 @@ Done when an agent or script can read the exact set of files `--fix` changed fro
 - The dependent specstudio skill Idea is out of this repo — capture it via sidekick/relocate, or leave it to be authored directly in the specstudio repo?
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*

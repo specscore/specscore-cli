@@ -8,7 +8,7 @@ import (
 )
 
 const canonicalLesson = `---
-format: https://specscore.md/lesson-specification
+format: https://specscore.org/lesson-specification
 status: Recorded
 ---
 

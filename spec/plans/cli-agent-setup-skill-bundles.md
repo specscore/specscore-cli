@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -84,4 +84,4 @@ Replace the hardcoded `main` ref with a resolved value: the `--ref` flag wins, e
 - Which marketplace ref (branch/tag/commit) does the CLI pin when downloading manifests and skills, and should it be configurable?
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

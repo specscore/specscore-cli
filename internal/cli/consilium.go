@@ -25,7 +25,7 @@ Subcommands:
   roster    Resolve and print the active roster (defaults + custom − exclude).
   config    Print the active gate-knob configuration the arbiter would apply.
 
-Docs: https://specscore.md/consilium
+Docs: https://specscore.org/consilium
 `,
 	}
 }

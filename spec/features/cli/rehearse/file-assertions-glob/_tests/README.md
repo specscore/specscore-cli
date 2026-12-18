@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenarios-index-specification
+format: https://specscore.org/scenarios-index-specification
 ---
 
 # Rehearse Scenarios — rehearse file assertions with glob patterns
@@ -11,4 +11,4 @@ Acceptance scenarios for [`cli/rehearse/file-assertions-glob`](../README.md). Gl
 None at this time.
 
 ---
-*This document follows the https://specscore.md/scenarios-index-specification*
+*This document follows the https://specscore.org/scenarios-index-specification*

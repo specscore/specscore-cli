@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Specified
 ---
 
@@ -74,4 +74,4 @@ Make a real consilium pipeline run drain a queued seed end-to-end without an LLM
 - Where do gate-knob defaults live canonically — hardcoded strict baseline in the CLI, or a checked-in default `gate.yaml` fixture the CLI ships?
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: Glob Recursive Matches All Depths
@@ -24,4 +24,4 @@ printf 'obj\n' > build/arm/deep/obj.o
 ### Assert: file `build/**/*.o` exists
 
 ---
-*This document follows the https://specscore.md/scenario-specification*
+*This document follows the https://specscore.org/scenario-specification*

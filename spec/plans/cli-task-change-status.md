@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: Cli Task Change Status
@@ -82,4 +82,4 @@ Add optional `--note`/`--evidence` annotation flags to `task change-status`, val
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Executing
 ---
 # Plan: Lesson Occurrence Improvement Foundation
@@ -221,3 +221,6 @@ Tasks are validated on PR #128 but remain unmerged; Definition of Done requires 
 
 Evidence: https://github.com/specscore/specscore-cli/pull/128, d07d39e8320c0189faa878748a64556e346787f1
 *This document follows the https://specscore.md/plan-specification*
+
+---
+*This document follows the https://specscore.org/plan-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -76,4 +76,4 @@ Emit the deterministic success summary — created Idea path, the seed's fate (`
 - The exact `--format json|yaml` field schema (Task 6) is to be aligned with `idea relocate`'s structured output during implementation.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

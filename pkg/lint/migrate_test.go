@@ -27,8 +27,8 @@ func readFile(t *testing.T, path string) string {
 // status: (mirrored from the body).
 func TestMigrate_BackfillsFeatureAndIdea(t *testing.T) {
 	specRoot := writeSpec(t, map[string]string{
-		"features/foo/README.md": featureDoc("Approved", "https://specscore.md/feature-specification"),
-		"ideas/bar.md":           "# Idea: Bar\n\n**Status:** Draft\n\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"features/foo/README.md": featureDoc("Approved", "https://specscore.org/feature-specification"),
+		"ideas/bar.md":           "# Idea: Bar\n\n**Status:** Draft\n\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	changed, err := Migrate(specRoot)
 	if err != nil {
@@ -38,11 +38,11 @@ func TestMigrate_BackfillsFeatureAndIdea(t *testing.T) {
 		t.Errorf("expected 2 changed files, got %v", changed)
 	}
 	feat := readFile(t, filepath.Join(specRoot, "features", "foo", "README.md"))
-	if !strings.HasPrefix(feat, "---\nformat: https://specscore.md/feature-specification\nstatus: Approved\n---\n\n# Feature: Foo") {
+	if !strings.HasPrefix(feat, "---\nformat: https://specscore.org/feature-specification\nstatus: Approved\n---\n\n# Feature: Foo") {
 		t.Errorf("feature not migrated:\n%s", feat)
 	}
 	idea := readFile(t, filepath.Join(specRoot, "ideas", "bar.md"))
-	if !strings.HasPrefix(idea, "---\nformat: https://specscore.md/idea-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(idea, "---\nformat: https://specscore.org/idea-specification\nstatus: Draft\n---") {
 		t.Errorf("idea not migrated:\n%s", idea)
 	}
 }
@@ -50,13 +50,13 @@ func TestMigrate_BackfillsFeatureAndIdea(t *testing.T) {
 // AC: status-less-types-excluded — an index README gets format: but no status:.
 func TestMigrate_StatusLessIndexGetsFormatOnly(t *testing.T) {
 	specRoot := writeSpec(t, map[string]string{
-		"features/README.md": "# Features\n\n## Index\n\n| Feature | Status |\n|---|---|\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/features-index-specification*\n",
+		"features/README.md": "# Features\n\n## Index\n\n| Feature | Status |\n|---|---|\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/features-index-specification*\n",
 	})
 	if _, err := Migrate(specRoot); err != nil {
 		t.Fatal(err)
 	}
 	idx := readFile(t, filepath.Join(specRoot, "features", "README.md"))
-	if !strings.HasPrefix(idx, "---\nformat: https://specscore.md/features-index-specification\n---") {
+	if !strings.HasPrefix(idx, "---\nformat: https://specscore.org/features-index-specification\n---") {
 		t.Errorf("index not migrated to format-only:\n%s", idx)
 	}
 	if strings.Contains(idx, "status:") {
@@ -67,7 +67,7 @@ func TestMigrate_StatusLessIndexGetsFormatOnly(t *testing.T) {
 // AC: migration-idempotent — a second run changes nothing.
 func TestMigrate_Idempotent(t *testing.T) {
 	specRoot := writeSpec(t, map[string]string{
-		"features/foo/README.md": featureDoc("Draft", "https://specscore.md/feature-specification"),
+		"features/foo/README.md": featureDoc("Draft", "https://specscore.org/feature-specification"),
 	})
 	if _, err := Migrate(specRoot); err != nil {
 		t.Fatal(err)
@@ -89,13 +89,13 @@ func TestMigrate_Idempotent(t *testing.T) {
 func TestMigrate_AlignsFooter(t *testing.T) {
 	specRoot := writeSpec(t, map[string]string{
 		// footer carries the WRONG (plan) URL.
-		"features/foo/README.md": featureDoc("Draft", "https://specscore.md/plan-specification"),
+		"features/foo/README.md": featureDoc("Draft", "https://specscore.org/plan-specification"),
 	})
 	if _, err := Migrate(specRoot); err != nil {
 		t.Fatal(err)
 	}
 	got := readFile(t, filepath.Join(specRoot, "features", "foo", "README.md"))
-	if !strings.Contains(got, "*This document follows the https://specscore.md/feature-specification*") {
+	if !strings.Contains(got, "*This document follows the https://specscore.org/feature-specification*") {
 		t.Errorf("footer not aligned to format:\n%s", got)
 	}
 	if strings.Contains(got, "plan-specification") {
@@ -106,13 +106,13 @@ func TestMigrate_AlignsFooter(t *testing.T) {
 // A status-bearing artifact with no body **Status:** gets format: only.
 func TestMigrate_StatusBearingNoBodyStatus(t *testing.T) {
 	specRoot := writeSpec(t, map[string]string{
-		"features/foo/README.md": "# Feature: Foo\n\nNo status line.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n",
+		"features/foo/README.md": "# Feature: Foo\n\nNo status line.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n",
 	})
 	if _, err := Migrate(specRoot); err != nil {
 		t.Fatal(err)
 	}
 	got := readFile(t, filepath.Join(specRoot, "features", "foo", "README.md"))
-	if !strings.HasPrefix(got, "---\nformat: https://specscore.md/feature-specification\n---") {
+	if !strings.HasPrefix(got, "---\nformat: https://specscore.org/feature-specification\n---") {
 		t.Errorf("expected format-only frontmatter:\n%s", got)
 	}
 	if strings.Contains(got, "status:") {
@@ -358,7 +358,7 @@ func TestMigrate_FlatNonPlanIsIgnored(t *testing.T) {
 }
 
 func TestMigrate_PlanIgnoresFauxBodyStatus(t *testing.T) {
-	original := "---\nformat: https://specscore.md/plan-specification\n---\n\n" +
+	original := "---\nformat: https://specscore.org/plan-specification\n---\n\n" +
 		"**Status:** Pre-title example\n\n" +
 		"```markdown\n**Status:** Fenced example\n```\n\n" +
 		"# Plan: Genuine\n\n## Summary\n\nNo actual status.\n"
@@ -410,8 +410,8 @@ func TestMigrate_WriteError(t *testing.T) {
 	// Two read-only features needing migration under one walker: the first
 	// write fails (setting writeErr); the second exercises the early return.
 	specRoot := writeSpec(t, map[string]string{
-		"features/a/README.md": featureDoc("Draft", "https://specscore.md/feature-specification"),
-		"features/b/README.md": featureDoc("Draft", "https://specscore.md/feature-specification"),
+		"features/a/README.md": featureDoc("Draft", "https://specscore.org/feature-specification"),
+		"features/b/README.md": featureDoc("Draft", "https://specscore.org/feature-specification"),
 	})
 	for _, s := range []string{"a", "b"} {
 		p := filepath.Join(specRoot, "features", s, "README.md")

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -101,4 +101,4 @@ None. All inputs are flags.
 - Should `--status` accept a comma-separated list for multi-status filters (e.g., `--status queued,in_progress`), or is single-status filtering plus `yq` post-filtering adequate?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

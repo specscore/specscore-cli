@@ -223,7 +223,7 @@ func TestResolveInheritsToDoc_URLInherits(t *testing.T) {
 	child := &entity.Doc{
 		Path: "/tmp/child.entity.md",
 		Frontmatter: &entity.Frontmatter{
-			Inherits: "https://specscore.md/some/entity",
+			Inherits: "https://specscore.org/some/entity",
 		},
 	}
 	if got := resolveInheritsToDoc(child, "/tmp/spec", nil); got != nil {

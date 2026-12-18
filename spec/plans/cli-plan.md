@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -46,4 +46,4 @@ Register the `plan` parent command and wire it into the root command tree, mirro
 - Should the recognized `--fields` set (used by `list`) live in a shared registry alongside `cli/feature`'s field names, or stay defined per-command?
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

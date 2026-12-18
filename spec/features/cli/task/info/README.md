@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -101,4 +101,4 @@ For a task whose board row shows `in_progress` and whose README has title `Build
 - Should the `--task` flag become a positional argument (`specscore task info <slug>`) for consistency with `feature info <id>`? The inconsistency is tracked as an OQ on the parent group.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

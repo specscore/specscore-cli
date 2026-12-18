@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -242,4 +242,4 @@ Then the help text names a re-verification cadence for each of `verified-behavio
 - **Contradiction *detection* is the sibling feature's job** — this feature produces the coexisting declared-vs-verified facts; it does not flag them (`## Not Doing`).
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

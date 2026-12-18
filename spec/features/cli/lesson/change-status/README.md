@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -273,4 +273,4 @@ The verb MUST hold the resolved Lesson's private lifecycle lock continuously fro
 - The canonical lifecycle has no resurrection from a disposition status — re-pursuing a withdrawn or superseded lesson means recording a new one. Whether to relax this (e.g., an explicit `Withdrawn → Recorded` "reopen" arc) is deferred until real usage shows the need. (This is distinct from the `Stated → Recorded` and `Enforced → Recorded` audited corrections added above, which address a lesson found to lack a binding control — not a retired disposition.)
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

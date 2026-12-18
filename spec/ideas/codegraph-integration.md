@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Draft
 ---
 
@@ -58,3 +58,6 @@ Spike on this repo itself (dogfood): define the link-marker convention, implemen
 ## Open Questions
 
 None at this time.
+
+---
+*This document follows the https://specscore.org/idea-specification*

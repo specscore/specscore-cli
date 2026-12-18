@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -85,4 +85,4 @@ When the resolved roster fails validation per the parent REQ `roster-validation`
 - **Future roster modes.** Phase 1 ships only `--resolve`. Other modes (e.g. `--validate` as a standalone check, or `--list-defaults`) are plausible later but unspecified here.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

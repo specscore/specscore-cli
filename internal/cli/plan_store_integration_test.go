@@ -45,7 +45,7 @@ func TestExternalPlanMutationChangesOnlyPlanStoreAndKeepsPrerequisiteGuard(t *te
 	index := "# Plans\n\n| Plan | Status | Source | Date | Owner |\n|------|--------|--------|------|-------|\n"
 	write(filepath.Join(ns, "README.md"), index)
 	planBody := func(title, status, prerequisite, taskStatus string) string {
-		return "---\nformat: https://specscore.md/plan-specification\nstatus: " + status + "\n---\n\n# Plan: " + title + "\n\n**Status:** " + status + "\n**Source:** none\n**Prerequisite Plans:** " + prerequisite + "\n\n## Tasks\n\n### Task 1: Execute\n\n**Id:** execute\n**Verifies:** —\n**Status:** " + taskStatus + "\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/plan-specification*\n"
+		return "---\nformat: https://specscore.org/plan-specification\nstatus: " + status + "\n---\n\n# Plan: " + title + "\n\n**Status:** " + status + "\n**Source:** none\n**Prerequisite Plans:** " + prerequisite + "\n\n## Tasks\n\n### Task 1: Execute\n\n**Id:** execute\n**Verifies:** —\n**Status:** " + taskStatus + "\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/plan-specification*\n"
 	}
 	write(filepath.Join(ns, "ready", "README.md"), planBody("Ready", "Approved", "—", "queued"))
 	write(filepath.Join(ns, "prereq", "README.md"), planBody("Prereq", "Draft", "—", "planning"))

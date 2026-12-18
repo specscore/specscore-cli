@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -40,4 +40,4 @@ Add `--fields` support: a comma-separated selector over the recognized set (`sta
 - Should `plan list` gain a `--source-feature <id>` filter, or is `--fields source-feature` plus `grep` adequate for now?
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

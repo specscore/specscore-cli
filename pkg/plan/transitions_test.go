@@ -14,7 +14,7 @@ import (
 
 // planBody returns a minimal lint-shaped flat Plan body in the given status.
 func planBody(status string) string {
-	return "---\nformat: https://specscore.md/plan-specification\nstatus: " + status + "\n---\n\n" +
+	return "---\nformat: https://specscore.org/plan-specification\nstatus: " + status + "\n---\n\n" +
 		"# Plan: Auth\n\n" +
 		"**Status:** " + status + "\n" +
 		"**Source:** none\n" +
@@ -25,7 +25,7 @@ func planBody(status string) string {
 		"## Approach\n\nOne task.\n\n" +
 		"## Tasks\n\n### Task 1: Do it\n\n**Verifies:** —\n\nBody.\n\n" +
 		"## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/plan-specification*\n"
+		"---\n*This document follows the https://specscore.org/plan-specification*\n"
 }
 
 // stageFlatPlan writes a flat plan at spec/plans/<slug>.md under a fresh

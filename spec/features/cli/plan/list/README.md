@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -117,4 +117,4 @@ None. All inputs are flags.
 - Should `plan list` gain a `--source-feature <id>` filter to answer "which plans target this feature?", or is `--fields source-feature` plus `grep` adequate for now?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

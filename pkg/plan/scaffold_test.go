@@ -63,7 +63,7 @@ func TestScaffold_FeatureSourced(t *testing.T) {
 	}
 	s := string(body)
 	wants := []string{
-		"---\nformat: https://specscore.md/plan-specification\nstatus: Draft\n---",
+		"---\nformat: https://specscore.org/plan-specification\nstatus: Draft\n---",
 		"# Plan: My Plan",
 		"**Status:** Draft",
 		"**Source Feature:** some-feature",
@@ -74,7 +74,7 @@ func TestScaffold_FeatureSourced(t *testing.T) {
 		"## Approach",
 		"## Tasks",
 		"## Open Questions",
-		"*This document follows the https://specscore.md/plan-specification*",
+		"*This document follows the https://specscore.org/plan-specification*",
 	}
 	for _, w := range wants {
 		if !strings.Contains(s, w) {

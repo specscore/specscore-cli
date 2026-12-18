@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 ---
 
 # studio answers — benchmark
@@ -88,4 +88,4 @@ store the scoped detectors yield 7 status-drift items (all genuine
 declared-vs-probed serves-status disagreements) and 0 naming-conflicts.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

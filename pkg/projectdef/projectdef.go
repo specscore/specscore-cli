@@ -1,6 +1,6 @@
 // Package projectdef provides the specscore.yaml schema and read/write
 // operations defined by the SpecsCore Repo Config feature
-// (https://specscore.md/repo-config).
+// (https://specscore.org/repo-config).
 package projectdef
 
 import (
@@ -25,12 +25,21 @@ const SpecConfigFile = "specscore.yaml"
 
 // SchemaHeader is the canonical comment that appears on line 1 of every
 // specscore.yaml file. See repo-config#req:schema-header-comment.
-const SchemaHeader = "# SpecsCore Repo Config Schema: https://specscore.md/repo-config"
+const SchemaHeader = "# SpecsCore Repo Config Schema: https://specscore.org/repo-config"
 
 // LegacySchemaHeader is accepted alongside SchemaHeader during the BR1
-// SpecScore -> SpecsCore migration wave so existing consumer repositories
-// remain lint-clean before updating their specscore.yaml header.
+// SpecScore -> SpecsCore and specscore.md -> specscore.org migration waves so
+// existing consumer repositories remain lint-clean before updating their
+// specscore.yaml header.
 const LegacySchemaHeader = "# SpecScore Repo Config Schema: https://specscore.md/repo-config"
+
+// LegacyDomainSchemaHeader is accepted alongside SchemaHeader during the
+// specscore.md -> specscore.org canonical domain migration.
+const LegacyDomainSchemaHeader = "# SpecsCore Repo Config Schema: https://specscore.md/repo-config"
+
+// LegacyCaseSchemaHeader is accepted alongside SchemaHeader for mixed-case
+// SpecScore headers on the new specscore.org domain.
+const LegacyCaseSchemaHeader = "# SpecScore Repo Config Schema: https://specscore.org/repo-config"
 
 // Default values supplied when fields are omitted.
 const (
@@ -646,7 +655,7 @@ func ValidateSchemaHeader(data []byte) error {
 		line = data[:idx]
 	}
 	line = bytes.TrimRight(line, "\r")
-	if string(line) != SchemaHeader && string(line) != LegacySchemaHeader {
+	if string(line) != SchemaHeader && string(line) != LegacySchemaHeader && string(line) != LegacyDomainSchemaHeader && string(line) != LegacyCaseSchemaHeader {
 		return fmt.Errorf("schema header missing or malformed on line 1; expected %q (repo-config#req:schema-header-comment)", SchemaHeader)
 	}
 	return nil
@@ -670,7 +679,7 @@ func ReadSpecConfig(dir string) (SpecConfig, error) {
 		return cfg, err
 	}
 	if detectViewerKey(data) {
-		return cfg, errors.New("viewer: block is no longer supported; rename to studio: in specscore.yaml (see https://specscore.md/repo-config-specification)")
+		return cfg, errors.New("viewer: block is no longer supported; rename to studio: in specscore.yaml (see https://specscore.org/repo-config-specification)")
 	}
 	// The `formal:` block is read only by ReadFormalConfig: it is taken out of
 	// the tree first, so nothing inside it can fail or change this decode.

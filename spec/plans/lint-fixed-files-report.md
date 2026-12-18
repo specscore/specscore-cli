@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -96,4 +96,4 @@ Register the `plan-index-sync` checker in the default lint suite. For the canoni
 - A terse `--format paths` (one fixed path per line on stdout) is explicitly out of scope for this plan, deferred on the source Feature.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

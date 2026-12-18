@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -110,4 +110,4 @@ For the same `--votes`, `--roster`, and `--gate` inputs, the command MUST produc
 - **Votes on stdin.** Whether `verdict` should also accept the votes bundle on stdin (in addition to `--votes <file>`), mirroring the input-mode question raised for `event emit`, is deferred until the skill's invocation ergonomics are settled.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

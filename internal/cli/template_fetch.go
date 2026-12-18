@@ -11,7 +11,7 @@ import (
 )
 
 // Runtime template fetch — the `specscore <type> new` scaffolders pull the
-// canonical template from the published gallery (specscore.md/new/<type>.md)
+// canonical template from the published gallery (specscore.org/new/<type>.md)
 // for a *bare* scaffold, falling back to the embedded scaffolder offline.
 // Spec: spec/features/cli-template-runtime-fetch (in the specscore repo).
 
@@ -31,7 +31,7 @@ func templateBaseURL() string {
 	if v := strings.TrimSpace(os.Getenv("SPECSCORE_TEMPLATE_BASE_URL")); v != "" {
 		return v
 	}
-	return "https://specscore.md"
+	return "https://specscore.org"
 }
 
 // fetchTemplate issues GET <base>/new/<typ>.md within templateFetchTimeout.
@@ -74,7 +74,7 @@ func resolveBareTemplate(typ string, repl map[string]string) (body []byte, ok bo
 
 // fellBackWarning is the one-line stderr notice printed when a fetch was
 // attempted but failed and the embedded template was used. #req:fallback-notice.
-const fellBackWarning = "warning: specscore.md unreachable, used built-in template"
+const fellBackWarning = "warning: specscore.org unreachable, used built-in template"
 
 // bareOrEmbedded returns the body for a scaffold. When bare, it fetches the
 // published template for typ and applies repl; on any fetch failure it prints

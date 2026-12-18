@@ -45,40 +45,40 @@ type docTypeTarget struct {
 var docTypeTargets = []docTypeTarget{
 	{
 		description:   "feature README",
-		url:           "https://specscore.md/feature-specification",
+		url:           "https://specscore.org/feature-specification",
 		severity:      "error",
 		statusBearing: true,
 		walk:          walkFeatureReadmesExcludingIndex,
 	},
 	{
 		description: "features-index README",
-		url:         "https://specscore.md/features-index-specification",
+		url:         "https://specscore.org/features-index-specification",
 		severity:    "warn",
 		walk:        walkFeaturesIndex,
 	},
 	{
 		description:   "Idea file",
-		url:           "https://specscore.md/idea-specification",
+		url:           "https://specscore.org/idea-specification",
 		severity:      "warn",
 		statusBearing: true,
 		walk:          walkIdeaFiles,
 	},
 	{
 		description: "plans-index README",
-		url:         "https://specscore.md/plans-index-specification",
+		url:         "https://specscore.org/plans-index-specification",
 		severity:    "warn",
 		walk:        walkPlansIndex,
 		planOwned:   "index",
 	},
 	{
 		description: "ideas-index README",
-		url:         "https://specscore.md/ideas-index-specification",
+		url:         "https://specscore.org/ideas-index-specification",
 		severity:    "warn",
 		walk:        walkIdeasIndex,
 	},
 	{
 		description:   "Plan artifact",
-		url:           "https://specscore.md/plan-specification",
+		url:           "https://specscore.org/plan-specification",
 		severity:      "warn",
 		statusBearing: true,
 		planArtifact:  true,
@@ -87,7 +87,7 @@ var docTypeTargets = []docTypeTarget{
 	},
 	{
 		description:   "Task README",
-		url:           "https://specscore.md/task-specification",
+		url:           "https://specscore.org/task-specification",
 		severity:      "warn",
 		statusBearing: true,
 		planOwned:     "task",
@@ -95,51 +95,51 @@ var docTypeTargets = []docTypeTarget{
 	},
 	{
 		description: "Scenario file",
-		url:         "https://specscore.md/scenario-specification",
+		url:         "https://specscore.org/scenario-specification",
 		severity:    "warn",
 		walk:        walkScenarioFiles,
 	},
 	{
 		description: "scenarios-index README",
-		url:         "https://specscore.md/scenarios-index-specification",
+		url:         "https://specscore.org/scenarios-index-specification",
 		severity:    "warn",
 		walk:        walkScenariosIndexes,
 	},
 	{
 		description:   "Decision file",
-		url:           "https://specscore.md/decision-specification",
+		url:           "https://specscore.org/decision-specification",
 		severity:      "error",
 		statusBearing: true,
 		walk:          walkDecisionFiles,
 	},
 	{
 		description: "decisions-index README",
-		url:         "https://specscore.md/decisions-index-specification",
+		url:         "https://specscore.org/decisions-index-specification",
 		severity:    "warn",
 		walk:        walkDecisionsIndex,
 	},
 	{
 		description: "Property file",
-		url:         "https://specscore.md/property-specification",
+		url:         "https://specscore.org/property-specification",
 		severity:    "warn",
 		walk:        walkPropertyFiles,
 	},
 	{
 		description: "Entity file",
-		url:         "https://specscore.md/entity-specification",
+		url:         "https://specscore.org/entity-specification",
 		severity:    "warn",
 		walk:        walkEntityFiles,
 	},
 	{
 		description:   "Lesson README",
-		url:           "https://specscore.md/lesson-specification",
+		url:           "https://specscore.org/lesson-specification",
 		severity:      "error",
 		statusBearing: true,
 		walk:          walkLessonReadmes,
 	},
 	{
 		description: "lessons-index README",
-		url:         "https://specscore.md/lessons-index-specification",
+		url:         "https://specscore.org/lessons-index-specification",
 		severity:    "error",
 		walk:        walkLessonsIndex,
 	},
@@ -174,7 +174,7 @@ type adherenceFooterChecker struct {
 	skipPlans bool
 }
 
-var adherenceFooterURLPattern = regexp.MustCompile(`^https://specscore\.md/[a-z0-9-]+-specification$`)
+var adherenceFooterURLPattern = regexp.MustCompile(`^https://specscore\.(?:org|md)/[a-z0-9-]+-specification$`)
 
 func newAdherenceFooterChecker(projectRoot ...string) checker {
 	var root string
@@ -209,10 +209,21 @@ func (c *adherenceFooterChecker) check(specRoot string) ([]Violation, error) {
 	for _, t := range docTypeTargets {
 		target := t
 		err := walkDocTarget(target, specRoot, c.plansDir, c.skipPlans, func(path string, content []byte) {
-			if strings.Contains(string(content), target.url) {
+			s := string(content)
+			if strings.Contains(s, target.url) {
 				return
 			}
 			relPath, _ := filepath.Rel(specRoot, path)
+			if legacy := legacyFormatURL(target.url); legacy != target.url && strings.Contains(s, legacy) {
+				violations = append(violations, Violation{
+					File:     relPath,
+					Line:     0,
+					Severity: "warn",
+					Rule:     "adherence-footer",
+					Message:  fmt.Sprintf("adherence footer uses legacy domain %q; migrate to %q (run `specscore spec lint --fix`)", legacy, target.url),
+				})
+				return
+			}
 			violations = append(violations, Violation{
 				File:     relPath,
 				Line:     0,

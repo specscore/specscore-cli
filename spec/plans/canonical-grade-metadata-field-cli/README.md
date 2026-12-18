@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Draft
 ---
 
@@ -68,4 +68,4 @@ Register and apply the Grade lint rule uniformly for every artifact kind that ha
 None at this time. (Resolved upstream: the default value set is `A, B, C, D, F` — no `E`. Task 1 implements that default; repos needing a different scale declare `grade.values`.)
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

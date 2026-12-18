@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: studio answers — contradictions, resolve, ask + benchmark
@@ -71,4 +71,4 @@ None at this time.
 - **Scenario seam strategy inherited from the probe corpus** (PATH shims + fixture stores) — recorded so implementers don't reinvent it.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

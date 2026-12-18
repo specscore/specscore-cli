@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -467,4 +467,4 @@ Every command in this group accepts the shared flags defined in the [CLI parent]
 - `**Section:**` has no authoring flag on `new`/`promote` — only `--trigger` does — because grouping was scoped as "implement only if cheap" and adding a write path for it was not. It is written by hand today, the same as `## Instructions`/`## Examples`. Should `rule new --section <name>` exist once real usage shows rules actually get grouped?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

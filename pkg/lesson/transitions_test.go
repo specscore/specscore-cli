@@ -16,7 +16,7 @@ import (
 // lessonBody returns a minimal lint-shaped flat Lesson body in the given
 // status.
 func lessonBody(status string) string {
-	return "---\nformat: https://specscore.md/lesson-specification\nstatus: " + status + "\n---\n\n" +
+	return "---\nformat: https://specscore.org/lesson-specification\nstatus: " + status + "\n---\n\n" +
 		"# Lesson: Kinder Fake\n\n" +
 		"**Status:** " + status + "\n" +
 		"**Date:** 2026-07-25\n" +
@@ -26,7 +26,7 @@ func lessonBody(status string) string {
 		"## Process gap\n\nNo check caught it.\n\n" +
 		"## Check\n\nAdd a test.\n\n" +
 		"## Enforcement\n\nRecorded only.\n\n" +
-		"---\n*This document follows the https://specscore.md/lesson-specification*\n"
+		"---\n*This document follows the https://specscore.org/lesson-specification*\n"
 }
 
 // stageLesson writes a flat lesson at spec/lessons/<slug>.md under a fresh

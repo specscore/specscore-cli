@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -251,4 +251,4 @@ The parser MUST reject unknown frontmatter keys on `issue` artifacts. Unknown ke
 - Whether `--fix` for `I-013` and `I-014` should also append a row to the index Contents table for every existing issue in the directory, or only scaffold the empty README — leaning empty README (matching the existing index-autofix behavior).
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

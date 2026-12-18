@@ -1070,8 +1070,8 @@ func TestIdeaIndexRules_ActiveFixFailureProducesViolation(t *testing.T) {
 		t.Skip("running as root, chmod tests skipped")
 	}
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":   activeIndex + "\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/new-idea.md": validIdeaBody("New Idea", "Draft", nil) + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/README.md":   activeIndex + "\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/new-idea.md": validIdeaBody("New Idea", "Draft", nil) + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	indexPath := filepath.Join(root, "ideas", "README.md")
 	if err := os.Chmod(indexPath, 0o444); err != nil {
@@ -1099,7 +1099,7 @@ func TestIdeaIndexRules_ArchivedFixFailureProducesViolation(t *testing.T) {
 		"ideas/archived/README.md": archivedIndex,
 		"ideas/archived/old-idea.md": validIdeaBody("Old Idea", "Archived", map[string]string{
 			"Archive Reason": "pivoted",
-		}) + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		}) + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	archivedIdxPath := filepath.Join(root, "ideas", "archived", "README.md")
 	if err := os.Chmod(archivedIdxPath, 0o444); err != nil {
@@ -1178,9 +1178,9 @@ func TestIdeaSyncRules_CacheHitAndErrorPath(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("running as root, chmod tests skipped")
 	}
-	featureContent := "# Feature: Shared\n\n**Status:** Implementing\n**Source Ideas:** idea-a, idea-b\n\n## Summary\n\nShared.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
-	ideaA := validIdeaBody("Idea A", "Approved", nil) + "\n---\n*This document follows the https://specscore.md/idea-specification*\n"
-	ideaB := validIdeaBody("Idea B", "Approved", nil) + "\n---\n*This document follows the https://specscore.md/idea-specification*\n"
+	featureContent := "# Feature: Shared\n\n**Status:** Implementing\n**Source Ideas:** idea-a, idea-b\n\n## Summary\n\nShared.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
+	ideaA := validIdeaBody("Idea A", "Approved", nil) + "\n---\n*This document follows the https://specscore.org/idea-specification*\n"
+	ideaB := validIdeaBody("Idea B", "Approved", nil) + "\n---\n*This document follows the https://specscore.org/idea-specification*\n"
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":           activeIndexWith("idea-a", "idea-b"),
 		"ideas/archived/README.md":  archivedIndex,

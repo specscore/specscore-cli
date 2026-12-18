@@ -33,7 +33,7 @@ func stagePromoteRepo(t *testing.T, parent, name, repoSlug string) string {
 	_ = os.WriteFile(filepath.Join(root, "spec", "README.md"), []byte(specReadme), 0o644)
 	featReadme := "# Features\n\n## Contents\n\n| Feature | Status | Kind | Description |\n|---|---|---|---|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n"
 	_ = os.WriteFile(filepath.Join(root, "spec", "features", "README.md"), []byte(featReadme), 0o644)
-	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.org/repo-config\n" +
 		"project:\n" +
 		"  title: " + name + "\n" +
 		"  host: github.com\n" +
@@ -175,7 +175,7 @@ func TestIdeaPromoteCLI_SameRepoHappyPath(t *testing.T) {
 	// The seed's frontmatter (type/slug/captured_*) is dropped; the promoted
 	// Idea instead carries the Idea type's own format:/status: frontmatter per
 	// the artifact-frontmatter-convention.
-	if !strings.HasPrefix(content, "---\nformat: https://specscore.md/idea-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(content, "---\nformat: https://specscore.org/idea-specification\nstatus: Draft\n---") {
 		t.Errorf("expected Idea frontmatter at the top; got prefix:\n%s", content[:min(120, len(content))])
 	}
 	for _, seedKey := range []string{"type: sidekick-seed", "captured_at:", "captured_by:"} {
@@ -233,7 +233,7 @@ func TestIdeaPromoteCLI_SameRepoBackLinksReconciled(t *testing.T) {
 		"## Sidekick Seeds Generated\n\n" +
 		"- [bar](../../ideas/seeds/bar.md) — captured 2026-06-01 by specstudio:specify\n\n" +
 		"## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 	featPath := filepath.Join(featDir, "README.md")
 	if err := os.WriteFile(featPath, []byte(featBody), 0o644); err != nil {
 		t.Fatalf("write feature: %v", err)
@@ -388,7 +388,7 @@ func TestIdeaPromoteCLI_VerdictCarryForwardModes(t *testing.T) {
 // promote.verdict_carry_forward block.
 func writePromoteConfigVerdict(t *testing.T, repoRoot, mode string) {
 	t.Helper()
-	yaml := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config\n" +
+	yaml := "# SpecsCore Repo Config Schema: https://specscore.org/repo-config\n" +
 		"project:\n" +
 		"  title: src\n" +
 		"  host: github.com\n" +
@@ -419,7 +419,7 @@ func TestIdeaPromoteCLI_CrossRepoArchive(t *testing.T) {
 		"## Sidekick Seeds Generated\n\n" +
 		"- [baz](other-repo:spec/ideas/seeds/baz.md) — captured 2026-06-01 by specstudio:specify\n\n" +
 		"## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 	featPath := filepath.Join(featDir, "README.md")
 	featBefore := []byte(featBody)
 	if err := os.WriteFile(featPath, featBefore, 0o644); err != nil {
@@ -513,7 +513,7 @@ func TestIdeaPromoteCLI_StdoutSummary(t *testing.T) {
 		"## Sidekick Seeds Generated\n\n" +
 		"- [bar](../../ideas/seeds/bar.md) — captured 2026-06-01\n\n" +
 		"## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(featDir, "README.md"), []byte(featBody), 0o644); err != nil {
 		t.Fatalf("write feature: %v", err)
 	}

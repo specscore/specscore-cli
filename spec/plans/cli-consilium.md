@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -91,4 +91,4 @@ Register the `consilium` parent cobra command on the root `specscore` command. I
 - **Default-roster source of truth.** The embedded 9 default slug→group pairs must track the cross-repo skill's role set; whether to share a fixture or generated constant is carried from the Feature's Open Questions and resolved during task 3.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

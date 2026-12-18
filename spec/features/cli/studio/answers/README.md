@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -332,4 +332,4 @@ Then the command exits 2 with a message naming the expected store path and sugge
 - **Naming-conflict scoped to a fixed single-valued declared predicate set** (evidence-driven, post-approval revise-in-place) — the detector as first specified fired on ANY same-subject+predicate declared pair with differing objects/pointers, and the Sneat dogfood run proved that shape wrong: **5,758 naming-conflict items** (5,328 `has-ac` + 406 `contains` + 24 `implemented-by`) — 92% of the flood was every ordinary multi-AC feature "conflicting" with itself, against 7 genuine status-drift items. Predicates like `has-ac`, `contains`, `implemented-by`, `aliased-as`, `member-of`, and `consumes` are legitimately multi-valued: two objects are two values, not a disagreement. The detector now fires only on `{has-status, serves-status, fronts}` — the declared predicates that are single-valued per subject, where a second differing object IS a disagreement between authored sources. On the same dogfood store the scoped detector yields 7 status-drift + 0 naming-conflict items, all genuine (0% noise, well under the ≤20% exit-gate ceiling). The `what-verifies` benchmark row was removed in the same evidence pass: the dogfood store holds zero rehearse facts (no Sneat repo runs `rehearse run --report-out` yet), so its 3 instances were honest-unanswerable through no router fault; they are rebalanced to who-fronts/ci-status-of/contradictions-for and the template remains routable and unit-tested.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

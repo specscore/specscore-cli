@@ -56,7 +56,7 @@ func writeFooFeature(t *testing.T, root, content string) string {
 	return p
 }
 
-const fooFM = "---\nformat: https://specscore.md/feature-specification\nstatus: Draft\n---\n\n"
+const fooFM = "---\nformat: https://specscore.org/feature-specification\nstatus: Draft\n---\n\n"
 
 // A feature carrying leading frontmatter with the toolbar correctly placed two
 // lines below the title passes (the rule tracks the title, not file line 3).
@@ -117,7 +117,7 @@ func TestStudioToolbarFix_FrontmatterInsert(t *testing.T) {
 	got, _ := os.ReadFile(p)
 	lines := strings.Split(string(got), "\n")
 	// Frontmatter intact at the top.
-	if lines[0] != "---" || lines[1] != "format: https://specscore.md/feature-specification" {
+	if lines[0] != "---" || lines[1] != "format: https://specscore.org/feature-specification" {
 		t.Errorf("frontmatter mangled by fix:\n%s", got)
 	}
 	if lines[5] != "# Feature: Foo" {

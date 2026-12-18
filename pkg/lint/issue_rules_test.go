@@ -200,7 +200,7 @@ func TestIssueRules_I001_UnknownFrontmatterKey(t *testing.T) {
 func TestIssueRules_I001_AllowsFormatField(t *testing.T) {
 	root := setupSpecTree(t, map[string]string{
 		"spec/issues/bug-1.md": "---\n" +
-			"format: https://specscore.md/issue-specification\n" +
+			"format: https://specscore.org/issue-specification\n" +
 			"type: issue\n" +
 			"slug: bug-1\n" +
 			"status: open\n" +
@@ -208,7 +208,7 @@ func TestIssueRules_I001_AllowsFormatField(t *testing.T) {
 			"captured_by: tester\n" +
 			"---\n\n# Issue: Bug\n\n## Description\n\nx\n\n" +
 			"## Steps to Reproduce\n\nx\n\n## Expected vs Actual\n\nx\n\n" +
-			"---\n*This document follows the https://specscore.md/issue-specification*\n",
+			"---\n*This document follows the https://specscore.org/issue-specification*\n",
 	})
 	vs, err := Lint(Options{SpecRoot: filepath.Join(root, "spec")})
 	if err != nil {
@@ -612,7 +612,7 @@ func TestIssueRules_I013_FixScaffoldsReadme(t *testing.T) {
 		"| Slug | Title | Status | Severity | Captured |",
 		"## Open Questions",
 		"None at this time.",
-		"specscore.md/",
+		"specscore.org/",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("scaffolded README missing %q\n---\n%s", want, got)

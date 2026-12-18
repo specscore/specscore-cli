@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -149,4 +149,4 @@ Running the command twice for the same derived slug without `--force` exits `1` 
 - Should a derived-slug collision auto-disambiguate with a `-2`/`-3` suffix (as the `specstudio:sidekick` skill does) instead of exiting `1` (Conflict)? This verb follows the CLI house style (`Conflict` + `--force`, like `idea new`/`plan new`) for predictability; the skill can pass `--force` or vary the one-liner. Auto-suffix is deferred.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -111,9 +111,9 @@ func TestIdeaSyncRules_FeatureStatusCacheHit(t *testing.T) {
 
 	body := validIdeaBody("Cache Hit", "Approved", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":           activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/cache-hit.md":        body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
-		"features/feat-a/README.md": "# Feature: Feat A\n\n**Status:** Draft\n**Source Ideas:** cache-hit, cache-hit\n\n## Summary\n\nTest.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n",
+		"ideas/README.md":           activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/cache-hit.md":        body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
+		"features/feat-a/README.md": "# Feature: Feat A\n\n**Status:** Draft\n**Source Ideas:** cache-hit, cache-hit\n\n## Summary\n\nTest.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n",
 	})
 	_, err := CheckIdeas(root, false)
 	if err != nil {
@@ -131,9 +131,9 @@ func TestIdeaSyncRules_FeatureParseStatusFnError(t *testing.T) {
 
 	body := validIdeaBody("Status Error", "Approved", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":           activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
-		"ideas/status-error.md":     body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
-		"features/feat-b/README.md": "# Feature: Feat B\n\n**Status:** Draft\n**Source Ideas:** status-error\n\n## Summary\n\nTest.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n",
+		"ideas/README.md":           activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
+		"ideas/status-error.md":     body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
+		"features/feat-b/README.md": "# Feature: Feat B\n\n**Status:** Draft\n**Source Ideas:** status-error\n\n## Summary\n\nTest.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n",
 	})
 	_, err := CheckIdeas(root, false)
 	if err != nil {
@@ -402,10 +402,10 @@ func TestCheckIdeas_ChangeRequestWithDashTargets(t *testing.T) {
 	// This makes p.Targets() return "—" and p.FieldByName["Targets"] exists.
 	body := validProposalBody("Dash Target", "Draft", "—", nil)
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":                         activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
+		"ideas/README.md":                         activeIndex + "\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
 		"ideas/archived/README.md":                archivedIndex,
-		"features/some-feat/README.md":            "# Feature: Some Feat\n\n**Status:** Draft\n\n## Summary\n\nTest.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n",
-		"features/some-feat/proposals/my-prop.md": body + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"features/some-feat/README.md":            "# Feature: Some Feat\n\n**Status:** Draft\n\n## Summary\n\nTest.\n\n## Open Questions\n\nNone.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n",
+		"features/some-feat/proposals/my-prop.md": body + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	vs, err := CheckIdeas(root, false)
 	if err != nil {
@@ -436,7 +436,7 @@ func TestIdeaIndexRules_ActiveFixFailedWithDrift(t *testing.T) {
 	root := writeSpec(t, map[string]string{
 		"ideas/README.md":          idxContent,
 		"ideas/archived/README.md": archivedIndex,
-		"ideas/drifted-idea.md":    validIdeaBody("Drifted Idea", "Approved", nil) + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/drifted-idea.md":    validIdeaBody("Drifted Idea", "Approved", nil) + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	// Make the active index read-only so fix fails.
 	indexPath := filepath.Join(root, "ideas", "README.md")
@@ -479,10 +479,10 @@ func TestIdeaIndexRules_ArchivedFixFailedWithChronoErr(t *testing.T) {
 	newerBody = strings.Replace(newerBody, "**Date:** 2026-04-10", "**Date:** 2025-03-10", 1)
 
 	root := writeSpec(t, map[string]string{
-		"ideas/README.md":          activeIndex + "\n---\n*This document follows the https://specscore.md/ideas-index-specification*\n",
+		"ideas/README.md":          activeIndex + "\n---\n*This document follows the https://specscore.org/ideas-index-specification*\n",
 		"ideas/archived/README.md": badArchIndex,
-		"ideas/archived/older.md":  olderBody + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
-		"ideas/archived/newer.md":  newerBody + "\n---\n*This document follows the https://specscore.md/idea-specification*\n",
+		"ideas/archived/older.md":  olderBody + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
+		"ideas/archived/newer.md":  newerBody + "\n---\n*This document follows the https://specscore.org/idea-specification*\n",
 	})
 	// Make the archived index read-only so fix fails.
 	archIdxPath := filepath.Join(root, "ideas", "archived", "README.md")

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -249,4 +249,4 @@ The [`ai-plugin-specscore`](https://github.com/specscore/ai-plugin-specscore) Cl
 - Commands currently do not emit a machine-readable error envelope on non-zero exit — error details go to stderr as free prose. Should stderr output for structured formats (`--format json`, `--format yaml`) also be structured (JSON/YAML error object), or is free prose + exit code sufficient for the CLI's callers?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

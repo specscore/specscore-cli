@@ -14,7 +14,7 @@ func Generate(featureSlug, acSlug string, extracted *ExtractedAC) string {
 
 	// 1. YAML frontmatter.
 	b.WriteString("---\n")
-	b.WriteString("format: https://specscore.md/scenario-specification\n")
+	b.WriteString("format: https://specscore.org/scenario-specification\n")
 	b.WriteString("---\n")
 
 	// 2. Title heading: convert acSlug from kebab-case to title case.

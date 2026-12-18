@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: rehearse acs generates the AC summary
@@ -35,3 +35,6 @@ grep -q '\[session-hardened\](_acs/session-hardened.ac.md)' out.txt || { echo "s
 grep -qi 'HttpOnly and Secure' out.txt || { echo "statement not embedded"; cat out.txt; exit 1; }
 echo "AC summary generated with inline statement"
 ```
+
+---
+*This document follows the https://specscore.org/scenario-specification*

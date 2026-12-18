@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -206,4 +206,4 @@ Dispatching the validation-only workflow with an existing SpecsCore CLI release 
 - Should the build-date field have a normative time-zone requirement (UTC only) to make output reproducible across release machines, or is any valid RFC 3339 value acceptable?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

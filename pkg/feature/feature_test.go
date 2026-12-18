@@ -232,7 +232,7 @@ func TestGenerateReadme(t *testing.T) {
 
 			// artifact-frontmatter-convention: the scaffold leads with the
 			// format:/status: frontmatter, status mirroring the body **Status:**.
-			wantFM := "---\nformat: https://specscore.md/feature-specification\nstatus: " + tt.status + "\n---\n\n# Feature: "
+			wantFM := "---\nformat: https://specscore.org/feature-specification\nstatus: " + tt.status + "\n---\n\n# Feature: "
 			if !strings.HasPrefix(got, wantFM) {
 				t.Errorf("GenerateReadme() missing leading frontmatter for status %q\ngot:\n%s", tt.status, got)
 			}
@@ -252,7 +252,7 @@ func TestGenerateReadme(t *testing.T) {
 					t.Errorf("GenerateReadme() missing required section %q", section)
 				}
 			}
-			const wantSuffix = "*This document follows the https://specscore.md/feature-specification*\n"
+			const wantSuffix = "*This document follows the https://specscore.org/feature-specification*\n"
 			if !strings.HasSuffix(got, wantSuffix) {
 				t.Errorf("GenerateReadme() should end with adherence footer; got suffix:\n%q", got[max(0, len(got)-len(wantSuffix)*2):])
 			}
@@ -889,7 +889,7 @@ func TestUpdateFeatureIndex_SevenColumnSchema(t *testing.T) {
 		"# Features\n\n"+
 			"| Feature | Status | Kind | URL | Consumer Path | Index | Description |\n"+
 			"|---------|--------|------|-----|---------------|-------|-------------|\n"+
-			"| [idea](idea/README.md) | Conceptual | Document | `https://specscore.md/idea-specification` | `spec/ideas/*.md` | [ideas-index](ideas-index/README.md) | Pre-spec one-pager |\n\n"+
+			"| [idea](idea/README.md) | Conceptual | Document | `https://specscore.org/idea-specification` | `spec/ideas/*.md` | [ideas-index](ideas-index/README.md) | Pre-spec one-pager |\n\n"+
 			"## Open Questions\n\nNone.\n",
 	), 0o644); err != nil {
 		t.Fatal(err)
@@ -951,7 +951,7 @@ func TestUpdateFeatureIndex_URLFromAdherenceFooter(t *testing.T) {
 	}
 	if err := os.WriteFile(filepath.Join(dir, "plan", "README.md"), []byte(
 		"# Feature: Plan\n\n**Status:** Stable\n\n"+
-			"---\n*This document follows the https://specscore.md/plan-specification*\n",
+			"---\n*This document follows the https://specscore.org/plan-specification*\n",
 	), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -960,7 +960,7 @@ func TestUpdateFeatureIndex_URLFromAdherenceFooter(t *testing.T) {
 		"# Features\n\n"+
 			"| Feature | Status | Kind | URL | Description |\n"+
 			"|---|---|---|---|---|\n"+
-			"| [feature](feature/README.md) | Stable | Document | `https://specscore.md/feature-specification` | first |\n",
+			"| [feature](feature/README.md) | Stable | Document | `https://specscore.org/feature-specification` | first |\n",
 	), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -969,7 +969,7 @@ func TestUpdateFeatureIndex_URLFromAdherenceFooter(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(indexPath)
-	if !strings.Contains(string(got), "https://specscore.md/plan-specification") {
+	if !strings.Contains(string(got), "https://specscore.org/plan-specification") {
 		t.Errorf("URL not pulled from adherence footer.\ngot:\n%s", got)
 	}
 }

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenarios-index-specification
+format: https://specscore.org/scenarios-index-specification
 ---
 
 # Rehearse Scenarios — rehearse new
@@ -17,4 +17,4 @@ specscore rehearse run spec/features/cli/rehearse/new/_tests
 None at this time.
 
 ---
-*This document follows the https://specscore.md/scenarios-index-specification*
+*This document follows the https://specscore.org/scenarios-index-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: Dry Run Flag
@@ -35,4 +35,4 @@ echo "scaffold printed to stdout"
 ### Assert: file `spec/features/demo/_tests/sample-case.md` missing
 
 ---
-*This document follows the https://specscore.md/scenario-specification*
+*This document follows the https://specscore.org/scenario-specification*

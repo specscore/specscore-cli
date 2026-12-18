@@ -8,7 +8,7 @@ import (
 )
 
 const validEpicDoc = `---
-format: https://specscore.md/epic-specification
+format: https://specscore.org/epic-specification
 status: Active
 ---
 
@@ -27,7 +27,7 @@ status: Active
 `
 
 const validEffortDoc = `---
-format: https://specscore.md/effort-specification
+format: https://specscore.org/effort-specification
 status: Active
 ---
 

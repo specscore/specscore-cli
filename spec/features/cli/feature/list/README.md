@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -91,4 +91,4 @@ None. All inputs are flags.
 - Should `--status <value>` and `--parent <id>` become first-class filters, or is post-filtering with `yq` / `grep` adequate for the foreseeable future?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -105,7 +105,7 @@ func TestLessonNew_EmbeddedEmitsFrontmatterSectionsAndIndex(t *testing.T) {
 	}
 	s := string(b)
 	for _, want := range []string{
-		"---\nformat: https://specscore.md/lesson-specification\nstatus: Recorded\n---",
+		"---\nformat: https://specscore.org/lesson-specification\nstatus: Recorded\n---",
 		"# Lesson: Kinder Fake",
 		"**Status:** Recorded",
 		"**Owner:** alex",
@@ -113,7 +113,7 @@ func TestLessonNew_EmbeddedEmitsFrontmatterSectionsAndIndex(t *testing.T) {
 		"## Process Gap",
 		"## Tracking",
 		"## Enforcement",
-		"*This document follows the https://specscore.md/lesson-specification*",
+		"*This document follows the https://specscore.org/lesson-specification*",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("scaffold missing %q:\n%s", want, s)
@@ -141,7 +141,7 @@ func TestLessonNew_UpgradesLegacyIndexForFirstCanonicalLesson(t *testing.T) {
 		t.Fatal(err)
 	}
 	legacy := filepath.Join(root, "spec", "lessons", "existing.md")
-	writeFileT(t, legacy, "---\nformat: https://specscore.md/lesson-specification\nstatus: Recorded\n---\n\n"+
+	writeFileT(t, legacy, "---\nformat: https://specscore.org/lesson-specification\nstatus: Recorded\n---\n\n"+
 		"# Lesson: Existing\n\n**Status:** Recorded\n**Date:** 2026-08-10\n**Owner:** codex\n**Recurred:** 0\n\n"+
 		"## Incident\n\nExisting legacy Lesson.\n\n## Process gap\n\nLegacy projection.\n\n## Check\n\nMigrate the index when needed.\n\n## Enforcement\n\nRecorded.\n")
 	index := "# Lessons\n\n## Index\n\n" +

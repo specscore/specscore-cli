@@ -43,7 +43,7 @@ func setupDecisionRoot(t *testing.T) string {
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decisions-index-specification*
+*This document follows the https://specscore.org/decisions-index-specification*
 `
 	if err := os.WriteFile(filepath.Join(specDir, "decisions", "README.md"), []byte(activeIdx), 0o644); err != nil {
 		t.Fatalf("write active index: %v", err)
@@ -58,7 +58,7 @@ _No archived decisions yet._
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decisions-index-specification*
+*This document follows the https://specscore.org/decisions-index-specification*
 `
 	if err := os.WriteFile(filepath.Join(specDir, "decisions", "archived", "README.md"), []byte(archivedIdx), 0o644); err != nil {
 		t.Fatalf("write archived index: %v", err)
@@ -308,7 +308,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 }
 
@@ -658,7 +658,7 @@ None observed yet.
 None at this time.
 
 ---
-*This document follows the https://specscore.md/decision-specification*
+*This document follows the https://specscore.org/decision-specification*
 `
 	if err := os.WriteFile(archivedTarget, []byte(old), 0o644); err != nil {
 		t.Fatal(err)

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -254,4 +254,4 @@ Running any `specscore property` verb in a directory tree with no `specscore.yam
 - **Should `property-checks-shape` allow an `--ignore-unknown-checks` flag** for projects that extend the check vocabulary? Today unknown keys are a fixed-severity warning. Lean: defer; revisit if a real project's extension demands silencing.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -110,7 +110,7 @@ func TestStatusMirrorChecker_Check(t *testing.T) {
 // status-mirror contract merely by using the newer layout.
 func TestStatusMirrorChecker_ChecksFlatPlanArtifact(t *testing.T) {
 	specRoot := writeSpec(t, map[string]string{
-		"plans/social-circles.md": "---\nformat: https://specscore.md/plan-specification\nstatus: Draft\n---\n\n# Plan: Social Circles\n\n**Status:** Approved\n",
+		"plans/social-circles.md": "---\nformat: https://specscore.org/plan-specification\nstatus: Draft\n---\n\n# Plan: Social Circles\n\n**Status:** Approved\n",
 	})
 	violations, err := newStatusMirrorChecker().check(specRoot)
 	if err != nil {
@@ -149,7 +149,7 @@ func TestStatusMirrorChecker_FlatNonPlanIsIgnored(t *testing.T) {
 // structural header band. Examples in pre-title prose, comments, and fenced
 // code are never metadata and --fix must leave them byte-identical.
 func TestStatusMirrorChecker_PlanUsesStructuralHeaderStatus(t *testing.T) {
-	original := "---\nformat: https://specscore.md/plan-specification\nstatus: Draft\n---\n\n" +
+	original := "---\nformat: https://specscore.org/plan-specification\nstatus: Draft\n---\n\n" +
 		"**Status:** Pre-title example\n\n" +
 		"<!--\n**Status:** Comment example\n-->\n\n" +
 		"```markdown\n**Status:** Fenced example\n```\n\n" +
@@ -217,7 +217,7 @@ func TestStatusMirrorChecker_StatusLessRejectsStatus(t *testing.T) {
 		},
 		{
 			name:     "status-less with frontmatter but no status key passes",
-			content:  "---\nformat: https://specscore.md/features-index-specification\n---\n\n# Features\n",
+			content:  "---\nformat: https://specscore.org/features-index-specification\n---\n\n# Features\n",
 			wantViol: false,
 		},
 	}
@@ -281,9 +281,9 @@ func TestStatusMirrorChecker_Fix(t *testing.T) {
 	}{
 		{
 			name:         "missing status inserts into existing block, preserving format",
-			content:      statusBearingBody("format: https://specscore.md/feature-specification\n", "**Status:** Implementing"),
+			content:      statusBearingBody("format: https://specscore.org/feature-specification\n", "**Status:** Implementing"),
 			wantStatus:   "Implementing",
-			wantPreserve: "format: https://specscore.md/feature-specification",
+			wantPreserve: "format: https://specscore.org/feature-specification",
 		},
 		{
 			name:       "drift is rewritten from body",
@@ -335,7 +335,7 @@ func TestStatusMirrorChecker_Fix(t *testing.T) {
 // Each is left byte-for-byte unchanged.
 func TestStatusMirrorChecker_FixLeavesUntouched(t *testing.T) {
 	inSync := statusBearingBody("status: Approved\n", "**Status:** Approved")
-	noBodyStatus := statusBearingBody("format: https://specscore.md/feature-specification\n", "")
+	noBodyStatus := statusBearingBody("format: https://specscore.org/feature-specification\n", "")
 	noBlock := statusBearingBody("", "**Status:** Approved")
 	specRoot := writeSpec(t, map[string]string{
 		"features/synced/README.md":       inSync,
@@ -384,8 +384,8 @@ func TestStatusMirrorChecker_FixWriteError(t *testing.T) {
 	// Each artifact carries a frontmatter block missing `status:`, so fix
 	// attempts a write (which fails on the read-only file).
 	specRoot := writeSpec(t, map[string]string{
-		"ideas/locked-a.md": "---\nformat: https://specscore.md/idea-specification\n---\n\n# Idea: Locked A\n\n**Status:** Draft\n",
-		"ideas/locked-b.md": "---\nformat: https://specscore.md/idea-specification\n---\n\n# Idea: Locked B\n\n**Status:** Draft\n",
+		"ideas/locked-a.md": "---\nformat: https://specscore.org/idea-specification\n---\n\n# Idea: Locked A\n\n**Status:** Draft\n",
+		"ideas/locked-b.md": "---\nformat: https://specscore.org/idea-specification\n---\n\n# Idea: Locked B\n\n**Status:** Draft\n",
 	})
 	for _, n := range []string{"locked-a.md", "locked-b.md"} {
 		p := filepath.Join(specRoot, "ideas", n)

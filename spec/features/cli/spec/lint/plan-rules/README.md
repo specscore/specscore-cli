@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -526,4 +526,4 @@ Violations from `P-001`–`P-010` MUST use the existing `lint.Violation` struct 
 - **Cross-Feature AC references.** The current contract restricts `**Verifies:**` AC IDs to the Plan's declared source Feature (single-Feature scope). A future Idea may relax this (multi-Feature Plans for roadmap work); the parser and lint rules would need updates to follow the relaxation.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

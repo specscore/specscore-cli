@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -189,4 +189,4 @@ This verb is a query, not a mutation: it never writes, and it never validates a 
 - Should `task change-status` grow `--dry-run` and a full (board- and plan-inline-mode) `task transitions`? It requires either extracting task's inline mutation into a shared per-kind `ChangeStatus` orchestrator (mirroring the other six kinds) or a bespoke sandbox/status-reader that understands plan-inline `### Task N:` block resolution and provenance stamping. Not attempted in this pass — see [REQ: dry-run-mode](#req-dry-run-mode) and [REQ: transitions-query-verb](#req-transitions-query-verb).
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

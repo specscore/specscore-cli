@@ -68,7 +68,7 @@ Authentication feature.
 - How to handle tokens?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*
 `
 	billingReadme := `# Feature: Billing
 
@@ -1753,13 +1753,13 @@ func TestIndexRowCellFor_URLColumn(t *testing.T) {
 	if err := os.MkdirAll(featureDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "# Feature: Auth\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	content := "# Feature: Auth\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(filepath.Join(featureDir, "README.md"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	got := indexRowCellFor("url", "auth", "Draft", "Desc", featDir)
-	if got != "https://specscore.md/feature-specification" {
+	if got != "https://specscore.org/feature-specification" {
 		t.Errorf("url = %q, want adherence footer URL", got)
 	}
 }
@@ -2263,13 +2263,13 @@ func TestFindLastTableRow_TableEndedBySection(t *testing.T) {
 func TestReadAdherenceFooterURL(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "README.md")
-	content := "# Feature\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	content := "# Feature\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	got := readAdherenceFooterURL(path)
-	if got != "https://specscore.md/feature-specification" {
+	if got != "https://specscore.org/feature-specification" {
 		t.Errorf("got %q, want URL", got)
 	}
 }
@@ -2297,7 +2297,7 @@ func TestReadAdherenceFooterURL_NonexistentFile(t *testing.T) {
 func TestReadAdherenceFooterURL_NoClosingAsterisk(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "README.md")
-	content := "# Feature\n\n*This document follows the https://specscore.md/feature-specification\n"
+	content := "# Feature\n\n*This document follows the https://specscore.org/feature-specification\n"
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -2561,7 +2561,7 @@ func TestDiscoverChildFeatures_NonexistentFeatureDir2(t *testing.T) {
 func TestUpdateFeatureIndex_URLColumn(t *testing.T) {
 	dir := t.TempDir()
 	indexPath := filepath.Join(dir, "README.md")
-	content := "# Features\n\n| Feature | Status | Kind | URL | Description |\n|---|---|---|---|---|\n| [old](old/README.md) | Stable | Command | https://specscore.md/feature-specification | Old |\n"
+	content := "# Features\n\n| Feature | Status | Kind | URL | Description |\n|---|---|---|---|---|\n| [old](old/README.md) | Stable | Command | https://specscore.org/feature-specification | Old |\n"
 	if err := os.WriteFile(indexPath, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -2571,7 +2571,7 @@ func TestUpdateFeatureIndex_URLColumn(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(featDir, "README.md"),
-		[]byte("# Feature\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"),
+		[]byte("# Feature\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"),
 		0o644); err != nil {
 		t.Fatal(err)
 	}

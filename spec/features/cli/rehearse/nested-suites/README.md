@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -96,4 +96,4 @@ Then it produces exactly one report with no `case`, exactly as before
 - A case is executed by synthesizing a flat scenario (Given + branch) and reusing `runScenarioData` — no second execution engine, and every existing per-scenario behaviour composes per branch for free.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

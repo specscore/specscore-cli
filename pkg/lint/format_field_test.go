@@ -9,8 +9,8 @@ import (
 
 // ideaWithFormat builds an Idea-file body carrying the given leading
 // frontmatter block. The Idea walker (walkIdeaFiles) is the docTypeTarget used
-// to exercise formatFieldChecker because its canonical URL is
-// https://specscore.md/idea-specification and it visits ideas/*.md directly.
+// to exercise formatFieldChecker because its canonical format URL is
+// `https://specscore.org/idea-specification` and it visits ideas/*.md directly.
 func ideaWithFrontmatter(frontmatter, body string) string {
 	if frontmatter == "" {
 		return body
@@ -37,17 +37,17 @@ func TestFormatFieldChecker_Check(t *testing.T) {
 	}{
 		{
 			name:        "correct format passes",
-			frontmatter: "format: https://specscore.md/idea-specification\n",
+			frontmatter: "format: https://specscore.org/idea-specification\n",
 			wantViol:    false,
 		},
 		{
 			name:        "trailing slash tolerated",
-			frontmatter: "format: https://specscore.md/idea-specification/\n",
+			frontmatter: "format: https://specscore.org/idea-specification/\n",
 			wantViol:    false,
 		},
 		{
 			name:        "quoted value passes",
-			frontmatter: "format: \"https://specscore.md/idea-specification\"\n",
+			frontmatter: "format: \"https://specscore.org/idea-specification\"\n",
 			wantViol:    false,
 		},
 		{
@@ -64,7 +64,7 @@ func TestFormatFieldChecker_Check(t *testing.T) {
 		},
 		{
 			name:        "wrong URL is flagged as mismatch",
-			frontmatter: "format: https://specscore.md/feature-specification\n",
+			frontmatter: "format: https://specscore.org/feature-specification\n",
 			wantViol:    true,
 			wantSubstr:  "does not match the canonical URL",
 		},
@@ -110,7 +110,7 @@ func TestFormatFieldChecker_Check(t *testing.T) {
 // filepath.Walk returns an error.
 func TestFormatFieldChecker_WalkError(t *testing.T) {
 	specRoot := writeSpec(t, map[string]string{
-		"ideas/ok.md": ideaWithFrontmatter("format: https://specscore.md/idea-specification\n", "# Idea: OK\n"),
+		"ideas/ok.md": ideaWithFrontmatter("format: https://specscore.org/idea-specification\n", "# Idea: OK\n"),
 	})
 	badDir := filepath.Join(specRoot, "ideas", "bad-subdir")
 	if err := os.MkdirAll(badDir, 0o755); err != nil {
@@ -147,10 +147,10 @@ func TestParseLeadingFrontmatter(t *testing.T) {
 		},
 		{
 			name:        "scalar fields parsed, comment/blank/indented/no-colon skipped",
-			content:     "---\n# a comment\n\nformat: https://specscore.md/idea-specification\n  nested: ignored\nnocolon\nstatus: Draft\n---\n\n# Body\n",
+			content:     "---\n# a comment\n\nformat: https://specscore.org/idea-specification\n  nested: ignored\nnocolon\nstatus: Draft\n---\n\n# Body\n",
 			wantPresent: true,
 			wantFields: map[string]string{
-				"format": "https://specscore.md/idea-specification",
+				"format": "https://specscore.org/idea-specification",
 				"status": "Draft",
 			},
 		},

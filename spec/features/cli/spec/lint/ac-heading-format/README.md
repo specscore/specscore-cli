@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
@@ -104,4 +104,4 @@ A heading of the form `### AC: <id> (verifies ...)` MUST be accepted without vio
 - Whether to eventually retire the grandfathered `(verifies ...)` annotation across this repo and the upstream meta-spec repo (replacing it with the plain `**Requirements:**` line, which already carries the same traceability) is a separate migration decision, out of scope here.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

@@ -44,7 +44,7 @@ A registered human (or service) account in the system.
 <!-- end-managed -->
 
 ---
-*This document follows the https://specscore.md/entity-specification*
+*This document follows the https://specscore.org/entity-specification*
 `
 
 // writeEntityProject creates a project tree under t.TempDir() with the

@@ -464,7 +464,8 @@ func lintCanonicalLessonAtProject(projectRoot, specRoot string, l *lesson.Lesson
 	if err := lesson.ValidateSafeContent("Lesson README", text); err != nil {
 		out = append(out, Violation{File: rel, Rule: "L-005", Severity: "error", Message: err.Error()})
 	}
-	if l.RecurredLine != 0 || !strings.Contains(text, "- **Occurrence store:** `occurrences/`") || !strings.Contains(text, "- **Recurrence metadata:** derived from child JSON; never hand-maintained here.") || !strings.Contains(text, "- **Occurrence schema:** `https://specscore.md/new/lesson-occurrence.schema.json`") {
+	hasOccurrenceSchema := strings.Contains(text, "- **Occurrence schema:** `https://specscore.org/new/lesson-occurrence.schema.json`") || strings.Contains(text, "- **Occurrence schema:** `https://specscore.md/new/lesson-occurrence.schema.json`")
+	if l.RecurredLine != 0 || !strings.Contains(text, "- **Occurrence store:** `occurrences/`") || !strings.Contains(text, "- **Recurrence metadata:** derived from child JSON; never hand-maintained here.") || !hasOccurrenceSchema {
 		out = append(out, Violation{File: rel, Rule: "L-006", Severity: "error", Message: "canonical Tracking must declare occurrence store, derived recurrence, and schema; Recurred is forbidden"})
 	}
 	if l.Status == "Enforced" {

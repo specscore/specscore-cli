@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -101,4 +101,4 @@ None at this time.
 - Routing reuses the v0.8 `resolveGlob` helper: doublestar handles both `**` and `{`; plain globs stay on `filepath.Glob` so existing single-level scenarios are untouched.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

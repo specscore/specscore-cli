@@ -10,7 +10,7 @@ import (
 // FormatURL is the canonical spec URL for the Plan document type. It is carried
 // verbatim in both the frontmatter `format:` field and the adherence-footer
 // line, per the artifact-frontmatter-convention.
-const FormatURL = "https://specscore.md/plan-specification"
+const FormatURL = "https://specscore.org/plan-specification"
 
 var planSlugRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 

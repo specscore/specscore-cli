@@ -496,7 +496,7 @@ is at-least-once and event UUID is the subscriber idempotency key.
 The verb accepts flag-form input only; positional arguments are rejected
 to keep the call shape stable across shells.
 
-Docs: https://specscore.md/event-emit
+Docs: https://specscore.org/event-emit
 `,
 		Args: cobra.NoArgs,
 		RunE: runEventEmit,

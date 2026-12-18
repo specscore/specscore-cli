@@ -53,7 +53,7 @@ func activeIndexBody(rows ...[4]string) string {
 	for _, r := range rows {
 		sb.WriteString("| [" + r[0] + "](" + r[1] + ".md) | " + r[2] + " | " + r[3] + " | 2026-08-01 | — | — |\n")
 	}
-	sb.WriteString("\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/decisions-index-specification*\n")
+	sb.WriteString("\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/decisions-index-specification*\n")
 	return sb.String()
 }
 

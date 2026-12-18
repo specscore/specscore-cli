@@ -20,7 +20,7 @@ import (
 
 // minimalFeatureREADME is a fixture with one AC whose body has Given/When/Then.
 const minimalFeatureREADME = `---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 ---
 # Feature: CLI Rehearse New
 

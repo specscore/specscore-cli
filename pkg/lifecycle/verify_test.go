@@ -17,7 +17,7 @@ func writeArtifact(t *testing.T, content string) string {
 	return path
 }
 
-const mirroredArtifact = "---\nformat: https://specscore.md/idea-specification\nstatus: %s\n---\n\n# Idea: X\n\n**Status:** %s\n**Owner:** tester\n\n## Problem Statement\n\nWhy.\n"
+const mirroredArtifact = "---\nformat: https://specscore.org/idea-specification\nstatus: %s\n---\n\n# Idea: X\n\n**Status:** %s\n**Owner:** tester\n\n## Problem Statement\n\nWhy.\n"
 
 func TestVerifyPersistedStatus_AgreeingSurfacesPass(t *testing.T) {
 	path := writeArtifact(t, strings.ReplaceAll(mirroredArtifact, "%s", "Approved"))

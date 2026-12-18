@@ -9,7 +9,7 @@ import (
 // ideaFixtureFM is an Idea carrying the artifact-frontmatter-convention
 // frontmatter (status: mirrors the body **Status:**), matching what the
 // retrofitted scaffolders now emit.
-const ideaFixtureFM = "---\nformat: https://specscore.md/idea-specification\nstatus: Draft\n---\n\n" +
+const ideaFixtureFM = "---\nformat: https://specscore.org/idea-specification\nstatus: Draft\n---\n\n" +
 	"# Idea: Sample\n\n**Status:** Draft\n**Date:** 2026-01-01\n**Owner:** alice\n\n## Problem Statement\n\nFix it.\n"
 
 // AC:change-status-dual-write — Rewrite updates the body **Status:** and the
@@ -85,7 +85,7 @@ func TestFindFrontmatterStatusLineIndex(t *testing.T) {
 // A dotted YAML closer must end the mirror scope. In particular, Rewrite and
 // Rollback must not treat a later body `status:` prose line as a mirror field.
 func TestRewriteRollback_DottedCloserNeverRewritesBodyStatusProse(t *testing.T) {
-	body := "---\nformat: https://specscore.md/idea-specification\n...\n# Idea: Sample\n\nstatus: prose must remain unchanged\n**Status:** Draft\n"
+	body := "---\nformat: https://specscore.org/idea-specification\n...\n# Idea: Sample\n\nstatus: prose must remain unchanged\n**Status:** Draft\n"
 	path := writeFixture(t, body)
 	originalLine, err := Rewrite(path, IdeaApproved)
 	if err != nil {
@@ -115,7 +115,7 @@ func TestRewriteRollback_DottedCloserNeverRewritesBodyStatusProse(t *testing.T) 
 // lifecycle rewrite must still recognize the leading block, preserve the BOM,
 // and keep its status mirror atomically aligned with the body field.
 func TestRewrite_BOMPrefixedFrontmatterMirrorsAndRollsBack(t *testing.T) {
-	body := "\ufeff---\r\nformat: https://specscore.md/idea-specification\r\nstatus: Draft\r\n---\r\n\r\n" +
+	body := "\ufeff---\r\nformat: https://specscore.org/idea-specification\r\nstatus: Draft\r\n---\r\n\r\n" +
 		"# Idea: Sample\r\n\r\n**Status:** Draft\r\n"
 	path := writeFixture(t, body)
 	origLine, err := Rewrite(path, IdeaApproved)

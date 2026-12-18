@@ -14,7 +14,7 @@ func TestParseFeatureNormalizesChildrenAndScenarios(t *testing.T) {
 		t.Fatal(err)
 	}
 	readme := `---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 

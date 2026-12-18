@@ -210,7 +210,7 @@ func setupLintCleanProject(t *testing.T) string {
 	if err := os.WriteFile(filepath.Join(specDir, "README.md"), []byte(specReadme), 0o644); err != nil {
 		t.Fatalf("write spec/README.md: %v", err)
 	}
-	featIdx := "# Features\n\n## Index\n\n| Feature | Status | Kind | Description |\n|---------|--------|------|-------------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/features-index-specification*\n"
+	featIdx := "# Features\n\n## Index\n\n| Feature | Status | Kind | Description |\n|---------|--------|------|-------------|\n\n_No features yet._\n\n## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/features-index-specification*\n"
 	if err := os.WriteFile(filepath.Join(specDir, "features", "README.md"), []byte(featIdx), 0o644); err != nil {
 		t.Fatalf("write features/README.md: %v", err)
 	}

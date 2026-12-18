@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -172,4 +172,4 @@ Adding `specscore graph new entity` does not change the behavior or discovery sc
 - How should the CLI report GraphSpec language version compatibility when GraphSpec itself is still bootstrap-stage?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

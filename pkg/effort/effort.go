@@ -24,9 +24,9 @@ import (
 
 const (
 	// EpicFormatURL is the canonical SpecsCore specification URL for Epics.
-	EpicFormatURL = "https://specscore.md/epic-specification"
+	EpicFormatURL = "https://specscore.org/epic-specification"
 	// EffortFormatURL is the canonical SpecsCore specification URL for Efforts.
-	EffortFormatURL = "https://specscore.md/effort-specification"
+	EffortFormatURL = "https://specscore.org/effort-specification"
 )
 
 var (

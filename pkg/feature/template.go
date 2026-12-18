@@ -5,7 +5,7 @@ import "strings"
 // FormatURL is the canonical spec URL for the Feature document type, emitted in
 // both the frontmatter `format:` field (artifact-frontmatter-convention) and
 // the adherence-footer line, which carry the same URL.
-const FormatURL = "https://specscore.md/feature-specification"
+const FormatURL = "https://specscore.org/feature-specification"
 
 // ValidStatuses lists the allowed feature lifecycle statuses.
 var ValidStatuses = []string{"Draft", "In Review", "Approved", "Implementing", "Stable", "Amending", "Rejected", "Deprecated"}

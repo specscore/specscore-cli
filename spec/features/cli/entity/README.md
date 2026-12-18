@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -269,4 +269,4 @@ Running any `specscore entity` verb in a directory tree with no `specscore.yaml`
 - **Severity escalation for `entity-adherence-footer`** — the shared `adherence-footer` rule ships at `warn` for new consumer-layer Kinds during the MVP rollout (per `pkg/lint/adherence_footer.go` policy). When does entity escalate to `error`? Lock in with a follow-on Idea once a release cycle of clean runs is observed.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

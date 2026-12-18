@@ -156,7 +156,7 @@ func TestEventCommand_HelpHasDocsLink(t *testing.T) {
 	if err != nil {
 		t.Fatalf("`event emit --help` returned error: %v", err)
 	}
-	const want = "https://specscore.md/event-emit"
+	const want = "https://specscore.org/event-emit"
 	if !strings.Contains(out, want) {
 		t.Errorf("expected `event emit --help` output to contain %q; got:\n%s", want, out)
 	}

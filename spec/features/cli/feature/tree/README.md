@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Stable
 ---
 
@@ -127,4 +127,4 @@ Given a feature `a` whose README starts with `# Feature: Alpha` and contains an 
 - Should the focus marker be configurable (e.g., `--focus-marker '>'`) for environments where Unicode `*` clashes with other output — or is one stable marker sufficient?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

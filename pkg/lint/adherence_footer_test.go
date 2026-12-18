@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const validFooterURL = "https://specscore.md/feature-specification"
+const validFooterURL = "https://specscore.org/feature-specification"
 
 func TestAdherenceFooter_MissingURL_Reports(t *testing.T) {
 	tmp := t.TempDir()
@@ -97,7 +97,7 @@ func TestAdherenceFooter_PlanReadmeWithURL_NoViolation(t *testing.T) {
 	if err := os.MkdirAll(plansDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "# Plan: Some Plan\n\n---\n*This document follows the https://specscore.md/plan-specification*\n"
+	content := "# Plan: Some Plan\n\n---\n*This document follows the https://specscore.org/plan-specification*\n"
 	if err := os.WriteFile(filepath.Join(plansDir, "README.md"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestAdherenceFooter_ScenariosIndexWithURL_NoViolation(t *testing.T) {
 	if err := os.MkdirAll(testsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "# Scenarios: Auth\n\n---\n*This document follows the https://specscore.md/scenarios-index-specification*\n"
+	content := "# Scenarios: Auth\n\n---\n*This document follows the https://specscore.org/scenarios-index-specification*\n"
 	if err := os.WriteFile(filepath.Join(testsDir, "README.md"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +246,7 @@ func TestAdherenceFooter_RegisteredAsKnownRule(t *testing.T) {
 
 func TestAdherenceFooterFix_RewritesTrailingWrongURL_InPlace(t *testing.T) {
 	tmp := t.TempDir()
-	writeFeaturesIndexReadme(t, tmp, "# specscore-cli Features\n\n---\n*This document follows the https://specscore.md/feature-specification*\n")
+	writeFeaturesIndexReadme(t, tmp, "# specscore-cli Features\n\n---\n*This document follows the https://specscore.org/feature-specification*\n")
 
 	runAdherenceFooterFix(t, tmp)
 
@@ -255,20 +255,20 @@ func TestAdherenceFooterFix_RewritesTrailingWrongURL_InPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := string(b)
-	if strings.Contains(got, "https://specscore.md/feature-specification") {
+	if strings.Contains(got, "https://specscore.org/feature-specification") {
 		t.Fatalf("wrong URL should be replaced, got:\n%s", got)
 	}
-	if !strings.Contains(got, "https://specscore.md/features-index-specification") {
+	if !strings.Contains(got, "https://specscore.org/features-index-specification") {
 		t.Fatalf("expected rewritten features-index URL, got:\n%s", got)
 	}
-	if strings.Count(got, "*This document follows the https://specscore.md/") != 1 {
+	if strings.Count(got, "*This document follows the https://specscore.org/") != 1 {
 		t.Fatalf("expected exactly one adherence footer, got:\n%s", got)
 	}
 }
 
 func TestAdherenceFooterFix_RewritesTrailingWrongURL_EvenIfCanonicalURLAppearsElsewhere(t *testing.T) {
 	tmp := t.TempDir()
-	content := "# specscore-cli Features\n\nSee https://specscore.md/features-index-specification for details.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	content := "# specscore-cli Features\n\nSee https://specscore.org/features-index-specification for details.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	writeFeaturesIndexReadme(t, tmp, content)
 
 	runAdherenceFooterFix(t, tmp)
@@ -278,10 +278,10 @@ func TestAdherenceFooterFix_RewritesTrailingWrongURL_EvenIfCanonicalURLAppearsEl
 		t.Fatal(err)
 	}
 	got := string(b)
-	if strings.Count(got, "*This document follows the https://specscore.md/") != 1 {
+	if strings.Count(got, "*This document follows the https://specscore.org/") != 1 {
 		t.Fatalf("expected exactly one trailing adherence footer, got:\n%s", got)
 	}
-	if !strings.HasSuffix(got, "\n---\n*This document follows the https://specscore.md/features-index-specification*\n") {
+	if !strings.HasSuffix(got, "\n---\n*This document follows the https://specscore.org/features-index-specification*\n") {
 		t.Fatalf("expected trailing footer to be rewritten, got:\n%s", got)
 	}
 }

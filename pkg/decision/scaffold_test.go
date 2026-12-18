@@ -91,7 +91,7 @@ func TestScaffold(t *testing.T) {
 			"None observed yet.",
 			"## Affected Features",
 			"None at this time.",
-			"https://specscore.md/decision-specification",
+			"https://specscore.org/decision-specification",
 		}
 		for _, check := range checks {
 			if !strings.Contains(s, check) {

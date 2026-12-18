@@ -20,7 +20,7 @@ import (
 // placeholder tokens. A GALLERY-MARKER comment proves a fetched (not embedded)
 // template was written.
 const testPlanTemplate = `---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Draft
 ---
 
@@ -63,7 +63,7 @@ status: Draft
 None at this time.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*
 `
 
 func readPlan(t *testing.T, root, slug string) string {
@@ -110,12 +110,12 @@ func TestPlanNew_EmbeddedEmitsFrontmatter(t *testing.T) {
 	}
 	s := readPlan(t, root, "my-plan")
 	for _, want := range []string{
-		"---\nformat: https://specscore.md/plan-specification\nstatus: Draft\n---",
+		"---\nformat: https://specscore.org/plan-specification\nstatus: Draft\n---",
 		"# Plan: My Plan",
 		"**Status:** Draft",
 		"**Source Feature:** some-feature",
 		"**Owner:** alex",
-		"*This document follows the https://specscore.md/plan-specification*",
+		"*This document follows the https://specscore.org/plan-specification*",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("scaffold missing %q:\n%s", want, s)

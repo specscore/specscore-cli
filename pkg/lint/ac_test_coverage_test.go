@@ -16,7 +16,7 @@ const acOptIn = "project:\n  title: T\n  host: github.com\n  org: acme\n  repo: 
 // entry of acs (each entry is the AC id followed by optional body lines).
 func acFeatureDoc(status string, acs ...string) string {
 	var b strings.Builder
-	b.WriteString("---\nformat: https://specscore.md/feature-specification\nstatus: " + status + "\n---\n\n")
+	b.WriteString("---\nformat: https://specscore.org/feature-specification\nstatus: " + status + "\n---\n\n")
 	b.WriteString("# Feature: Orders\n\n**Status:** " + status + "\n**Source Ideas:** —\n\n## Summary\n\nx\n\n")
 	b.WriteString("## Acceptance Criteria\n\n")
 	for _, ac := range acs {
@@ -27,7 +27,7 @@ func acFeatureDoc(status string, acs ...string) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.md/feature-specification*\n")
+	b.WriteString("## Open Questions\n\nNone at this time.\n\n---\n*This document follows the https://specscore.org/feature-specification*\n")
 	return b.String()
 }
 

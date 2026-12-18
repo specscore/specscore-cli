@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -316,4 +316,4 @@ Given the target repo's `spec/ideas/` directory is write-protected (chmod 555 fo
 - The cross-repo Source-Idea reference for this Feature is a documented workaround — the body-metadata `**Source Ideas:**` line is `—` because the local lint rule does not resolve cross-repo slugs. Tracked separately as [`spec/ideas/seeds/cross-repo-source-idea-references-should-be-supported-by-lin.md`](https://github.com/specscore/specstudio-skills/blob/main/spec/ideas/seeds/cross-repo-source-idea-references-should-be-supported-by-lin.md) in `specstudio-skills`. When that gap is closed, update this Feature's body metadata to use the structured Source Idea reference.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

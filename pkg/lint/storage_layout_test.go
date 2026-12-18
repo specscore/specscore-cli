@@ -28,11 +28,11 @@ func slFeatureDated(status, date, section string) string {
 	if date != "" {
 		meta = "**Date:** " + date
 	}
-	return "---\nformat: https://specscore.md/feature-specification\nstatus: " + status + "\n---\n\n" +
+	return "---\nformat: https://specscore.org/feature-specification\nstatus: " + status + "\n---\n\n" +
 		"# Feature: X\n\n**Status:** " + status + "\n" + meta + "\n\n" +
 		"## Summary\n\nx\n\n## Behavior\n\nx\n\n" + section +
 		"## Acceptance Criteria\n\nNot defined yet.\n\n## Open Questions\n\nNone at this time.\n\n" +
-		"---\n*This document follows the https://specscore.md/feature-specification*\n"
+		"---\n*This document follows the https://specscore.org/feature-specification*\n"
 }
 
 // slLayout is a section listing one record with the given approval value.
@@ -492,7 +492,7 @@ func TestStorageLayout_FixPlacementFallbacks(t *testing.T) {
 		// shorter fence does not close a longer one.
 		"mixed-fences":   {"# Feature: X\n\n**Status:** Draft\n\n~~~md\n```\n## Acceptance Criteria\n~~~\n\n````\n```\n## Open Questions\n````\n\n## Acceptance Criteria\n\nx\n", "\n## Acceptance Criteria\n\nx"},
 		"open-questions": {"# Feature: X\n\n**Status:** Draft\n\n## Open Questions\n\nNone.\n", "## Open Questions"},
-		"footer":         {"# Feature: X\n\n**Status:** Draft\n\n## Behavior\n\nx\n\n---\n*This document follows the https://specscore.md/feature-specification*\n", "---\n*This document follows"},
+		"footer":         {"# Feature: X\n\n**Status:** Draft\n\n## Behavior\n\nx\n\n---\n*This document follows the https://specscore.org/feature-specification*\n", "---\n*This document follows"},
 		"eof":            {"# Feature: X\n\n**Status:** Draft\n\n## Behavior\n\nx", ""},
 		"fenced-ac":      {"# Feature: X\n\n**Status:** Draft\n\n```\n## Acceptance Criteria\n```\n", ""},
 	}

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Implemented
 ---
 
@@ -74,4 +74,4 @@ Ship in the next `specscore` minor release: `specscore event emit` verb, `pkg/ev
 - **Exec subscriber timeout.** A hung subscriber would block the calling skill. Reasonable default candidates: 2 s for envelope-only events, 5 s for events with large payloads. Settle at specify time; document as configurable per-subscriber later if needed.
 
 ---
-*This document follows the https://specscore.md/idea-specification*
+*This document follows the https://specscore.org/idea-specification*

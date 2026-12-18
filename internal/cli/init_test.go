@@ -95,7 +95,7 @@ func TestInit_GreenfieldNoRemote(t *testing.T) {
 		t.Fatalf("specscore.yaml missing: %v", err)
 	}
 	cfgLines := strings.Split(string(cfgBody), "\n")
-	wantLine1 := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config"
+	wantLine1 := "# SpecsCore Repo Config Schema: https://specscore.org/repo-config"
 	if cfgLines[0] != wantLine1 {
 		t.Errorf("specscore.yaml line 1 = %q, want %q", cfgLines[0], wantLine1)
 	}
@@ -207,7 +207,7 @@ func TestInit_ForceOverwrites(t *testing.T) {
 	}
 
 	body, _ := os.ReadFile(filepath.Join(root, "specscore.yaml"))
-	if !strings.HasPrefix(string(body), "# SpecsCore Repo Config Schema: https://specscore.md/repo-config") {
+	if !strings.HasPrefix(string(body), "# SpecsCore Repo Config Schema: https://specscore.org/repo-config") {
 		t.Errorf("specscore.yaml not replaced with canonical:\n%s", body)
 	}
 	if !strings.Contains(string(body), "title: Acme") {
@@ -410,14 +410,14 @@ func TestInit_LintCleanInvariants(t *testing.T) {
 	// specscore.yaml line 1 invariant.
 	body, _ := os.ReadFile(filepath.Join(root, "specscore.yaml"))
 	lines := strings.Split(string(body), "\n")
-	want := "# SpecsCore Repo Config Schema: https://specscore.md/repo-config"
+	want := "# SpecsCore Repo Config Schema: https://specscore.org/repo-config"
 	if lines[0] != want {
 		t.Errorf("specscore.yaml line 1 = %q, want %q", lines[0], want)
 	}
 
 	// spec/ideas/README.md adherence footer + table header invariants.
 	ideas, _ := os.ReadFile(filepath.Join(root, "spec/ideas/README.md"))
-	if !strings.Contains(string(ideas), "specscore.md/ideas-index-specification") {
+	if !strings.Contains(string(ideas), "specscore.org/ideas-index-specification") {
 		t.Errorf("ideas index missing adherence-footer URL:\n%s", ideas)
 	}
 	// The `## Index` table requires the canonical 5-column header.
@@ -427,7 +427,7 @@ func TestInit_LintCleanInvariants(t *testing.T) {
 
 	// spec/features/README.md adherence footer + table header invariants.
 	feats, _ := os.ReadFile(filepath.Join(root, "spec/features/README.md"))
-	if !strings.Contains(string(feats), "specscore.md/features-index-specification") {
+	if !strings.Contains(string(feats), "specscore.org/features-index-specification") {
 		t.Errorf("features index missing adherence-footer URL:\n%s", feats)
 	}
 	if !strings.Contains(string(feats), "| Feature | Status | Description |") {

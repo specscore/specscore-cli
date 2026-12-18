@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
@@ -351,4 +351,4 @@ transition succeeds through the normal post-mutation lint/index path.
 - **`In Review → Deprecated`/`Withdrawn`.** The canonical matrix permits dispositions only from `Approved` onward, so a `Draft`/`In Review` plan cannot be `Withdrawn` directly; the human path is `In Review → Rejected`. Confirm this matches real authoring flows.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

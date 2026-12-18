@@ -6,7 +6,7 @@ import (
 )
 
 const editableRule = `---
-format: https://specscore.md/rule-specification
+format: https://specscore.org/rule-specification
 status: Draft
 ---
 
@@ -32,7 +32,7 @@ status: Draft
 Is the fleet scope right here?
 
 ---
-*This document follows the https://specscore.md/rule-specification*
+*This document follows the https://specscore.org/rule-specification*
 `
 
 func TestApplyFieldEditsRewritesInPlace(t *testing.T) {

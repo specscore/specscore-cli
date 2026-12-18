@@ -3,14 +3,14 @@
 [![CI](https://github.com/specscore/specscore-cli/actions/workflows/go-ci.yml/badge.svg)](https://github.com/specscore/specscore-cli/actions/workflows/go-ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/specscore/specscore-cli/actions/workflows/go-ci.yml)
 
-CLI for [SpecsCore](https://specscore.md) — lint, query, and scaffold SpecsCore specifications.
+CLI for [SpecsCore](https://specscore.org) — lint, query, and scaffold SpecsCore specifications.
 
 <!-- dev-approach:v1 -->
 ## Our approach to development
 
 We build with our own tooling:
 
-- **[SpecsCore](https://specscore.md)** — specify requirements as `SpecsCore.md` artifacts
+- **[SpecsCore](https://specscore.org)** — specify requirements as `SpecsCore.md` artifacts
 - **[SpecStudio](https://specscore.studio)** — author & manage specs across their lifecycle
 - **[inGitDB](https://ingitdb.com)** — store structured data in Git where applicable
 - **[DALgo](https://dalgo.io)** — data access layer for Go
@@ -49,13 +49,13 @@ verify the resulting build identity; never use `@main`.
 ### Linux — curl
 
 ```bash
-curl -fsSL https://specscore.md/install/get-cli | sh
+curl -fsSL https://specscore.org/install/get-cli | sh
 ```
 
 ### Windows — PowerShell
 
 ```powershell
-powershell -c "irm https://specscore.md/install/get-cli.ps1 | iex"
+powershell -c "irm https://specscore.org/install/get-cli.ps1 | iex"
 ```
 
 ### Windows — Scoop / WinGet
@@ -67,7 +67,7 @@ scoop install specscore
 winget install SpecScore.CLI
 ```
 
-See [installation docs](https://specscore.md/install) for options (version pinning, custom install dir).
+See [installation docs](https://specscore.org/install) for options (version pinning, custom install dir).
 
 ## Usage
 

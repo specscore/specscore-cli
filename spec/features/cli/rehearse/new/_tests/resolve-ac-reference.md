@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ---
 
 # Rehearse: Resolve Ac Reference
@@ -35,4 +35,4 @@ MD
 ### Assert: file `spec/features/demo/_tests/sample-case.md` exists
 
 ---
-*This document follows the https://specscore.md/scenario-specification*
+*This document follows the https://specscore.org/scenario-specification*

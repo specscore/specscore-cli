@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/ideas-index-specification
+format: https://specscore.org/ideas-index-specification
 ---
 
 # SpecsCore CLI Ideas
@@ -33,4 +33,4 @@ Pre-spec one-pagers for the `specscore` CLI. Each Idea refines a vague concept i
 None at this time.
 
 ---
-*This document follows the https://specscore.md/ideas-index-specification*
+*This document follows the https://specscore.org/ideas-index-specification*

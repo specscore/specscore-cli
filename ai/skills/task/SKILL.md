@@ -21,7 +21,7 @@ If this check fails (exit `127` / `command not found`), stop and tell the user e
 
 > The `specscore` CLI is not installed. Either:
 > - invoke `/specscore:install` to see install options, or
-> - install directly from <https://specscore.md/install>.
+> - install directly from <https://specscore.org/install>.
 >
 > Then retry your command.
 

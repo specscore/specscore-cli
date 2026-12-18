@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Approved
 ---
 
@@ -72,4 +72,4 @@ Single integration test exercising both happy paths against a temp workspace fix
 - The cross-repo link-rewrite logic in Task 4 needs to know each affected repo's `project.org` value (from its `specscore.yaml`) to compose full GitHub URLs. Multiple repos with stale/different `org` values (e.g., `specscore` vs `specscore`) will produce mixed URLs in the same cleanup pass — by design, since each repo's truth is its own yaml. Worth noting in the implementation but not a Plan-level decision.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

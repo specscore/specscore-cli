@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: Cli Sidekick Change Status
@@ -73,4 +73,4 @@ Register `sidekickChangeStatusCommand` / `runSidekickChangeStatus` in `internal/
 - **Upstream lint-enum prerequisite (gates Tasks 5–6).** The relocation tasks write archived seeds with `status: Implemented|Rejected|Archived` + `type: sidekick-seed`, then run `spec lint --fix` for index sync. This stays clean only if the upstream `sidekick-seed` lint rule (owned by `specscore/specscore` `artifact-frontmatter-convention`) accepts those three terminal values — the source Feature's first Open Question. `idea promote` already produces lint-clean archived seeds (`status: promoted` + `type`), so the rule accepts archived seeds; confirm/extend the enum before implementing Tasks 5–6 or their `lint --fix` will fail and roll back.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

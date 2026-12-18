@@ -188,7 +188,7 @@ func TestParse_EnforcementFieldsJoinWrappedContinuationLines(t *testing.T) {
 		"## Lesson\n\nx\n\n## Process Gap\n\nx\n\n## Tracking\n\n" +
 		"- **Occurrence store:** `occurrences/`\n" +
 		"- **Recurrence metadata:** derived from child JSON; never hand-maintained here.\n" +
-		"- **Occurrence schema:** `https://specscore.md/new/lesson-occurrence.schema.json`\n\n" +
+		"- **Occurrence schema:** `https://specscore.org/new/lesson-occurrence.schema.json`\n\n" +
 		"## Enforcement\n\n" +
 		"**Control:** the clean-clone guard resolves each candidate write to an absolute\n" +
 		"path and refuses only when that path lies inside a canonical clone and outside\n" +
@@ -233,7 +233,7 @@ func TestParse_EnforcementFieldStopsAtBlankLine(t *testing.T) {
 		"## Lesson\n\nx\n\n## Process Gap\n\nx\n\n## Tracking\n\n" +
 		"- **Occurrence store:** `occurrences/`\n" +
 		"- **Recurrence metadata:** derived from child JSON; never hand-maintained here.\n" +
-		"- **Occurrence schema:** `https://specscore.md/new/lesson-occurrence.schema.json`\n\n" +
+		"- **Occurrence schema:** `https://specscore.org/new/lesson-occurrence.schema.json`\n\n" +
 		"## Enforcement\n\n" +
 		"**Control:** Added to CLAUDE.md, verbatim:\n\n" +
 		"> Must not be appended to Control.\n\n" +

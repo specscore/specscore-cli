@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 
@@ -84,4 +84,4 @@ Create `pkg/lint/rules/issue/index.go` and `pkg/lint/rules/issue/index_fix.go`. 
 - Performance characterization of the `I-011` corpus scan once large issue trees exist in the wild — deferred until observed.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

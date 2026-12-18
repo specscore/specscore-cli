@@ -19,7 +19,7 @@ func writeUnmigratedFeature(t *testing.T, root, slug string) string {
 		t.Fatal(err)
 	}
 	p := filepath.Join(dir, "README.md")
-	body := "# Feature: " + slug + "\n\n**Status:** Draft\n\n## Summary\n\nx\n\n---\n*This document follows the https://specscore.md/feature-specification*\n"
+	body := "# Feature: " + slug + "\n\n**Status:** Draft\n\n## Summary\n\nx\n\n---\n*This document follows the https://specscore.org/feature-specification*\n"
 	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestSpecMigrate_MigratesAndReports(t *testing.T) {
 		t.Errorf("unexpected stdout:\n%s", stdout)
 	}
 	got, _ := os.ReadFile(p)
-	if !strings.HasPrefix(string(got), "---\nformat: https://specscore.md/feature-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(string(got), "---\nformat: https://specscore.org/feature-specification\nstatus: Draft\n---") {
 		t.Errorf("feature not migrated:\n%s", got)
 	}
 }
@@ -55,7 +55,7 @@ func TestRootMigrate_MigratesAndReports(t *testing.T) {
 		t.Errorf("unexpected stdout:\n%s", stdout)
 	}
 	got, _ := os.ReadFile(p)
-	if !strings.HasPrefix(string(got), "---\nformat: https://specscore.md/feature-specification\nstatus: Draft\n---") {
+	if !strings.HasPrefix(string(got), "---\nformat: https://specscore.org/feature-specification\nstatus: Draft\n---") {
 		t.Errorf("feature not migrated:\n%s", got)
 	}
 }
