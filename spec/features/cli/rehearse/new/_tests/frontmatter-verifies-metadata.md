@@ -36,7 +36,7 @@ MD
 ### Assert: file `spec/features/demo/_tests/sample-case.md` contains
 
 ```
-format: https://specscore.md/scenario-specification
+format: https://specscore.org/scenario-specification
 ```
 
 ### Assert: file `spec/features/demo/_tests/sample-case.md` contains
