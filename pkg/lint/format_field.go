@@ -76,7 +76,7 @@ func (c *formatFieldChecker) check(specRoot string) ([]Violation, error) {
 				violations = append(violations, Violation{
 					File:     relPath,
 					Line:     0,
-					Severity: "warn",
+					Severity: "warning",
 					Rule:     "format-field",
 					Message:  fmt.Sprintf("frontmatter `format: %s` on %s uses legacy domain specscore.md; migrate to %q (run `specscore spec lint --fix`)", got, target.description, target.url),
 				})

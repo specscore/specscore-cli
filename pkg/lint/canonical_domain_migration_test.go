@@ -102,8 +102,8 @@ None at this time.
 		t.Fatalf("expected 2 format-field warnings, got %d: %+v", len(fViolations), fViolations)
 	}
 	for _, v := range fViolations {
-		if v.Severity != "warn" {
-			t.Errorf("expected warn severity for legacy domain, got %q: %+v", v.Severity, v)
+		if v.Severity != "warning" {
+			t.Errorf("expected warning severity for legacy domain, got %q: %+v", v.Severity, v)
 		}
 	}
 
@@ -116,8 +116,8 @@ None at this time.
 		t.Fatalf("expected 2 adherence-footer warnings, got %d: %+v", len(aViolations), aViolations)
 	}
 	for _, v := range aViolations {
-		if v.Severity != "warn" {
-			t.Errorf("expected warn severity for legacy domain footer, got %q: %+v", v.Severity, v)
+		if v.Severity != "warning" {
+			t.Errorf("expected warning severity for legacy domain footer, got %q: %+v", v.Severity, v)
 		}
 	}
 
