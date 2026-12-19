@@ -218,7 +218,7 @@ func (c *adherenceFooterChecker) check(specRoot string) ([]Violation, error) {
 				violations = append(violations, Violation{
 					File:     relPath,
 					Line:     0,
-					Severity: "warn",
+					Severity: "warning",
 					Rule:     "adherence-footer",
 					Message:  fmt.Sprintf("adherence footer uses legacy domain %q; migrate to %q (run `specscore spec lint --fix`)", legacy, target.url),
 				})
