@@ -4,6 +4,6 @@
 
 📖 The full comparison now lives on the docs site — the differences from Cucumber (no step-definition glue), honest limitations, a side-by-side table, and when to reach for it:
 
-## → [specscore.md/rehearse-vs-testing-frameworks](https://specscore.md/rehearse-vs-testing-frameworks)
+## → [specscore.org/rehearse-vs-testing-frameworks](https://specscore.org/rehearse-vs-testing-frameworks)
 
-See also: [Rehearse — in plain language](https://specscore.md/rehearse).
+See also: [Rehearse — in plain language](https://specscore.org/rehearse).
