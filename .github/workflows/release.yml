@@ -105,7 +105,7 @@ jobs:
     # Pinned to an exact strongo/cicd release tag, never the retired moving
     # @v1 tag, which drifted behind while still accepting inputs it did not
     # implement (require_notarized_macos was a silent no-op there).
-    uses: strongo/cicd/.github/workflows/release.yml@v1.25.6
+    uses: strongo/cicd/.github/workflows/release.yml@v1.28.0
     permissions:
       contents: write
       # Lets the require_workflow_success guard read the quality
@@ -118,7 +118,7 @@ jobs:
       # siblings started by the same push, with no cross-workflow
       # `needs:` between them, so before this a red suite could not
       # stop a release. datatug-cli shipped v0.13.2 that way. Names
-      # each workflow's `name:`, not its filename; strongo/cicd@v1.25.6
+      # each workflow's `name:`, not its filename; strongo/cicd@v1.28.0
       # splits the list on commas and trims each name. Lean check
       # (lean-check.yml) runs on every push and, on main, checks lean/ at
       # every commit: consumers pin the reusable Lean check to the tags
